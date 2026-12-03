@@ -2,6 +2,7 @@
 import ipaddress
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -22,31 +23,92 @@ def is_tailscale(ip: str) -> bool:
     return a in (TAILSCALE_V4 if a.version == 4 else TAILSCALE_V6)
 
 
-def all_ips() -> list[str]:
-    """Semua alamat IPv4 PC ini, termasuk Tailscale."""
-    ips: list[str] = []
+# Jenis adapter jaringan, dikenali dari namanya (Windows: keterangan adapter; Linux: nama antarmuka).
+# "Microsoft Wi-Fi Direct Virtual Adapter" (hotspot laptop) sengaja TIDAK dianggap virtual: HP bisa menjangkaunya.
+_VPN_RE = re.compile(
+    r"vpn|\btap\b|tap-windows|wintun|wireguard|fortinet|forticlient|anyconnect|cisco secure|pangp|globalprotect|"
+    r"juniper|pulse secure|ivanti|check ?point|sonicwall|sophos|zscaler|netskope|warp|nordlynx|zerotier|hamachi|"
+    r"tailscale|^(tun|tap|wg|ppp|utun|zt|nordlynx|proton)", re.IGNORECASE)
+_VIRTUAL_RE = re.compile(
+    r"hyper-v|vethernet|vmware|virtualbox|docker|wsl|npcap loopback|bluetooth|^(docker|br-|veth|virbr|vmnet|vboxnet|lxc|lxd|podman)",
+    re.IGNORECASE)
+
+PHYSICAL, VIRTUAL, VPN = 0, 1, 2
+
+
+def adapter_kind(*names: str) -> int:
+    if any(_VPN_RE.search(n or "") for n in names):
+        return VPN
+    if any(_VIRTUAL_RE.search(n or "") for n in names):
+        return VIRTUAL
+    return PHYSICAL
+
+
+def _usable(ip: str) -> bool:
+    return not ip.startswith(("127.", "169.254.", "0."))
+
+
+def adapters() -> list[tuple[str, int, int]]:
+    """(alamat IPv4, panjang prefix, jenis) tiap adapter. Kosong bila paket ifaddr belum terpasang."""
     try:
-        # Trik UDP: tidak ada paket yang dikirim, hanya memilih antarmuka utama.
+        import ifaddr
+        found = []
+        for ad in ifaddr.get_adapters():
+            for ip in ad.ips:
+                # Windows: ip.nice_name = nama sambungan (mis. "vEthernet (WSL)"), ad.nice_name = keterangan adapter
+                kind = adapter_kind(ad.nice_name, str(ip.nice_name), ad.name if isinstance(ad.name, str) else "")
+                if ip.is_IPv4 and _usable(ip.ip):
+                    found.append((ip.ip, int(ip.network_prefix), kind))
+        return found
+    except Exception:  # paket belum ada atau daftar adapter tidak terbaca: pakai cara lama
+        return []
+
+
+def all_ips() -> list[str]:
+    """Semua alamat IPv4 PC ini (termasuk VPN dan Tailscale); adapter Wi-Fi/LAN asli paling depan."""
+    ips = [ip for ip, _p, _k in sorted(adapters(), key=lambda a: (a[2], not a[0].startswith("192.168.")))]
+    try:
+        # Trik UDP: tidak ada paket yang dikirim, hanya memilih antarmuka utama (bisa jadi VPN).
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.connect(("10.255.255.255", 1))
             ips.append(s.getsockname()[0])
     except OSError:
         pass
     try:
-        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
-            if ip not in ips:
-                ips.append(ip)
+        ips.extend(socket.gethostbyname_ex(socket.gethostname())[2])
     except OSError:
         pass
-    for ip in _tailscale_cli()[0]:
-        if ip not in ips:
-            ips.append(ip)
-    return [ip for ip in ips if not ip.startswith(("127.", "169.254.", "0."))]
+    ips.extend(_tailscale_cli()[0])
+    return [ip for ip in dict.fromkeys(ips) if _usable(ip)]
+
+
+def _kinds() -> dict[str, int]:
+    return {ip: kind for ip, _p, kind in adapters()}
 
 
 def lan_ips() -> list[str]:
-    """Alamat di jaringan lokal saja (untuk QR Wi-Fi)."""
-    return [ip for ip in all_ips() if not is_tailscale(ip)]
+    """Alamat yang bisa dijangkau HP di jaringan lokal (untuk link dan QR).
+
+    Saat ada adapter Wi-Fi/LAN asli, alamat VPN dan adapter virtual tidak ditawarkan.
+    """
+    kinds = _kinds()
+    ips = [ip for ip in all_ips() if not is_tailscale(ip)]
+    for level in (PHYSICAL, VIRTUAL):
+        best = [ip for ip in ips if kinds.get(ip) == level]
+        if best:
+            return best
+    return ips
+
+
+def broadcast_targets() -> list[tuple[str, str]]:
+    """(alamat asal, alamat siaran) tiap jaringan lokal, supaya pencarian tidak ikut masuk VPN."""
+    lan = set(lan_ips())
+    nets = {ip: prefix for ip, prefix, _k in adapters()}
+    out = []
+    for ip in lan:
+        net = ipaddress.ip_network(f"{ip}/{nets.get(ip) or 24}", strict=False)
+        out.append((ip, str(net.broadcast_address)))
+    return out
 
 
 def lan_urls(port: int) -> list[str]:
@@ -94,8 +156,10 @@ def _tailscale_cli() -> tuple[list[str], str]:
 
 
 def tailscale_ips() -> list[str]:
-    ips = [ip for ip in all_ips() if is_tailscale(ip)]
-    return ips
+    # VPN kantor kadang juga memakai rentang 100.64.x.x: jangan dikira Tailscale.
+    cli = set(_tailscale_cli()[0])
+    kinds = _kinds()
+    return [ip for ip in all_ips() if is_tailscale(ip) and (ip in cli or not cli and kinds.get(ip, VPN) == VPN)]
 
 
 def remote_urls(port: int) -> list[str]:

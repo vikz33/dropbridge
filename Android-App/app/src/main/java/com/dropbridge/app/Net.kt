@@ -340,10 +340,17 @@ object Net {
         }
         val pin = Prefs.pin
         if (pin.isEmpty()) throw NetError(401, "Belum ada PIN. Isi PIN dari layar PC.")
-        val body = JSONObject().put("pin", pin).put("name", deviceName()).put("device", Prefs.deviceId).toString()
+        // Rahasia perangkat disimpan per PC (dikenali dari pc_id), supaya kode perangkat saja tidak cukup untuk ditiru.
+        val info = request("GET", "$base/api/info", null, null, 4000)
+        val pcId = try { JSONObject(info.second).optString("pc_id") } catch (e: Exception) { "" }
+        val keyName = "key_" + pcId.ifEmpty { base }
+        val body = JSONObject().put("pin", pin).put("name", deviceName()).put("device", Prefs.deviceId)
+            .put("key", Prefs.get(keyName)).toString()
         val r = request("POST", "$base/api/login", null, body, 6000)
         if (r.first == 200) {
             val j = JSONObject(r.second)
+            val key = j.optString("key", "")
+            if (key.isNotEmpty()) Prefs.put(keyName, key)
             val t = j.optString("token", "")
             if (t.isNotEmpty()) {
                 Prefs.token = t

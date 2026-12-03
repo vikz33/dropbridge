@@ -51,6 +51,14 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Alamat saat VPN dan izin perangkat (PC 3.4.1 · Android 3.4.1)
+
+- Link dan QR hanya menawarkan alamat Wi-Fi/LAN asli; alamat VPN dan adapter virtual disembunyikan. Bila VPN-nya sendiri memblokir jaringan lokal, aktifkan "izinkan akses LAN" di VPN atau matikan sementara.
+- Tiap perangkat yang diizinkan diberi rahasia sendiri; kode perangkat saja tidak cukup. Laptop lain perlu ditekan **Izinkan** sekali lagi, dan kedua laptop harus sama-sama 3.4.1.
+- **Keluarkan semua** kini juga mencabut perangkat dan tamu yang sedang offline.
+- Laptop tamu bisa mengirim walau sambungannya sudah kedaluwarsa (masuk lagi otomatis).
+- Uji otomatis: `python tools/test_security.py`.
+
 ## Mode laptop tamu (PC 3.4.0)
 
 - Tab **Home** memilih peran laptop: **host** (seperti biasa) atau **tamu**.

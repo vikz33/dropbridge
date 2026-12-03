@@ -2541,7 +2541,8 @@
   }
 
   async function doLogin(pin) {
-    const r = await api('/api/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ pin, name: store.get('db_devname'), device: deviceId() }) });
+    const r = await api('/api/login', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ pin, name: store.get('db_devname'), device: deviceId(), key: store.get('db_key') || '' }) });
+    if (r.key) store.set('db_key', r.key);
     if (r.pending) waitApproval(); else showApp();
   }
 

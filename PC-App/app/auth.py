@@ -43,7 +43,7 @@ _SESS_FILE = settings.data_dir / "sessions.json"
 _lock = threading.Lock()
 _last_save = 0.0
 _KEYS = ("id", "created", "last", "expires", "name", "kind", "ip", "ua", "local")
-_EXTRA = {"status": "ok", "role": "full", "dev": "", "guest": False}  # kunci baru 2.5.0; sesi lama otomatis sudah diizinkan, hak penuh
+_EXTRA = {"status": "ok", "role": "full", "dev": "", "guest": False, "key_hash": ""}  # kunci baru 2.5.0; sesi lama otomatis sudah diizinkan, hak penuh
 _rejected: dict[str, float] = {}  # token yang ditolak PC -> waktu, supaya HP yang menunggu tahu hasilnya
 
 # Perangkat yang sudah diizinkan: kode perangkat -> {role, name, approved}
@@ -296,6 +296,7 @@ class LoginIn(BaseModel):
     pin: str
     name: str = ""
     device: str = ""  # kode perangkat tetap (dibuat aplikasi/browser), untuk mengingat izin
+    key: str | None = None  # rahasia dari PC ini (3.4.1). None = klien lama yang belum mendukung
 
 
 def _devkey(raw: str) -> str:
@@ -320,20 +321,35 @@ def login(body: LoginIn, request: Request, response: Response):
     ua = request.headers.get("user-agent", "")[:300]
     local = is_this_pc(request)
     dev = _devkey(body.device)
-    for t in [t for t, s in _sessions.items()
-              if not _alive(s, now) or (s["ip"] == ip and s["ua"] == ua) or (dev and s.get("dev") == dev)]:
-        _sessions.pop(t, None)  # sesi usang, atau sesi lama dari perangkat yang sama
     token = secrets.token_urlsafe(32)
     ttl = int(settings.session_hours * 3600)
     kind = _kind_of(ua)
     trust = _trusted.get(dev) if dev else None
     name = clean_name(body.name) or ("PC ini" if local else (trust or {}).get("name", ""))
+    proven = _proven(trust, dev, body.key)
     if local or not settings.approve_new:
         status, role = "ok", "full"
-    elif trust:
+    elif proven:
         status, role = "ok", trust.get("role", "send")
     else:
         status, role = "pending", "send"
+    # Sesi usang dibuang. Sesi lama perangkat yang sama hanya diganti bila yang masuk ini sudah diizinkan,
+    # supaya orang yang sekadar meniru kode perangkat tidak bisa mengeluarkan perangkat aslinya.
+    for t in [t for t, s in _sessions.items()
+              if not _alive(s, now) or (((s["ip"] == ip and s["ua"] == ua) or (dev and s.get("dev") == dev))
+                                        and (status == "ok" or s.get("status") == "pending"))]:
+        _sessions.pop(t, None)
+    # Beri rahasia baru bila klien mendukung dan belum punya yang cocok. Yang disimpan hanya hash-nya.
+    new_key, key_hash = "", ""
+    if dev and not local and body.key is not None:
+        if proven and trust.get("key"):
+            key_hash = trust["key"]
+        else:
+            new_key = secrets.token_urlsafe(24)
+            key_hash = _sha(new_key)
+            if proven:  # perangkat lama yang sudah dipercaya: ikat sekarang
+                trust["key"] = key_hash
+                _save_trust()
     _sessions[token] = {
         "id": "d" + secrets.token_hex(4),
         "created": now,
@@ -347,12 +363,27 @@ def login(body: LoginIn, request: Request, response: Response):
         "status": status,
         "role": role,
         "dev": dev,
+        "key_hash": key_hash,
     }
     _save()
     response.set_cookie(COOKIE, token, max_age=ttl, httponly=True, samesite="lax")
     if status == "pending":
         events.emit("approve", _public(token, _sessions[token], None, now))
-    return {"ok": True, "token": token, "need_name": not name, "pending": status == "pending", "role": role}
+    out = {"ok": True, "token": token, "need_name": not name, "pending": status == "pending", "role": role}
+    if new_key:
+        out["key"] = new_key
+    return out
+
+
+def _proven(trust: dict | None, dev: str, key: str | None) -> bool:
+    """Benarkah ini perangkat yang dulu diizinkan? Kode perangkat saja tidak rahasia."""
+    if not trust:
+        return False
+    if trust.get("key"):
+        return bool(key) and secrets.compare_digest(_sha(key), trust["key"])
+    # Belum punya rahasia. Kode laptop disiarkan di jaringan (pc-...), dan tamu punya jalur sendiri:
+    # keduanya harus diizinkan ulang sekali. HP/browser lama diikat saat pertama masuk dengan versi baru.
+    return not dev.startswith("pc-") and not trust.get("guest")
 
 
 @router.post("/logout")
@@ -479,6 +510,10 @@ def _trust(s: dict) -> None:
     if s.get("dev"):
         cur = _trusted.get(s["dev"], {})  # gabungkan: rahasia tamu tidak boleh hilang
         cur.update({"role": s["role"], "name": s["name"] or s["kind"], "approved": time.time()})
+        if s.get("key_hash"):
+            cur["key"] = s["key_hash"]
+        else:
+            cur.pop("key", None)  # klien lama: tidak bisa menyimpan rahasia
         _trusted[s["dev"]] = cur
         _save_trust()
 
@@ -666,11 +701,14 @@ def set_approve(body: ApproveIn, request: Request):
 def revoke_others(request: Request):
     _require_pc(request)
     mine = _token_from(request)
-    n = 0
+    gone: set[str] = set()
     for t in [t for t, s in _sessions.items() if t != mine and not s["local"]]:
-        gone = _sessions.pop(t, None)
-        _trusted.pop((gone or {}).get("dev", ""), None)
-        n += 1
+        s = _sessions.pop(t)
+        gone.add(s.get("dev") or t)
+    # Termasuk yang sedang offline: izinnya (dan rahasia tamu) masih tersimpan walau sesinya sudah habis.
+    gone.update(_trusted)
+    _trusted.clear()
+    n = len(gone)
     _save_trust()
     _save()
     return {"ok": True, "revoked": n}

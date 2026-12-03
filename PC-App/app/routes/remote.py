@@ -155,7 +155,9 @@ def login(body: LoginIn):
     url = body.url.rstrip("/")
     if not url.startswith("http"):
         url = "http://" + url
-    me = {"pin": body.pin.strip(), "name": socket.gethostname(), "device": "pc-" + settings.pc_id}
+    pid = body.id or url
+    old_key = _load().get(pid, {}).get("key", "")
+    me = {"pin": body.pin.strip(), "name": socket.gethostname(), "device": "pc-" + settings.pc_id, "key": old_key}
     code, data = _call(url, "POST", "/api/login", body=json.dumps(me).encode())
     if code == 401:
         raise HTTPException(status_code=401, detail="PIN salah.")
@@ -163,10 +165,10 @@ def login(body: LoginIn):
         raise HTTPException(status_code=429, detail=data.get("detail") or "Terlalu banyak percobaan.")
     if code != 200 or not data.get("token"):
         raise HTTPException(status_code=502, detail=data.get("detail") or f"Laptop tujuan menjawab {code}.")
-    pid = body.id or url
     with _lock:
         d = _load()
         d[pid] = {"id": pid, "url": url, "name": body.name or urlsplit(url).hostname, "os": body.os,
+                  "key": data.get("key") or old_key,
                   "token": data["token"], "status": "pending" if data.get("pending") else "ok",
                   "role": data.get("role", "send"), "since": time.time()}
         _save(d)
@@ -325,6 +327,9 @@ async def upload(request: Request, id: str, name: str, folder: str = "", last_mo
             q += f"&last_modified={last_modified}"
 
         def forward():
+            nonlocal p
+            _pcall(id, "GET", "/api/session")  # tamu dengan token basi masuk lagi dulu
+            p = _peer(id)
             with open(tmp, "rb") as fh:
                 return _call(p["url"], "POST", q, token=p["token"], ctype="application/octet-stream",
                              timeout=120, length=size, stream=fh)

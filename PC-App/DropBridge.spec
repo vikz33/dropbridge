@@ -18,7 +18,7 @@ hiddenimports = (
     + collect_submodules("app")
     + collect_submodules("send2trash")
     + platform_mods
-    + ["python_multipart", "multipart", "segno", "PIL.ImageDraw"]
+    + ["python_multipart", "multipart", "segno", "PIL.ImageDraw", "ifaddr"]
 )
 
 a = Analysis(
