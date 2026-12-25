@@ -42,8 +42,17 @@ object PcPicker {
         if (onQr != null) scrollBox.addView(Ui.caption(c, "Laptop").apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 4), 0, Ui.dp(c, 4)) })
         scrollBox.addView(list)
         if (onQr != null) {
+            // 4.2.1: HP tepercaya (beraplikasi) juga tujuan: kirim langsung, tanpa QR
+            val mates = Recv.mates().filter { it.kind != "laptop" && it.addr.isNotEmpty() }
+            if (mates.isNotEmpty()) {
+                scrollBox.addView(Ui.caption(c, "HP").apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 12), 0, Ui.dp(c, 4)) })
+                for (m in mates) scrollBox.addView(DevRow.make(c, Icon.PHONE, true, m.name, "Tepercaya · kirim langsung", null, null) {
+                    d.dismiss()
+                    PeerSendActivity.open(act, Net.Found("http://${m.addr}", m.id, m.name, "Android", "", "phone"))
+                })
+            }
             scrollBox.addView(Ui.caption(c, "HP tanpa aplikasi").apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 12), 0, Ui.dp(c, 4)) })
-            val sel = Prefs.sendTo == "qr"
+            val sel = false
             val q = LinearLayout(c).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -51,17 +60,17 @@ object PcPicker {
                 isClickable = true
                 isFocusable = true
                 setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 8), 0)
-                background = Ui.ripple(c, if (sel) Ui.INDIGO_SOFT else Ui.CARD, 14)
-                contentDescription = "Bagikan lewat QR ke HP mana pun" + if (sel) ". Dipilih" else ""
+                background = Ui.ripple(c, Ui.CARD, 14, Ui.ACCENT)
+                contentDescription = "HP lain tanpa aplikasi. Teman cukup scan QR dengan kamera"
                 setOnClickListener { d.dismiss(); onQr() }
             }
             q.addView(FrameLayout(c).apply {
-                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Ui.FIELD) }
-                addView(IconView(c, Icon.QR, Ui.INDIGO, 20, 2f), FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), Gravity.CENTER))
+                background = Ui.rounded(c, Ui.ACCENT, 12)
+                addView(IconView(c, Icon.QR, android.graphics.Color.WHITE, 20, 2f), FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), Gravity.CENTER))
             }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)).apply { rightMargin = Ui.dp(c, 12) })
             val qc = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-            qc.addView(Ui.text(c, "Bagikan lewat QR", 16f, true))
-            qc.addView(Ui.text(c, "HP mana pun, dibuka di browser · iPhone juga bisa", 12f, false, Ui.MUTED))
+            qc.addView(Ui.text(c, "HP lain tanpa aplikasi", 16f, true))
+            qc.addView(Ui.text(c, "Teman cukup scan QR dengan kamera. Tanpa internet, tanpa pasang apa pun. iPhone juga bisa.", 12f, false, Ui.MUTED))
             q.addView(qc, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             q.addView(if (sel) IconView(c, Icon.CHECK, Ui.INDIGO, 22, 2.6f) else IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f))
             scrollBox.addView(q)

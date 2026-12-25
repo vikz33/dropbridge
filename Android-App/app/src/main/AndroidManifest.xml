@@ -83,6 +83,16 @@
             android:name=".HostActivity"
             android:exported="false" />
 
+        <!-- 4.2.1: ke / dari HP tanpa aplikasi (browser), dan kirim langsung ke satu perangkat -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".PeerSendActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".HostService"
             android:exported="false"

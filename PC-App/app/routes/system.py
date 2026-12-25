@@ -165,5 +165,10 @@ def desktop_show(request: Request, path: str = ""):
 
 
 def welcome_due() -> bool:
-    """Halaman Selamat datang: sekali setelah pasang atau update versi terpasang."""
-    return FROZEN and settings.welcomed != VERSION
+    """Halaman Selamat datang: hanya sekali, saat pertama dipasang (4.2.1). Setelah update cukup pesan kecil."""
+    return FROZEN and not settings.welcomed
+
+
+def just_updated() -> bool:
+    """Versi terpasang baru saja diperbarui (pernah dipakai, versi berubah): tampilkan 'Diperbarui ke …' sekali."""
+    return FROZEN and bool(settings.welcomed) and settings.welcomed != VERSION

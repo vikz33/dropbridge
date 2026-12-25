@@ -1,7 +1,7 @@
 # DropBridge — Ringkasan Proyek untuk Melanjutkan
 
 > Dokumen serah-terima untuk Claude di chat lain. Baca seluruhnya sebelum mengerjakan apa pun.
-> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.2.0 · Android 4.2.0** (4.0–4.2 selesai di kode; exe, deb, APK 4.2.0 sudah dibangun di `Rilis`; penerimaan HP diuji di emulator, belum di HP sungguhan; bagian 9f–9i).
+> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.2.1 · Android 4.2.1** (4.0–4.2.1 selesai di kode; exe, deb, APK 4.2.1 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
 > Android 3.3.1 ke atas belum diuji di HP sungguhan.
 > **Arah: DropBridge 4 "Semua perangkat setara" (bagian 8a, `design/protocol.md`). Berikutnya 4.2 (HP menerima, HP↔HP).**
 
@@ -101,9 +101,10 @@ File utama (paket `com.dropbridge.app`):
 |---|---|
 | `MainActivity` | Tab **Kirim**: kartu tujuan (laptop+folder ATAU HP tanpa aplikasi/QR), Foto langsung, Pilih file, baris ikon (Semua folder, Muat ulang, Teks, Antrean, Foto kecil, Tambah perangkat) |
 | `BrowseActivity` | Tab **File**: daftar/ikon, isi folder, unduh + penanda "sudah di HP" (Downloaded.kt) |
-| `HostActivity` | Tab **Perangkat** (4.1; dulu Ekosistem): daftar Tepercaya / Sekitar (`renderDevices`), Kirim file sekali ke yang belum dikenal, peta hanya lewat "Tampilan peta". Sisa lama: peta tata surya (OrbitMap), kartu Laptop (Ganti, isi alamat manual), bagian HP lain (Berbagi dengan HP lain + tamu) |
+| `HostActivity` | Tab **Perangkat** (4.2.1): kartu HP ini (nama ✎, siap menerima, Tolak/Tanya dulu) · Tepercaya (laptop + HP) · Sekitar. Ketuk = kirim, ⋮ = menu. "Cara lain menyambung": Buat Wi-Fi, Gabung, Isi alamat manual, Terima dari HP tanpa aplikasi |
+| `ShareActivity` | (4.2.1) "Ke / Terima dari HP tanpa aplikasi": mode host browser + Wi-Fi sendiri (2 QR) atau 1 QR bila satu jaringan; file dibagikan/diterima, tamu |
+| `PeerSendActivity` | (4.2.1) layar transparan: pilih file → kirim dbp/1 ke satu perangkat (HP/laptop), Tepercaya langsung, belum dikenal ditanya |
 | `MoreActivity` | Pengaturan: Perangkat ini, Pengiriman, Tentang (versi cocok?), Keluar |
-| `OrbitMap` | peta planet; ketuk planet → detail → **Kirim ke sini** |
 | `Beat` | cek denyut laptop tiap 10 dtk saat layar terlihat; gagal 2× = tidak terjangkau |
 | `HostServer`/`HostService`/`Hotspot` | server mini di HP untuk tamu browser (port 8080–8090, kode 6 angka), `Guest` = tamu tanpa identitas, hilang 2 menit |
 | `Net`, `Conn`, `Pcs`, `PcPicker` | cari laptop (UDP), login, simpan banyak laptop, lembar "Kirim ke mana?" |
@@ -147,6 +148,7 @@ File utama (paket `com.dropbridge.app`):
 | **3.4.0** | Ekosistem dirapikan, tab **Home** (pilih mode laptop), **mode laptop tamu** (kode tamu, hak Lihat/Unduh) — bagian 9d. Susulan: pesan galat pembaruan menyebut penyebab (sertifikat, DNS, waktu habis, firewall) |
 | **3.4.1** | Alamat benar saat VPN aktif, rahasia per perangkat, "Keluarkan semua" mencabut yang offline — bagian 9e |
 | **4.2.0** | HP ikut menerima (juga saat aplikasi ditutup), antar-HP, HP tampil di Kirim laptop, riwayat Teks lewat kode — bagian 9i |
+| **4.2.1** | Selamat datang laptop sekali saja, tab Perangkat HP dirapikan, HP tanpa aplikasi dari tab Kirim, Buat Wi-Fi, Tailscale antar-HP — bagian 9j |
 | **4.1.1** | Laptop ala LocalSend (Terima · Kirim · File), Pilih file di jendela laptop diperbaiki, kabar pembaruan di halaman utama + tunggu kiriman, HP diperbarui dari laptop, kunci APK tetap — bagian 9h |
 | **4.1.0** | HP ikut cara baru: naik kelas otomatis dari PIN, tab Perangkat di aplikasi, sambung kode dari HP, kirim sekali ke yang belum dikenal — bagian 9g |
 | **4.0.0** | Semua perangkat setara (PC): dbp/1, Tepercaya/Sekitar, kode 4 angka, Terima/Tolak, antrean laptop; mode tamu & relay dihapus — bagian 9f |
@@ -303,6 +305,16 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 - **Laptop**: `GET /dbp/1/clips` (hak lihat); `/api/peers` memberi `reach` (HP Tepercaya pernah terlihat dengan alamat); tab Kirim menampilkan HP yang `here`/`reach`.
 - **Ditunda**: menghapus jalur lama khusus aplikasi (PIN, `/api/outbox` + InboxJob, jawaban `DROPBRIDGE?`). Alasannya: HP gudang yang disambung PIN masih memakai semuanya; dibuang setelah semua HP 4.2 dan beralih ke sambungan kode.
 - **Uji**: test_dbp 54, test_security 26, test_updater lulus. Emulator Android 10 (AVD `uji42`, port diteruskan `adb forward tcp:18100 tcp:8100`): 16 cek protokol lulus (tawaran belum dikenal → lembar Terima → kirim setengah + lanjut, posisi salah 409, jelajah 403, sambung kode → Tepercaya langsung masuk, rahasia salah 401, putus), antrean laptop asli (`sendq`) mengirim ke HP setelah Terima, file ada di Pictures/Download › DropBridge, notifikasi benar. **Belum**: HP ke HP sungguhan (butuh dua HP), siaran UDP di Wi-Fi sungguhan, HP sungguhan dengan layar mati lama.
+
+## 9j. Rapikan Perangkat HP + Selamat datang sekali (PC 4.2.1 · Android 4.2.1, 25 Des 2026)
+- Papan 14–25 di kanvas, disetujui ("gas semua").
+- **Laptop**: `welcome_due()` hanya bila `welcomed` kosong (pertama pasang); `just_updated()` → `/api/info.updated` → pesan "Diperbarui ke X · Yang baru" (tautan catatan rilis GitHub), lalu `/api/welcomed`. Isi Selamat datang: Folder · Pasang aplikasi HP · Sambungkan HP (kode); QR browser di balik "Tampilkan QR". Pengaturan › Panduan awal. Status bawah judul: "Siap menerima di Wi-Fi ini" bila belum ada HP.
+- **HP**: `OrbitMap` dihapus. Tab Perangkat baru (lihat tabel kelas). Isi berbagi browser pindah ke `ShareActivity`; dari Kirim › "HP lain tanpa aplikasi" (pilih file dulu) atau Perangkat › Cara lain › Terima. `Prefs.sendTo = "qr"` tidak dipakai lagi (dikembalikan ke "pc"; kode lama mode qr di `MainActivity` belum dibuang). Langkah 2 QR: tombol "Teman sudah masuk Wi-Fi → langkah 2" (HP tidak bisa tahu kapan tamu masuk Wi-Fi-nya). QR memakai Tailscale hanya bila tak ada Wi-Fi/hotspot.
+- **Buat Wi-Fi / Gabung**: Buat Wi-Fi = hotspot khusus + QR Wi-Fi; Gabung = petunjuk + buka kamera bawaan (aplikasi tidak punya pembaca QR sendiri).
+- **Tailscale antar-HP**: `hello` membawa `ts` (alamat 100.64/10); `Recv.Mate.ts` diingat saat bertemu di Wi-Fi; tab Perangkat mencoba `GET /dbp/1/info` ke alamat itu bila pasangan tak terlihat → "Lewat internet (Tailscale)". Antrean ke HP (bila HP tujuan mati) belum ada.
+- **Halaman HP teman** (`host.html`): langsung ke File bila ada kiriman, "Unduh semua (N file)", tautan `GET /app.apk` (APK HP ini, butuh kode) untuk Android.
+- **Uji**: test_dbp 54, test_security 26, test_updater lulus. Emulator: tab Perangkat (laptop asli terlihat di Sekitar), Cara lain, layar Terima dari HP tanpa aplikasi (izin lokasi ditolak → pesan + QR tetap), `/app.apk` 200 dengan kode benar / 401 salah, halaman teman terbuka, tujuan Kirim. Laptop: Selamat datang + "Tampilkan QR" + pesan Diperbarui (disimulasikan). **Belum**: Buat Wi-Fi dan Gabung di HP sungguhan, Tailscale antar-HP sungguhan.
+- Catatan build: di sesi Claude, `build_apk.bat` gagal karena variabel `NoDefaultCurrentDirectoryInExePath`; bila dijalankan biasa tidak masalah.
 
 ## 10. Bug yang pernah terjadi (agar tidak terulang)
 - Kelas CSS `.lg` dipakai dua kali (legenda vs tombol besar) → "Pilih file" di HP rusak. Legenda kini `.lgd`.

@@ -59,7 +59,7 @@ class HostService : Service() {
         }
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
         val pi = PendingIntent.getActivity(
-            this, 0, Intent(this, HostActivity::class.java),
+            this, 0, Intent(this, ShareActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return b.setContentTitle("DropBridge mode host aktif")

@@ -96,6 +96,7 @@ def info(request: Request):
         "storage_dir": str(settings.shared_dir) if _from_this_pc(request) else "",
         "android": system.android_info(),
         "welcome": system.welcome_due() and _from_this_pc(request),
+        "updated": system.just_updated() and _from_this_pc(request),
         "notify": settings.notify if _from_this_pc(request) else None,
         "urls": lan_urls(settings.port),
         # Akses dari luar jaringan lewat Tailscale (kosong bila Tailscale tidak aktif di PC)

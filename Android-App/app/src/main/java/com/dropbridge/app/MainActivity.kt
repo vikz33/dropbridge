@@ -139,6 +139,7 @@ class MainActivity : Activity() {
         Prefs.init(this)
         Queue.init(this)
         RecvService.ensure(this) // 4.2: HP ikut bisa menerima
+        if (Prefs.sendTo == "qr") Prefs.sendTo = "pc"  // 4.2.1: QR pindah ke layar sendiri
         savedInstanceState?.let {
             capName = it.getString("capName", "")
             capFolder = it.getString("capFolder", "")
@@ -554,10 +555,10 @@ class MainActivity : Activity() {
 
     /** Pindah tujuan ke "HP tanpa aplikasi": berbagi dinyalakan, QR tampil di kartu tujuan. */
     private fun goQr() {
-        Prefs.sendTo = "qr"
+        // 4.2.1: layar tersendiri "Ke HP tanpa aplikasi" (pilih file dulu, lalu QR). Tujuan Kirim tetap laptop.
+        Prefs.sendTo = "pc"
         shownRoute = ""; shownSub = ""; shownQr = ""; shownGuests = ""
-        if (Host.server == null) { HostService.start(this); qrStartAt = System.currentTimeMillis() }
-        refresh()
+        startActivity(Intent(this, ShareActivity::class.java).putExtra("pick", true))
     }
 
     /** Laptop tujuan tidak terjangkau: beri tahu dulu, file tetap bisa masuk antrean. */

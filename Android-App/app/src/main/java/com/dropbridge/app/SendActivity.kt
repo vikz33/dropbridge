@@ -235,7 +235,7 @@ class SendActivity : Activity() {
                     sendBtn.isEnabled = true
                     return@runOnUiThread
                 }
-                startActivity(Intent(this, HostActivity::class.java)
+                startActivity(Intent(this, ShareActivity::class.java)
                     .putStringArrayListExtra("files", copied)
                     .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
                 finish()

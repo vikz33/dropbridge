@@ -39,7 +39,7 @@ object Recv {
     val port: Int get() = server?.port ?: 0
 
     // ---------- Perangkat lain yang tersambung dengan HP ini (HP lain, atau laptop yang menyambung ke sini) ----------
-    class Mate(val id: String, val name: String, val kind: String, val os: String, val addr: String)
+    class Mate(val id: String, val name: String, val kind: String, val os: String, val addr: String, val ts: String = "")
 
     private fun matesJson(): JSONObject = try { JSONObject(Prefs.get("mates").ifEmpty { "{}" }) } catch (e: Exception) { JSONObject() }
 
@@ -48,16 +48,17 @@ object Recv {
         return j.keys().asSequence().mapNotNull { k ->
             val o = j.optJSONObject(k) ?: return@mapNotNull null
             if (Peer.link(k) == null) return@mapNotNull null
-            Mate(k, o.optString("name"), o.optString("kind", "phone"), o.optString("os"), o.optString("addr"))
+            Mate(k, o.optString("name"), o.optString("kind", "phone"), o.optString("os"), o.optString("addr"), o.optString("ts"))
         }.toList()
     }
 
     @Synchronized
-    fun putMate(id: String, name: String, kind: String, os: String, addr: String) {
+    fun putMate(id: String, name: String, kind: String, os: String, addr: String, ts: String = "") {
         val j = matesJson()
         val old = j.optJSONObject(id)
+        // ts = alamat Tailscale pasangan (4.2.1): dipakai saat beda tempat, diingat sejak bertemu di Wi-Fi
         j.put(id, JSONObject().put("name", name.ifEmpty { old?.optString("name") ?: "Perangkat" }).put("kind", kind)
-            .put("os", os).put("addr", addr.ifEmpty { old?.optString("addr") ?: "" }))
+            .put("os", os).put("addr", addr.ifEmpty { old?.optString("addr") ?: "" }).put("ts", ts.ifEmpty { old?.optString("ts") ?: "" }))
         Prefs.put("mates", j.toString())
     }
 
@@ -76,7 +77,8 @@ object Recv {
         if (id.isEmpty() || id == Peer.myId || j.optInt("dbp") != 1) return
         val addr = "$ip:${j.optInt("port", 8000)}"
         near[id] = Near(id, j.optString("name").take(60).ifEmpty { ip }, j.optString("kind", "laptop"), j.optString("os"), j.optString("app"), addr, System.currentTimeMillis())
-        if (Peer.link(id) != null) putMate(id, j.optString("name").take(60), j.optString("kind", "phone"), j.optString("os"), addr)
+        val ts = j.optString("ts").takeIf { Net.isTailscale(it) }?.let { "$it:${j.optInt("port", 8000)}" } ?: ""
+        if (Peer.link(id) != null) putMate(id, j.optString("name").take(60), j.optString("kind", "phone"), j.optString("os"), addr, ts)
     }
 
     fun nearby(): List<Near> {
@@ -87,6 +89,7 @@ object Recv {
 
     fun hello(c: Context): JSONObject = JSONObject().put("dbp", 1).put("t", "hello").put("id", Peer.myId).put("name", Net.deviceName())
         .put("kind", "phone").put("os", "android").put("app", Ui.appVersion(c)).put("port", port).put("tls", false)
+        .apply { Net.tailscaleIp()?.let { put("ts", it) } }
 
     // ---------- Catatan yang masuk (layar "File yang masuk") ----------
     class Got(val name: String, val from: String, val uri: String, val size: Long, val ts: Long, val text: String, val batch: String)

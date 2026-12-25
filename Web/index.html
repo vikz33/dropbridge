@@ -224,26 +224,33 @@
       <div class="wel-head">
         <div>
           <h2 id="welTitle">Selamat datang di DropBridge</h2>
-          <p class="muted">Tiga langkah, satu kali saja. Halaman ini hanya muncul setelah pemasangan atau pembaruan.</p>
+          <p class="muted">Hanya muncul sekali, saat pertama dipasang. Bisa dibuka lagi di Pengaturan › Panduan awal.</p>
         </div>
-        <button id="welDone" class="btn primary" type="button">Selesai, buka DropBridge</button>
+        <button id="welDone" class="btn primary" type="button">Selesai, ke Terima</button>
       </div>
       <div class="wel-grid">
         <section class="card wel-card">
-          <div class="wel-step"><span class="wel-n done" aria-hidden="true">✓</span><div><h3>Folder penyimpanan</h3><p class="muted small">Ke mana file dari HP masuk</p></div></div>
+          <div class="wel-step"><span class="wel-n done" aria-hidden="true">✓</span><div><h3>Folder penyimpanan</h3><p class="muted small">Ke mana kiriman masuk</p></div></div>
           <div class="store-box"><span class="store-ic" id="welStoreIc"></span><div><b id="welStore"></b><small id="welStoreSub" class="muted"></small></div></div>
           <button class="btn store-change" type="button">Ganti folder…</button>
         </section>
         <section class="card wel-card">
-          <div class="wel-step"><span class="wel-n" aria-hidden="true">2</span><div><h3>Hubungkan HP</h3><p class="muted small">Scan dengan kamera HP, PIN ikut terisi</p></div></div>
-          <div class="addr" data-addr hidden></div>
-          <p class="muted small">HP yang sudah pernah tersambung tidak perlu scan lagi.</p>
-        </section>
-        <section class="card wel-card">
-          <div class="wel-step"><span class="wel-n" aria-hidden="true">3</span><div><h3>Aplikasi Android <span class="muted small">(opsional)</span></h3><p class="muted small">Untuk Foto langsung, antrean, dan kirim di latar belakang</p></div></div>
+          <div class="wel-step"><span class="wel-n" aria-hidden="true">2</span><div><h3>Pasang aplikasi di HP</h3><p class="muted small">Disarankan: kirim, terima, antrean foto</p></div></div>
           <div data-apk></div>
         </section>
+        <section class="card wel-card">
+          <div class="wel-step"><span class="wel-n" aria-hidden="true">3</span><div><h3>Sambungkan HP</h3><p class="muted small">Sekali saja, lalu kiriman langsung diterima</p></div></div>
+          <p class="small">Di aplikasi HP: tab <b>Perangkat</b> › laptop ini › <b>Sambung</b>. Cocokkan kode 4 angka yang tampil di dua layar, lalu tekan <b>Sambung</b> di sini.</p>
+          <div class="wel-code" aria-hidden="true"><span>4</span><span>8</span><span>1</span><span>7</span></div>
+          <p class="muted small">Contoh kode. Kode asli muncul saat HP meminta sambung.</p>
+        </section>
       </div>
+      <section class="card wel-noapp">
+        <span class="recv-qr-ic" aria-hidden="true"></span>
+        <span class="small"><b>HP tanpa aplikasi?</b> Bisa lewat browser: scan QR (PIN ikut terisi) atau ketik alamatnya.</span>
+        <button id="welQrBtn" class="btn small" type="button" aria-expanded="false">Tampilkan QR</button>
+      </section>
+      <div id="welQr" hidden><div class="addr" data-addr></div></div>
       <p class="muted small">DropBridge berjalan di ikon dekat jam. Menutup jendela tidak menghentikannya, jadi HP tetap bisa mengirim. Berhenti total: klik kanan ikonnya › Berhenti.</p>
     </main>
 
@@ -455,6 +462,7 @@
           <label class="srow" id="approveRow"><span class="stx"><b>Minta izin untuk HP baru</b><small>HP baru harus disetujui di laptop</small></span><input id="approveChk" class="switch" type="checkbox" role="switch" checked></label>
           <div class="srow"><span class="stx"><b>PIN</b><small id="pinNow" class="code"></small></span><button id="pinBtn" class="btn small" type="button">Ganti PIN</button></div>
           <div class="srow"><span class="stx"><b>Lokasi simpan</b><small id="storeNow" class="code"></small></span><button class="btn small store-change" type="button">Ganti</button></div>
+          <div class="srow"><span class="stx"><b>Panduan awal</b><small>Folder, pasang aplikasi HP, sambungkan HP</small></span><a class="btn small" href="#/selamat-datang">Buka</a></div>
         </div>
       </section>
       <section class="sset">

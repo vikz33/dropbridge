@@ -83,6 +83,8 @@ class Received(val name: String, val size: Long, val time: Long) {
  * Server web mini di HP: perangkat lain (iPhone, HP apa pun) membuka alamatnya di browser,
  * memasukkan kode 6 angka, lalu mengirim file ke HP ini atau mengambil file yang dibagikan.
  */
+private const val CRLF = "\r\n"
+
 class HostServer(private val ctx: Context, val code: String) {
     val shared = CopyOnWriteArrayList<Shared>()
     @Volatile var received = 0
@@ -261,6 +263,16 @@ class HostServer(private val ctx: Context, val code: String) {
             val guest = seen(ip, headers["user-agent"] ?: "")
 
             when {
+                // 4.2.1: teman Android bisa memasang aplikasi langsung dari HP ini (tanpa internet)
+                method == "GET" && path == "/app.apk" -> {
+                    val apk = java.io.File(ctx.applicationInfo.sourceDir)
+                    val head = listOf("HTTP/1.1 200 OK", "Content-Type: application/vnd.android.package-archive", "Content-Length: ${apk.length()}",
+                        "Content-Disposition: attachment; filename=DropBridge-${Ui.appVersion(ctx)}.apk", "Connection: close", "", "")
+                    out.write(head.joinToString(CRLF).toByteArray())
+                    apk.inputStream().use { it.copyTo(out, 64 * 1024) }
+                    out.flush()
+                }
+
                 method == "GET" && path == "/api/ping" ->
                     json(out, 200, JSONObject().put("ok", true).put("name", Net.deviceName()))
 

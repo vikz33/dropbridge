@@ -148,6 +148,26 @@ object Net {
         return (hot + all.filter { !hot.contains(it) }).map { it.ip }.distinct()
     }
 
+    /** 4.2.1: alamat Tailscale HP ini (100.64.0.0/10), bila Tailscale menyala. */
+    fun isTailscale(ip: String): Boolean {
+        val p = ip.split('.')
+        return p.size == 4 && p[0] == "100" && (p[1].toIntOrNull() ?: 0) in 64..127
+    }
+
+    fun tailscaleIp(): String? {
+        val en = try { NetworkInterface.getNetworkInterfaces() } catch (e: Exception) { null } ?: return null
+        for (ni in Collections.list(en)) {
+            try {
+                if (!ni.isUp) continue
+                for (a in Collections.list(ni.inetAddresses)) {
+                    val h = (a as? Inet4Address)?.hostAddress ?: continue
+                    if (isTailscale(h)) return h
+                }
+            } catch (e: Exception) { /* lewati */ }
+        }
+        return null
+    }
+
     /** Alamat siaran untuk UDP (semua jaringan lokal). */
     fun broadcastTargets(): List<InetAddress> {
         val t = ArrayList<InetAddress>()

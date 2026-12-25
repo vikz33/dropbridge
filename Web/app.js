@@ -212,7 +212,7 @@
     if (!online) { t.textContent = 'Terputus dari ' + pcLabel() + ' · cek Wi-Fi'; return; }
     const n = devInfo.phones != null ? devInfo.phones : (devInfo.online || 0);
     // Jalur sambungan: Wi-Fi/hotspot yang sama (tanpa internet) atau Tailscale (lewat internet)
-    t.textContent = isOnPc ? (n ? `${n} HP terhubung` : 'Belum ada HP terhubung') : `Terhubung ke ${pcLabel()}` + (via === 'tailscale' ? ' · lewat internet (Tailscale)' : ' · Wi-Fi lokal, tanpa internet');
+    t.textContent = isOnPc ? (n ? `${n} HP terhubung` : 'Siap menerima di Wi-Fi ini') : `Terhubung ke ${pcLabel()}` + (via === 'tailscale' ? ' · lewat internet (Tailscale)' : ' · Wi-Fi lokal, tanpa internet');
   }
 
   function setTitle() {
@@ -302,6 +302,7 @@
       storageDir = d.storage_dir || '';
       android = d.android || android;
       welcomeDue = !!d.welcome;
+      if (d.updated && !updToastShown) showUpdatedToast(d.version || '');
       if (d.notify != null) $('#notifyChk').checked = !!d.notify;
       pcInfo = { version: d.version || '', os: d.os || '', name: d.pc_name || '', url: (d.urls || [])[0] || '' };
       renderStore();
@@ -1612,6 +1613,26 @@
   $('#notifyChk').addEventListener('change', async (e) => {
     try { await api('/api/settings/notify', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ on: e.target.checked }) }); }
     catch (err) { toast(err.message, 'err'); e.target.checked = !e.target.checked; }
+  });
+
+  // Setelah update: langsung ke Terima + pesan kecil sekali (4.2.1)
+  var updToastShown = false;
+  function showUpdatedToast(v) {
+    updToastShown = true;
+    api('/api/welcomed', { method: 'POST' }).catch(() => {});
+    const box = el('div', { class: 'upd-toast', role: 'status' },
+      el('span', { class: 'ok', text: '✓' }),
+      el('span', {}, el('b', { text: 'Diperbarui ke ' + v })),
+      el('a', { href: 'https://github.com/vikz33/dropbridge/releases/tag/v' + v, target: '_blank', rel: 'noopener', text: 'Yang baru' }),
+      el('button', { type: 'button', 'aria-label': 'Tutup', text: '✕', onclick: () => box.remove() }));
+    document.body.append(box);
+    setTimeout(() => box.remove(), 9000);
+  }
+  $('#welQrBtn').addEventListener('click', (e) => {
+    const box = $('#welQr');
+    box.hidden = !box.hidden;
+    e.currentTarget.setAttribute('aria-expanded', String(!box.hidden));
+    e.currentTarget.textContent = box.hidden ? 'Tampilkan QR' : 'Sembunyikan QR';
   });
 
   $('#welDone').addEventListener('click', async () => {

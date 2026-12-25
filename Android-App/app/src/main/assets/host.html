@@ -100,6 +100,7 @@ label.check input{width:20px;height:20px;accent-color:var(--acc)}
     <button id="share" class="btn wide" type="button" hidden>Simpan ke Foto / Bagikan</button>
     <label class="check"><input id="auto" type="checkbox"> Unduh otomatis file baru yang dibagikan</label>
   </div>
+  <p class="muted" id="apkTip" hidden>Tidak perlu pasang aplikasi. Sering berbagi? <a id="apk" href="#">Pasang DropBridge (Android)</a></p>
 </main>
 
 <nav id="nav" hidden aria-label="Menu utama">
@@ -131,7 +132,8 @@ function enter(k,d){
   var name=(d&&d.name)||'HP host';
   $('hostName').textContent=name;$('toName').textContent=name;$('fromTitle').textContent='Dari '+name;
   $('chip').hidden=false;$('login').hidden=true;$('nav').hidden=false;show('pSend');
-  refresh();setInterval(refresh,4000);
+  if(/Android/i.test(navigator.userAgent)){$('apk').href='/app.apk?k='+enc(K);$('apkTip').hidden=false;}
+  firstList=true;refresh();setInterval(refresh,4000);
 }
 function start(){
   if(K){check(K,function(ok,st,d){if(ok)enter(K,d);else{$('login').hidden=false;}});}
@@ -146,7 +148,7 @@ $('go').onclick=function(){
 $('code').onkeydown=function(e){if(e.key==='Enter')$('go').click();};
 
 // ---------- File dari host ----------
-var cur=[],seen={},autoQ=[],autoBusy=false,shownKey='-';
+var cur=[],seen={},autoQ=[],autoBusy=false,shownKey='-',firstList=false;
 function dlUrl(f,inline){return '/dl/'+f.id+'?k='+enc(K)+(inline?'&inline=1':'');}
 function trigger(f){
   var a=document.createElement('a');a.href=dlUrl(f);a.setAttribute('download',f.name);
@@ -165,6 +167,8 @@ function refresh(){
     $('count').textContent=f.length?'('+f.length+')':'';
     $('zip').href='/dlzip?k='+enc(K);
     $('acts').hidden=!f.length;$('empty').hidden=!!f.length;
+    $('zip').textContent='Unduh semua ('+f.length+' file)';
+    if(firstList){firstList=false;if(f.length)show('pFiles');}
     if($('auto').checked){
       f.forEach(function(it){if(!seen[key(it)]){seen[key(it)]=1;autoQ.push(it);}});
       if(autoQ.length)autoRun();

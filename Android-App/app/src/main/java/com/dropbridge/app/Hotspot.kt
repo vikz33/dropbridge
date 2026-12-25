@@ -32,7 +32,7 @@ object Hotspot {
 
     fun start(ctx: Context, done: () -> Unit) {
         if (!supported()) {
-            error = "Android di HP ini belum mendukung hotspot otomatis."
+            error = "Android di HP ini belum bisa membuat Wi-Fi sendiri."
             done()
             return
         }
@@ -62,7 +62,7 @@ object Hotspot {
                             pass = (c?.preSharedKey ?: "").trim('"')
                         }
                     } catch (e: Exception) {
-                        error = "Nama hotspot tidak terbaca."
+                        error = "Nama Wi-Fi tidak terbaca."
                     }
                     starting = false
                     done()
@@ -92,7 +92,7 @@ object Hotspot {
             done()
         } catch (e: Exception) {
             starting = false
-            error = "Hotspot otomatis tidak tersedia: ${e.message}"
+            error = "Wi-Fi dari HP ini tidak bisa dibuat: ${e.message}"
             done()
         }
     }

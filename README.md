@@ -51,6 +51,13 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Rapikan Perangkat HP, Selamat datang sekali (PC 4.2.1 · Android 4.2.1)
+
+- Laptop: halaman Selamat datang hanya saat pertama dipasang; setelah update langsung ke Terima dengan pesan "Diperbarui ke …". Dibuka lagi lewat Pengaturan › Panduan awal.
+- HP: tab Perangkat jadi 3 kotak (HP ini · Tepercaya · Sekitar). Ketuk perangkat = kirim, ⋮ = pilihan lain. "Cara lain menyambung": Buat Wi-Fi, Gabung Wi-Fi HP lain, Isi alamat manual, Terima dari HP tanpa aplikasi.
+- HP tanpa aplikasi: tab Kirim › "HP lain tanpa aplikasi". Satu jaringan = 1 QR; tanpa jaringan HP membuat Wi-Fi sendiri (2 QR). Teman Android bisa memasang aplikasi langsung dari HP pengirim.
+- Dua HP beraplikasi yang sudah disambung bisa saling kirim lewat Tailscale dari beda tempat.
+
 ## HP ikut menerima (PC 4.2.0 · Android 4.2.0)
 
 - **HP beraplikasi menerima kiriman** dari laptop dan dari HP lain (dbp/1, server kecil di HP, port 8100–8110).
