@@ -15,6 +15,8 @@ object Beat {
         private set
     @Volatile private var lastTry = 0L
     @Volatile private var busy = false
+    /** Kapan /api/info terakhir dibaca (4.2.1): dibaca ulang saat laptop kembali atau tiap 5 menit. */
+    @Volatile var infoAt = 0L
 
     /** Laptop tujuan sedang terjangkau (bukti baru dari denyut atau sambungan terakhir berhasil). */
     fun alive(): Boolean {
@@ -47,6 +49,10 @@ object Beat {
                 if (up) {
                     val wasLost = fails >= 2
                     ok()
+                    // Laptop baru kembali (mis. habis update) atau info sudah lama: baca ulang versi laptop + APK
+                    if (wasLost || now - infoAt > 5 * 60_000) {
+                        try { Conn.applyInfo(Net.getJson(base!!, Net.ensureToken(base), "/api/info")) } catch (e: Exception) { /* coba lagi nanti */ }
+                    }
                     val l = Status.line
                     if (wasLost || l.startsWith("PC tidak") || l.startsWith("Gagal terhubung") || l.startsWith("Mencari")) {
                         Status.line = "Tersambung ke PC ($base)." + if (Net.viaRemote) " Lewat internet (Tailscale)." else ""

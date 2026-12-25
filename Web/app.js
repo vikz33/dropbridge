@@ -2366,7 +2366,7 @@
     if (on === lapShown) return;
     lapShown = on;
     $('.mainnav a[data-nav="recv"]').hidden = !on;
-    $('.mainnav a[data-nav="more"]').hidden = on; // Perangkat digabung ke Kirim (tetap bisa lewat "Atur perangkat")
+    $('.mainnav a[data-nav="more"]').hidden = false; // 4.2.1: tab Perangkat kembali di laptop, sama dengan HP
     $('.mainnav a[data-nav="send"]').setAttribute('href', on ? '#/kirim' : '#/');
     $('#devBtn').setAttribute('href', '#/perangkat');
   }

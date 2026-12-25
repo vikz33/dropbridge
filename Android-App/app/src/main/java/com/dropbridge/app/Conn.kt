@@ -4,6 +4,18 @@ import android.app.Activity
 
 /** Sambungan ke PC: dipakai layar utama (otomatis) dan layar Lainnya (manual). */
 object Conn {
+    /** Catat isi /api/info laptop: nama, versi laptop, versi APK yang dibawanya (untuk tawaran update HP). */
+    fun applyInfo(info: org.json.JSONObject) {
+        val n = info.optString("pc_name", "")
+        if (n.isNotEmpty()) Prefs.pcName = n
+        Prefs.pcVersion = info.optString("version", "")
+        info.optString("pc_id", "").let { if (it.isNotEmpty()) Prefs.pcId = it }
+        info.optString("os", "").let { if (it.isNotEmpty()) Prefs.pcOs = it }
+        Net.learnRemote(info)
+        AppUpdate.learn(info)
+        Beat.infoAt = System.currentTimeMillis()
+    }
+
     fun normalize(a: String): String {
         var s = a.trim().trimEnd('/')
         if (!s.startsWith("http://") && !s.startsWith("https://")) s = "http://$s"
@@ -45,14 +57,7 @@ object Conn {
                 val token = Net.ensureToken(base)
                 Net.folders(base, token)
                 try {
-                    val info = Net.getJson(base, token, "/api/info")
-                    val n = info.optString("pc_name", "")
-                    if (n.isNotEmpty()) Prefs.pcName = n
-                    Prefs.pcVersion = info.optString("version", "")
-                    info.optString("pc_id", "").let { if (it.isNotEmpty()) Prefs.pcId = it }
-                    info.optString("os", "").let { if (it.isNotEmpty()) Prefs.pcOs = it }
-                    Net.learnRemote(info)
-                    AppUpdate.learn(info)
+                    applyInfo(Net.getJson(base, token, "/api/info"))
                 } catch (e: Exception) { /* server lama: tanpa nama PC */ }
                 Pcs.saveActive()
                 Beat.ok()

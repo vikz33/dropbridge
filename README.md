@@ -51,6 +51,11 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Perbaikan (PC 4.2.2 · Android 4.2.2)
+
+- Laptop: tab Perangkat kembali di atas, sama dengan HP.
+- HP: versi laptop dan tawaran update aplikasi terbaca ulang sendiri setelah laptop diperbarui.
+
 ## Rapikan Perangkat HP, Selamat datang sekali (PC 4.2.1 · Android 4.2.1)
 
 - Laptop: halaman Selamat datang hanya saat pertama dipasang; setelah update langsung ke Terima dengan pesan "Diperbarui ke …". Dibuka lagi lewat Pengaturan › Panduan awal.
