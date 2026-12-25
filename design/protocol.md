@@ -1,0 +1,164 @@
+# Protokol DropBridge 4 (`dbp/1`)
+
+> Rancangan, disetujui arahnya 25 Des 2026 (ilustrasi: kanvas "DropBridge 4.0 · Semua perangkat setara",
+> https://claude.ai/artifact/PF7hHJ2uCf8Y9h5EHdyniZ). Belum ada kodenya.
+> Dokumen ini SUMBER TUNGGAL cara perangkat DropBridge saling bicara, seperti `tokens.json` untuk tampilan.
+> PC-App (Python) dan Android (Kotlin) harus mengikuti dokumen ini; ubah dokumen dulu, baru kode.
+
+## 1. Prinsip
+
+- **Semua perangkat setara.** Laptop dan HP yang memakai aplikasi sama-sama bisa menemukan, mengirim, menerima,
+  dan (bila diizinkan) dijelajahi. Tidak ada mode host/tamu.
+- **Dua tingkat kepercayaan**, dicatat oleh *penerima* untuk tiap perangkat lain:
+  - **Belum dikenal:** tiap kiriman perlu **Terima/Tolak** di penerima; file masuk folder `Masuk` (laptop) atau
+    `Download/DropBridge` (HP); tidak bisa menjelajah.
+  - **Tepercaya:** disambung sekali (kode 4 angka yang sama di dua layar). Hak diatur per perangkat (bagian 4).
+- **Browser tanpa aplikasi** tidak memakai protokol ini: tetap lewat web + QR + PIN seperti 3.x.
+- **Versi protokol terpisah dari versi aplikasi.** Aplikasi 4.2 dan 4.0 tetap bisa bicara selama `dbp` sama.
+  Aturan lama "versi PC dan Android harus sama persis" tidak berlaku lagi untuk saling bicara (penomoran rilis
+  boleh tetap seragam).
+
+## 2. Identitas perangkat
+
+Dibuat sekali saat pertama jalan, disimpan di data aplikasi:
+
+| Kolom | Isi |
+|---|---|
+| `id` | 22 karakter acak url-safe (tetap seumur pemasangan) |
+| `name` | nama tampilan, bisa diganti pengguna ("HP Gudang", "Laptop Kantor") |
+| `kind` | `laptop` \| `phone` \| `tablet` |
+| `os` | `windows` \| `linux` \| `android` |
+| `app` | versi aplikasi, mis. `4.0.0` |
+| `dbp` | versi protokol, sekarang `1` |
+| `fp` | (mulai 4.3) sidik jari SHA-256 sertifikat TLS perangkat, hex |
+
+## 3. Penemuan
+
+- **UDP port 47800** (sama dengan 3.x), multicast `239.255.47.80` + broadcast cadangan.
+- Pesan, JSON satu baris UTF-8:
+  - Pengumuman (saat mulai, saat jaringan berubah, lalu tiap 30 dtk selama aplikasi terbuka / mode "Selalu menyala"):
+    `{"dbp":1,"t":"hello","id":"…","name":"…","kind":"laptop","os":"windows","app":"4.0.0","port":8000,"tls":false}`
+  - Tanya: `{"dbp":1,"t":"who"}` → semua yang mendengar menjawab dengan `hello` (unicast ke penanya).
+- Laptop 3.x masih menjawab `DROPBRIDGE?` lama; 4.x tetap menjawabnya sampai 4.2 supaya HP 3.x masih menemukan.
+- Sumber lain: alamat manual, QR (berisi `http://<ip>:<port>/#id=<id>`), alamat Tailscale yang diingat per perangkat Tepercaya.
+- Perangkat dianggap **hilang** dari "Sekitar" bila 90 dtk tanpa `hello`. Tepercaya tetap tampil (status "tidak terjangkau · terakhir HH.mm").
+- Android: perlu `WifiManager.MulticastLock` selama mendengarkan.
+
+## 4. Kepercayaan dan hak
+
+Disimpan penerima di `peers.json` (laptop) / Prefs (Android), per `id` perangkat lain:
+
+```json
+{"id":"…","name":"HP Gudang","kind":"phone","secret_hash":"…","paired":"2026-12-25T09:00:00Z",
+ "grants":{"auto_accept":true,"choose_folder":true,"view":true,"download":true,"mkdir":true,"manage":false},
+ "addrs":["192.168.1.23:8080","100.64.0.5:8080"],"last_seen":"…"}
+```
+
+| Hak (`grants`) | Arti | Bawaan saat sambung |
+|---|---|---|
+| `auto_accept` | kiriman masuk tanpa Terima/Tolak (wajib untuk antrean otomatis) | ya |
+| `choose_folder` | pengirim boleh menentukan folder tujuan | ya (laptop) |
+| `view` | lihat daftar folder/file + thumbnail | ya |
+| `download` | unduh file / ZIP folder | ya |
+| `mkdir` | buat folder | ya (laptop) |
+| `manage` | ganti nama, pindah, hapus (ke Tempat Sampah) | tidak |
+
+HP hanya membuka `Download/DropBridge` (dan Galeri › DropBridge) untuk `view`/`download`; tidak ada `choose_folder`/`mkdir` di HP.
+
+## 5. Jalur HTTP
+
+Semua di bawah `/dbp/1/`. Permintaan dari perangkat Tepercaya membawa:
+`X-DBP-From: <id pengirim>` dan `Authorization: Bearer <rahasia pasangan>`.
+Penerima mencocokkan `sha256(rahasia)` dengan `secret_hash`. Tanpa header = Belum dikenal.
+
+### 5.1 Info (tanpa izin)
+`GET /dbp/1/info` → `{dbp, id, name, kind, os, app, accept_unknown: true|false}`.
+Dipakai juga sebagai **denyut** (pengganti `Beat` sekarang): tiap 10 dtk saat layar terlihat; gagal 2× = tidak terjangkau.
+
+### 5.2 Sambung (pairing)
+1. A → B: `POST /dbp/1/pair/start` `{from:{id,name,kind}, nonce:"<16 byte hex>"}` → `{pair:"p…", nonce:"…"}`.
+2. Kedua sisi menghitung **kode** = `int(sha256(sort(idA,idB) + nonceA + nonceB)[0:8], 16) % 10000`, tampil 4 angka.
+   B memunculkan dialog "HP Gudang ingin tersambung · kode 4817 · hak: …" dengan tombol **Sambung / Tolak**.
+3. Pengguna A menekan **Kode cocok** → A memanggil `POST /dbp/1/pair/confirm` `{pair, from:{id}}` dan menunggu (maks 2 menit, long-poll 25 dtk).
+4. Bila B menekan Sambung: jawaban `{ok:true, secret:"<32 byte url-safe>", grants:{…hak A di B…}}`.
+   Satu rahasia dipakai **dua arah** untuk pasangan ini. A lalu menampilkan pilihan hak B di A (layar Sambung) dan menyimpannya.
+5. Batasan: maks 5 percobaan gagal per alamat per 10 menit (sama dengan PIN sekarang); `pair` kedaluwarsa 2 menit.
+
+**Putus:** `DELETE /dbp/1/pair` (dengan izin) → kedua sisi menghapus catatan. Satu sisi boleh menghapus sendiri tanpa jaringan;
+permintaan berikutnya dari sisi lain dijawab `401 {"error":"not_paired"}` dan sisi itu menandai "tidak tersambung lagi".
+
+### 5.3 Kirim
+1. **Tawaran** `POST /dbp/1/offer`
+   ```json
+   {"from":{"id":"…","name":"…","kind":"phone"},
+    "folder":"TCKU 6177329/30-23",          // diabaikan bila tak punya choose_folder
+    "name_mode":"asli|otomatis|sendiri", "seq":"27 012345",   // aturan Nama file 3.3.1
+    "files":[{"fid":"f1","name":"IMG_0412.jpg","size":3145728,"mtime":1798181000,"mime":"image/jpeg"}],
+    "text":null}
+   ```
+   Jawaban:
+   - Tepercaya + `auto_accept`: `200 {"offer":"o…","status":"accepted","folder":"<yang dipakai>","skip":["f3"]}`
+     (`skip` = sudah ada, cegah duplikat seperti `upload-raw` sekarang: nama + ukuran + mtime).
+   - Belum dikenal: `202 {"offer":"o…","status":"pending"}` dan penerima menampilkan **Terima/Tolak**.
+     Pengirim long-poll `GET /dbp/1/offer/{o}` sampai `accepted` / `rejected` / `expired` (2 menit).
+   - `accept_unknown:false` atau terlalu banyak tawaran (maks 3 tertunda per pengirim): `403` / `429`.
+   - Teks saja (`files:[]`, `text:"…"`): masuk Teks penerima; Belum dikenal tetap ditanya.
+2. **Posisi** (hanya file ≥ 5 MB, untuk lanjut): `GET /dbp/1/upload?offer=o&fid=f1` → `{"received": 1048576}`.
+3. **Isi** `PUT /dbp/1/upload?offer=o&fid=f1&offset=0` badan = byte mentah. Potongan boleh berkali-kali.
+   Selesai (byte = `size`) → `{"saved":"TCKU 6177329 03.jpg","duplicate":false}`.
+4. **Batal** `DELETE /dbp/1/offer/{o}` (pengirim) — penerima menghapus sisa sementara.
+
+Antrean tetap milik **pengirim**: bila penerima tidak terjangkau, entri antrean menunggu (kedaluwarsa 7 hari)
+dan mengirim tawaran baru saat perangkat muncul lagi. Hanya untuk penerima Tepercaya dengan `auto_accept`.
+Laptop kini juga punya antrean kirim (pengganti outbox model tarik).
+
+### 5.4 Jelajah (butuh hak)
+| Jalur | Hak |
+|---|---|
+| `GET /dbp/1/folders` (pohon, maks 3 tingkat, "Tanpa folder" = `""`) | `view` |
+| `GET /dbp/1/files?folder=` | `view` |
+| `GET /dbp/1/thumb?folder=&name=` | `view` |
+| `GET /dbp/1/download?folder=&name=` (dukung `Range`) · `GET /dbp/1/zip?folder=` | `download` |
+| `POST /dbp/1/folders {path}` | `mkdir` |
+| `POST /dbp/1/move`, `POST /dbp/1/rename`, `DELETE /dbp/1/files?folder=&name=` | `manage` |
+
+Aturan keamanan jalur (tolak `..`, nama tersembunyi, symlink keluar) sama dengan `services/storage.py`.
+
+### 5.5 Galat
+Selalu JSON `{"error":"<kode>","message":"<kalimat Bahasa Indonesia>"}`.
+Kode: `not_paired`, `forbidden` (hak kurang), `rejected`, `expired`, `too_many`, `bad_path`, `too_large`, `version` (dbp beda).
+
+## 6. Enkripsi (tahap 4.3)
+
+- 4.0–4.2: HTTP di LAN, sama seperti 3.x; rahasia pasangan terkirim sekali saat `pair/confirm` (risiko di Wi-Fi bersama, dicatat).
+  Lewat Tailscale sudah terenkripsi.
+- 4.3: tiap perangkat punya sertifikat TLS sendiri; `fp` ikut di `hello` dan dikunci saat sambung (tolak bila berubah).
+  Kebutuhan: Python paket `cryptography` untuk membuat sertifikat; Android `AndroidKeyStore` (membuat sertifikat sendiri) +
+  `X509KeyManager` khusus untuk server. Browser tanpa aplikasi tetap HTTP (hindari peringatan sertifikat).
+
+## 7. Peralihan dari 3.x
+
+| Lama | Jadi |
+|---|---|
+| HP di `trusted.json` dengan hak `full` | Tepercaya, semua hak kecuali `manage` |
+| HP dengan hak `send` | Tepercaya, hanya `auto_accept` |
+| Mode tamu, kode tamu, `/api/guest/*`, `/api/mode`, `guard` | dihapus di 4.0 |
+| Relay laptop→laptop `/api/remote/*`, `data/peers.json` lama | dihapus di 4.0 (laptop lain disambung ulang lewat 5.2) |
+| Outbox `/api/outbox/*` (laptop→HP model tarik) | diganti antrean kirim laptop (4.2, setelah HP bisa menerima) |
+| `/api/files/*`, `/api/folders/*`, login PIN | tetap untuk **browser** dan HP 3.x; untuk HP aplikasi dihapus di 4.2 |
+| `HostServer` (tamu browser di HP) | tetap, digabung ke `PeerServer` yang juga melayani `/dbp/1/` |
+
+## 8. Tahapan
+
+| Rilis | Isi |
+|---|---|
+| 4.0 | PC: identitas, penemuan, sambung, tawaran/terima, jelajah, antrean kirim laptop. **Laptop↔laptop jalan.** Tab Perangkat (daftar berkelompok) di web. Uji otomatis 2 server. |
+| 4.1 | Android sebagai pengirim + penjelajah lewat `dbp/1`; HP 3.x yang sudah dikenal otomatis Tepercaya. |
+| 4.2 | Android menerima (`PeerServer`): HP↔HP, laptop→HP. Jalur lama untuk aplikasi dihapus. |
+| 4.3 | TLS + kunci sidik jari. |
+| nanti | Opsional: bisa bicara dengan LocalSend (protokolnya terbuka). |
+
+## 9. Pertanyaan terbuka
+- Nama bawaan perangkat: nama komputer / model HP, atau minta diisi saat pertama buka?
+- Terima dari yang belum dikenal: bawaan **menyala** (seperti LocalSend) atau mati di laptop kerja?
+- Batas ukuran per tawaran dari perangkat Belum dikenal (mis. 2 GB)?
