@@ -102,6 +102,7 @@ permintaan berikutnya dari sisi lain dijawab `401 {"error":"not_paired"}` dan si
    - Belum dikenal: `202 {"offer":"o…","status":"pending"}` dan penerima menampilkan **Terima/Tolak**.
      Pengirim long-poll `GET /dbp/1/offer/{o}` sampai `accepted` / `rejected` / `expired` (2 menit).
    - `accept_unknown:false` atau terlalu banyak tawaran (maks 3 tertunda per pengirim): `403` / `429`.
+   - Belum dikenal dan jumlah ukuran > 2 GB: `413 {"error":"too_large"}`.
    - Teks saja (`files:[]`, `text:"…"`): masuk Teks penerima; Belum dikenal tetap ditanya.
 2. **Posisi** (hanya file ≥ 5 MB, untuk lanjut): `GET /dbp/1/upload?offer=o&fid=f1` → `{"received": 1048576}`.
 3. **Isi** `PUT /dbp/1/upload?offer=o&fid=f1&offset=0` badan = byte mentah. Potongan boleh berkali-kali.
@@ -158,7 +159,7 @@ Kode: `not_paired`, `forbidden` (hak kurang), `rejected`, `expired`, `too_many`,
 | 4.3 | TLS + kunci sidik jari. |
 | nanti | Opsional: bisa bicara dengan LocalSend (protokolnya terbuka). |
 
-## 9. Pertanyaan terbuka
-- Nama bawaan perangkat: nama komputer / model HP, atau minta diisi saat pertama buka?
-- Terima dari yang belum dikenal: bawaan **menyala** (seperti LocalSend) atau mati di laptop kerja?
-- Batas ukuran per tawaran dari perangkat Belum dikenal (mis. 2 GB)?
+## 9. Keputusan (25 Des 2026)
+- **Nama bawaan perangkat** = nama komputer (laptop) / model HP (Android), bisa diganti di Pengaturan.
+- **Terima dari yang belum dikenal: bawaan menyala** (seperti LocalSend), tetap muncul Terima/Tolak; bisa dimatikan di Pengaturan (`accept_unknown:false` → tawaran dijawab `403`).
+- **Batas ukuran dari perangkat Belum dikenal: 2 GB per tawaran** (jumlah semua file). Lebih dari itu dijawab `413 {"error":"too_large"}`. Perangkat Tepercaya tanpa batas.

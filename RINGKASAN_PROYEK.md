@@ -189,7 +189,7 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 
 ### Untuk dikerjakan (urut)
 1. **Tunggu hasil uji pengguna** (daftar cek di bawah + uji 3.3.2–3.4.1 di 9b–9e). Perbaiki bug yang dilaporkan dulu.
-2. **Jawab pertanyaan terbuka** di `design/protocol.md` bagian 9 (nama bawaan perangkat, terima dari yang belum dikenal menyala/mati, batas ukuran).
+2. ~~Pertanyaan terbuka~~ sudah diputuskan 25 Des (`design/protocol.md` bagian 9): nama bawaan = nama komputer/model HP; terima dari yang belum dikenal **menyala** (Terima/Tolak, bisa dimatikan); batas **2 GB** per tawaran dari yang belum dikenal.
 3. **4.0 — PC** sesuai `design/protocol.md` (tunggu perintah "gas"). Lalu 4.1, 4.2, 4.3 (lihat 8a).
 4. Dibatalkan oleh 8a: lanjutan mode tamu, "Keluarkan tamu" (task #89). HP↔HP (task #92) kini masuk 4.2 dengan model Tepercaya (menggantikan rencana kode 6 angka dan ilustrasi KH_*). Mode menerima HP "Saat aplikasi terbuka / Selalu menyala" tetap berlaku di 4.2.
 
