@@ -414,7 +414,7 @@ object Net {
         val info = request("GET", "$base/api/info", null, null, 4000)
         val pcId = try { JSONObject(info.second).optString("pc_id") } catch (e: Exception) { "" }
         val keyName = "key_" + pcId.ifEmpty { base }
-        val body = JSONObject().put("pin", pin).put("name", deviceName()).put("device", Prefs.deviceId)
+        val body = JSONObject().put("pin", pin).put("name", deviceName()).put("device", Prefs.deviceId).put("peer", Peer.myId)
             .put("key", Prefs.get(keyName)).toString()
         val r = request("POST", "$base/api/login", null, body, 6000)
         if (r.first == 200) {

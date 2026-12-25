@@ -138,6 +138,7 @@
           <button type="button" data-unk="1" aria-pressed="true">Tanya dulu</button>
         </div>
         <p class="muted small">Tepercaya selalu langsung masuk.</p>
+        <p class="recv-hint small">Dari HP/laptop beraplikasi: pengirim cukup buka Kirim lalu pilih <b id="recvHintName">laptop ini</b>. Tidak perlu apa-apa di sini.</p>
       </section>
       <section class="recv-side">
         <div id="recvAsks" class="recv-asks"></div>
@@ -150,7 +151,15 @@
           <div class="dev-head"><h2>Baru masuk</h2><a href="#/folders" class="small">Semua di File</a></div>
           <div id="recvList" class="dev-list"></div>
         </div>
-        <a class="card recv-qr" href="#/perangkat"><span class="recv-qr-ic" aria-hidden="true"></span><span class="small"><b>HP tanpa aplikasi?</b> Scan QR untuk kirim lewat browser, atau pasang aplikasinya. Ada di halaman Perangkat.</span></a>
+        <section class="card recv-noapp">
+          <span class="cap">TERIMA DARI HP TANPA APLIKASI</span>
+          <div class="addr" data-addr hidden></div>
+          <p id="qrOff" class="muted" hidden>Alamat laptop belum terdeteksi.</p>
+          <div class="pin-row" id="pinRow" hidden>
+            <div class="pin-box"><span class="cap">PIN LAPTOP INI</span><b id="pinHub" class="code"></b><small class="muted">Untuk HP masuk</small></div>
+          </div>
+          <p class="muted small">HP lewat browser bisa kirim dan melihat folder. Daftarnya di Perangkat › Kelola perangkat.</p>
+        </section>
       </section>
     </main>
 
@@ -287,16 +296,14 @@
           <section class="card qr-card add-card">
             <span class="cap">TAMBAH PERANGKAT</span>
             <div class="seg seg-text add-tabs" role="group" aria-label="Cara menambah perangkat">
-              <button type="button" data-tab="hp" aria-pressed="true">HP baru</button>
+              <button type="button" data-tab="hp" aria-pressed="true">Beraplikasi</button>
               <button type="button" data-tab="luar" id="tabLuar" aria-pressed="false" hidden>Dari luar jaringan</button>
-              <button type="button" data-tab="apk" id="tabApk" aria-pressed="false" hidden>Aplikasi Android</button>
+              <button type="button" data-tab="apk" id="tabApk" aria-pressed="false" hidden>Pasang aplikasi</button>
             </div>
-            <div data-pane="hp">
-              <div class="addr" data-addr hidden></div>
-              <p id="qrOff" class="muted" hidden>Alamat laptop belum terdeteksi.</p>
-              <div class="pin-row" id="pinRow" hidden>
-                <div class="pin-box"><span class="cap">PIN LAPTOP INI</span><b id="pinHub" class="code"></b><small class="muted">Untuk HP masuk</small></div>
-              </div>
+            <div data-pane="hp" class="add-app">
+              <p class="recv-hint small">Laptop atau HP dengan DropBridge di Wi-Fi yang sama muncul sendiri di <b>Di sekitar</b>. Tekan <b>Sambung</b>, lalu cocokkan kode 4 angka di dua layar.</p>
+              <p class="muted small">Tidak muncul? Isi alamatnya di bawah daftar, atau pakai tab Dari luar jaringan (Tailscale).</p>
+              <p class="muted small">HP <b>tanpa</b> aplikasi (browser + PIN): ada di halaman <a href="#/terima">Terima</a>.</p>
             </div>
           </section>
         <section class="card qr-card remote-card" id="remoteCard" hidden>

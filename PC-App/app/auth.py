@@ -42,7 +42,7 @@ _SESS_FILE = settings.data_dir / "sessions.json"
 _lock = threading.Lock()
 _last_save = 0.0
 _KEYS = ("id", "created", "last", "expires", "name", "kind", "ip", "ua", "local")
-_EXTRA = {"status": "ok", "role": "full", "dev": "", "guest": False, "key_hash": ""}  # kunci baru 2.5.0; sesi lama otomatis sudah diizinkan, hak penuh
+_EXTRA = {"status": "ok", "role": "full", "dev": "", "guest": False, "key_hash": "", "peer": ""}  # kunci baru 2.5.0; sesi lama otomatis sudah diizinkan, hak penuh
 _rejected: dict[str, float] = {}  # token yang ditolak PC -> waktu, supaya HP yang menunggu tahu hasilnya
 
 # Perangkat yang sudah diizinkan: kode perangkat -> {role, name, approved}
@@ -268,6 +268,7 @@ def known_phones() -> list[dict]:
             continue
         cur = out.get(k, {"key": k, "last_seen": 0})
         cur.update({"name": s.get("name") or s.get("kind") or "HP", "app": _app_version(s.get("ua", "")),
+                    "peer": s.get("peer") or cur.get("peer", ""),
                     "pc": "DropBridge-PC" in (s.get("ua") or ""),
                     "online": cur.get("online") or now - s["last"] <= ONLINE_SECONDS,
                     "last_seen": max(cur.get("last_seen", 0), s["last"])})
@@ -277,7 +278,7 @@ def known_phones() -> list[dict]:
     for v in out.values():
         if v.get("pc") or (not v.get("online") and now - v.get("last_seen", 0) > 30 * 86400):
             continue
-        k = (v["name"].strip().lower(), bool(v.get("app")))
+        k = (v.get("peer") or v["name"].strip().lower(), bool(v.get("app")))  # 4.2.7: HP beraplikasi dibedakan lewat id
         if k not in best or v["last_seen"] > best[k]["last_seen"]:
             best[k] = v
     return sorted(best.values(), key=lambda v: (not v.get("online"), -v["last_seen"]))
@@ -298,6 +299,7 @@ class LoginIn(BaseModel):
     pin: str
     name: str = ""
     device: str = ""  # kode perangkat tetap (dibuat aplikasi/browser), untuk mengingat izin
+    peer: str = ""  # 4.2.7: id dbp/1 aplikasi HP, supaya baris PIN dan Tepercaya dicocokkan lewat id, bukan nama
     key: str | None = None  # rahasia dari PC ini (3.4.1). None = klien lama yang belum mendukung
 
 
@@ -366,6 +368,7 @@ def login(body: LoginIn, request: Request, response: Response):
         "role": role,
         "dev": dev,
         "key_hash": key_hash,
+        "peer": re.sub(r"[^A-Za-z0-9_-]", "", body.peer)[:40],
     }
     _save()
     response.set_cookie(COOKIE, token, max_age=ttl, httponly=True, samesite="lax")
@@ -438,6 +441,7 @@ def _public(token: str, s: dict, mine: str | None, now: float) -> dict:
         "local": s["local"],
         "app": _app_version(s["ua"]),  # versi aplikasi Android ("" = lewat browser)
         "pc": "DropBridge-PC" in (s.get("ua") or ""),  # laptop lain (kirim antarlaptop)
+        "peer": s.get("peer") or "",  # 4.2.7: id dbp/1 aplikasi HP ("" = browser/aplikasi lama)
         "key": s.get("dev") or "",  # kunci perangkat yang tetap (untuk kotak kiriman laptop → HP)
         "tailscale": is_tailscale(s["ip"]),  # tersambung lewat internet (orbit putus-putus di peta)
         "role": s.get("role", "full"),

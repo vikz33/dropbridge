@@ -37,6 +37,7 @@ class ReceiveActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var meName: TextView
     private lateinit var meState: TextView
+    private lateinit var meHint: TextView
     private lateinit var segBox: LinearLayout
     private lateinit var askBox: LinearLayout
     private lateinit var liveBox: LinearLayout
@@ -76,6 +77,12 @@ class ReceiveActivity : Activity() {
         tc.addView(meState)
         top.addView(tc, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         me.addView(top)
+        // 4.2.7: "ada yang mau kirim ke saya" → di sini jawabannya (papan 39)
+        meHint = Ui.text(c, "", 13f, false, Ui.DEEP).apply {
+            background = Ui.rounded(c, Ui.SOFT, 10)
+            setPadding(Ui.dp(c, 11), Ui.dp(c, 9), Ui.dp(c, 11), Ui.dp(c, 9))
+        }
+        me.addView(meHint, Ui.lp(c, t = 10))
         val uRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         uRow.addView(Ui.text(c, "Dari yang belum dikenal", 13f, false, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         segBox = LinearLayout(c).apply {
@@ -280,6 +287,7 @@ class ReceiveActivity : Activity() {
 
     private fun refresh() {
         val nm = Net.deviceName() + "  ✎"
+        meHint.text = "Mau dikirimi dari HP/laptop beraplikasi? Pengirim cukup buka Kirim lalu pilih ${Net.deviceName()}. Tanpa aplikasi: pakai QR di bawah."
         if (meName.text.toString() != nm) { meName.text = nm; meName.contentDescription = "Nama HP ini: ${Net.deviceName()}. Ketuk untuk mengganti" }
         val ready = Recv.server != null
         val lan = Net.lanIps().isNotEmpty()

@@ -459,7 +459,7 @@
     $('#pageKirim').hidden = page !== 'kirim';
     placeUploads(page);
     applyLapNav();
-    if (page === 'recv') { recvSig = ''; loadRecv().catch(() => {}); renderRecvMe(); lapPeers().then(renderRecvMe).catch(() => {}); }
+    if (page === 'recv') { $('#qrOff').hidden = !!urls.length; renderAddr(); recvSig = ''; loadRecv().catch(() => {}); renderRecvMe(); lapPeers().then(renderRecvMe).catch(() => {}); }
     if (page === 'kirim') { renderKirim(); lapPeers().then(renderKirim).catch(() => {}); }
     $('#pageWelcome').hidden = page !== 'welcome';
     if (page === 'welcome') loadStorage();
@@ -494,7 +494,6 @@
     } else if (home) {
       renderHome();
     } else if (route.type === 'more') {
-      $('#qrOff').hidden = !!urls.length;
       loadHub(true).catch(() => {});
       loadInfo();
     } else if (route.type === 'send') {
@@ -2267,6 +2266,7 @@
   }
   function renderRecvMe() {
     $('#recvName').textContent = (peerData.me && peerData.me.name) || pcInfo.name || 'Laptop ini';
+    $('#recvHintName').textContent = $('#recvName').textContent;
     $('#recvAddr').textContent = [pcInfo.os, pcInfo.url ? pcInfo.url.replace(/^https?:\/\//, '') : ''].filter(Boolean).join(' · ');
     $('#recvDir').textContent = storageDir ? shortPath(storageDir) : 'Documents › DropBridge';
     const unk = !!(peerData.me && peerData.me.accept_unknown);
@@ -2321,7 +2321,7 @@
     const usedPins = new Set();
     for (const p of hubPeers) {
       const phone = p.kind === 'phone';
-      const pin = phone ? tgtPhones.find((h) => !h.pc && sameName(h.name, p.name)) : null;
+      const pin = phone ? (tgtPhones.find((h) => !h.pc && h.peer && h.peer === p.id) || tgtPhones.find((h) => !h.pc && !h.peer && sameName(h.name, p.name))) : null;
       if (pin) usedPins.add(pin.key);
       const direct = !phone || p.here || p.reach;
       if (phone && !p.paired && !p.here) continue;
@@ -2416,7 +2416,9 @@
   const openGrants = new Set();
 
   // HP lewat PIN yang sama dengan HP Tepercaya (nama sama, lewat aplikasi): satu baris saja
-  const pinFor = (p) => p.kind === 'phone' ? hubDevs.find((v) => !v.local && !v.pending && !v.pc && v.app && (v.name || '').trim().toLowerCase() === (p.name || '').trim().toLowerCase()) : null;
+  // 4.2.7: dicocokkan lewat id aplikasi HP; nama hanya untuk aplikasi lama yang belum mengirim id
+  const pinFor = (p) => p.kind === 'phone' ? (hubDevs.find((v) => !v.local && !v.pending && !v.pc && v.peer && v.peer === p.id)
+    || hubDevs.find((v) => !v.local && !v.pending && !v.pc && v.app && !v.peer && (v.name || '').trim().toLowerCase() === (p.name || '').trim().toLowerCase())) : null;
 
   function roleChip(v) {
     if (!myLocal) return el('span', { class: 'role-chip ' + v.role, text: roleName(v.role) });

@@ -48,7 +48,7 @@ class QrView(ctx: Context, private val sizeDp: Int = 210) : View(ctx) {
  *  1. HP ini: nama ✎, siap menerima, Tolak / Tanya dulu.
  *  2. Tepercaya: laptop + HP yang sudah disambung (kirim langsung, tanpa ditanya).
  *  3. Sekitar: yang terlihat di Wi-Fi ini, belum dikenal (ditanya dulu).
- * Ketuk perangkat = kirim ke sana. ⋮ = pilihan lain. Sisanya di "Cara lain menyambung…".
+ * Ketuk perangkat = kirim ke sana. ⋮ = pilihan lain. Sisanya di "Tambah perangkat…".
  */
 class HostActivity : Activity() {
 
@@ -115,7 +115,7 @@ class HostActivity : Activity() {
                 IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { startActivity(Intent(this, HostActivity::class.java).putExtra("manage", true)) }
             manageRow = (mr.getChildAt(0) as? LinearLayout)?.getChildAt(0) as? TextView
             col.addView(Ui.group(c, listOf(mr,
-                Ui.settingRow(c, "Cara lain menyambung…", "Buat Wi-Fi · gabung Wi-Fi HP lain · isi alamat",
+                Ui.settingRow(c, "Tambah perangkat…", "Sambung perangkat beraplikasi · tidak muncul?",
                     IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { otherWays() })), Ui.lp(c, b = 16))
         }
         refresh()
@@ -285,17 +285,22 @@ class HostActivity : Activity() {
         ))
     }
 
-    // ---------- Cara lain menyambung ----------
+    // ---------- Tambah perangkat (4.2.7, papan 40; dulu "Cara lain menyambung") ----------
     private fun otherWays() {
         val c: Context = this
-        val (d, box) = Ui.sheet(this, "Cara lain menyambung")
+        val (d, box) = Ui.sheet(this, "Tambah perangkat")
+        box.addView(Ui.text(c, "Punya aplikasi DropBridge dan satu Wi-Fi? Ia muncul sendiri di Di sekitar. Ketuk ⋮ › Sambung, lalu cocokkan kode 4 angka di dua layar.", 13f, false, Ui.DEEP).apply {
+            background = Ui.rounded(c, Ui.SOFT, 12)
+            setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10))
+        }, Ui.lp(c, b = 10))
+        box.addView(Ui.caption(c, "Tidak muncul?").apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 4)) })
         fun row(icon: Int, t: String, s: String, go: () -> Unit) {
             box.addView(Ui.settingRow(c, t, s, IconView(c, icon, Ui.ACCENT, 20, 2f)) { d.dismiss(); go() })
         }
         row(Icon.WIFI, "Buat Wi-Fi untuk HP lain", "Tidak ada Wi-Fi? HP lain scan 1 QR, lalu saling terlihat") { makeWifi() }
         row(Icon.CAMERA, "Gabung ke Wi-Fi HP lain", "Scan QR \"Buat Wi-Fi\" dari HP lain") { joinWifi() }
         row(Icon.LAPTOP, "Isi alamat manual", "Alamat laptop / Tailscale, atau PIN lama") { manual() }
-        box.addView(Ui.text(c, "HP tanpa aplikasi: kirim dari tab Kirim (\"HP lain tanpa aplikasi\"), terima dari tab Terima.", 12f, false, Ui.MUTED).apply {
+        box.addView(Ui.text(c, "Tanpa aplikasi? Terima lewat tab Terima, kirim lewat tab Kirim.", 12f, false, Ui.MUTED).apply {
             setPadding(Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4), 0)
         })
         d.show()

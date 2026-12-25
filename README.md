@@ -51,6 +51,13 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Terima = pintu bagi pengirim, Perangkat = yang beraplikasi (PC 4.2.7 · Android 4.2.7)
+
+- Aturan: "ada yang mau kirim ke saya" → **Terima**; "saya mau menyambung perangkat" → **Perangkat**.
+- Laptop: QR + PIN untuk HP tanpa aplikasi pindah dari Perangkat ke Terima; kartu Tambah perangkat di Perangkat hanya untuk yang beraplikasi (Beraplikasi · Dari luar jaringan · Pasang aplikasi).
+- HP: "Cara lain menyambung…" jadi "Tambah perangkat…" dengan penjelasan Sambung + kode 4 angka; Terima menjelaskan pengirim cukup memilih nama HP ini di Kirim.
+- Sesi PIN dari aplikasi HP membawa id dbp/1 (`peer`), jadi baris PIN dan Tepercaya dicocokkan lewat id, bukan nama.
+
 ## Nama laptop + Salin info masalah (PC 4.2.6 · Android 4.2.6)
 
 - Nama laptop yang diatur di Terima kini dipakai di `/api/info` (`pc_name`) dan jawaban pencarian lama; HP ikut menyimpan nama baru saat mencari.
