@@ -18,7 +18,7 @@
 7. **Sebelum fitur yang mengubah tampilan, buat ilustrasi dulu** (lihat bagian 7) dan minta persetujuan.
 8. Bahasa: **Bahasa Indonesia**, singkat, jelas. Pengguna bukan programmer penuh waktu; jelaskan dengan bahasa awam, beri tabel/daftar pilihan saat meminta keputusan.
 9. Pengguna minta **hemat token**: jangan membaca ulang file besar tanpa perlu, kerjakan langsung setelah disetujui.
-10. Linux tidak ditinggal: laptop Windows dan Linux Mint memakai kode PC-App + Web yang sama.
+10. Linux tidak ditinggal: laptop Windows dan Linux (Mint dan Ubuntu) memakai kode PC-App + Web yang sama.
 
 ---
 
@@ -29,7 +29,7 @@
 - Foto kerja dibatasi < 512 KB → ada fitur **Foto kecil** (opsional, karena foto pribadi perlu resolusi asli).
 - Juga dipakai untuk **berbagi ke HP teman tanpa aplikasi** (HP jadi "host", teman scan QR, buka di browser). Pemakaian host ±1:1 dengan kirim ke laptop.
 - Akses dari luar jaringan memakai **Tailscale** (laptop pribadi, hanya dari HP sendiri).
-- Pengguna punya 2 laptop kerja: **Windows** (utama) dan **Linux Mint**. Folder antar laptop disinkron dengan Syncthing (di luar DropBridge).
+- Pengguna memakai laptop **Windows** (utama) dan **Linux: Mint dan Ubuntu** (.deb yang sama, Ubuntu 22.04+ / Mint 21+). Folder antar laptop disinkron dengan Syncthing (di luar DropBridge).
 - Tahap: pilot dipakai sendiri; rilis publik nanti bila stabil. Repo GitHub publik: `github.com/vikz33/dropbridge`.
 
 ---
@@ -45,7 +45,7 @@ DropBridge/
 │  ├─ desktop.py      jendela WebView2 + tray + satu instance + notifikasi
 │  ├─ start.bat/.sh   mode pengembangan (selalu versi terbaru)
 │  ├─ build_exe.bat   PyInstaller + Inno Setup → DropBridge-Setup.exe
-│  ├─ build_deb.sh    paket .deb untuk Linux Mint (alternatif; biasanya pakai tools/build_deb.py)
+│  ├─ build_deb.sh    paket .deb untuk Linux Mint/Ubuntu (alternatif; biasanya pakai tools/build_deb.py)
 │  ├─ rilis_github.sh unggah rilis dari Linux
 │  ├─ tools/          build_deb.py (.deb dari Windows), make_icon.py, uji otomatis:
 │  │                  test_guest.py, test_security.py, test_updater.py
@@ -69,6 +69,7 @@ DropBridge/
 │  └─ app/src/main/java/com/dropbridge/app/  (lihat bagian 4)
 ├─ design/            tokens.json (SUMBER TUNGGAL warna/ukuran), build_tokens.py → Web/tokens.css + Android Tokens.kt;
 │                     protocol.md (SUMBER TUNGGAL protokol 4.0, belum ada kodenya)
+├─ .github/workflows/cek.yml  cek otomatis tiap push (Android dikompilasi, uji laptop di Ubuntu)
 ├─ Rilis/             hasil build (APK, Setup.exe, .deb + .sha256); TIDAK ikut Git
 ├─ build_semua.bat    build APK + exe + .deb sekaligus
 ├─ rilis_github.bat   unggah exe + deb + apk ke satu rilis GitHub (menolak bila ada commit belum di-push)
@@ -202,15 +203,15 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 
 ### Usulan yang belum diputuskan pengguna
 - ~~Batch 4 HTTPS~~ → masuk 4.3 (TLS antar-aplikasi; browser tetap HTTP).
-- Kompilasi APK otomatis di GitHub Actions tiap push (supaya kode Android tidak lagi "belum dikompilasi").
-- Bersihkan `Rilis/` (simpan 2–3 versi terakhir) dan skrip build Linux ganda.
+- ~~Kompilasi APK otomatis di GitHub Actions~~ ada sejak 4.1: `.github/workflows/cek.yml` tiap push mengompilasi Kotlin dan menjalankan test_dbp/test_security/test_updater di Ubuntu (Python 3.10, tanpa pustaka desktop).
+- Bersihkan `Rilis/` (simpan 2–3 versi terakhir). (Skrip build Linux sudah tidak ganda: `build_deb.sh` hanya memanggil `tools/build_deb.py`.)
 - "Salin info masalah" di Pengaturan › Tentang (versi, status, kejadian terakhir) untuk laporan bug.
 - Kode Host baru setiap kali berbagi dinyalakan.
 - Tautan "Pasang aplikasi DropBridge" di halaman tamu (APK diunduh langsung dari HP host).
 - Arahkan lokasi simpan ke folder OneDrive kantor (hanya pengaturan, tanpa kode; pengguna selama ini memindah manual ke OneDrive).
 
 ### Tugas pengguna (ingatkan bila relevan)
-- `build_semua.bat` (APK + Setup.exe + .deb 3.4.1 sudah ada di `Rilis/`) → pasang di HP, Windows, dan Mint.
+- `build_semua.bat` (APK + Setup.exe + .deb 4.1.0 sudah ada di `Rilis/`, plus `catatan-4.1.0.md`) → `rilis_github.bat` → update otomatis di Windows, Mint, Ubuntu; HP ambil APK dari laptop.
 - Uji alur izin antarlaptop (Windows ↔ Mint); sejak 3.4.1 laptop lain perlu ditekan **Izinkan** sekali lagi dan kedua laptop harus 3.4.1.
 - Uji pembaruan otomatis sungguhan (UAC/Inno Setup di Windows, `pkexec`+`apt` di Mint).
 
