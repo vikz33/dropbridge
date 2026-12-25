@@ -31,12 +31,14 @@ object PairSheet {
         box.addView(digits, Ui.lp(c, t = 16, b = 12))
         val state = Ui.text(c, "", 14f, true, Ui.MUTED).apply { gravity = Gravity.CENTER }
         box.addView(state, Ui.lp(c, b = 8))
-        box.addView(Ui.text(c, "Setelah tersambung, kiriman ke $name langsung diterima dan kamu bisa melihat isi foldernya " +
+        val phone = f.kind == "phone"
+        box.addView(Ui.text(c, if (phone) "Setelah tersambung, kiriman antara HP ini dan $name langsung diterima tanpa ditanya. Bisa diputus kapan saja di tab Perangkat."
+            else "Setelah tersambung, kiriman ke $name langsung diterima dan kamu bisa melihat isi foldernya " +
             "(sesuai hak yang dipilih di laptop). Bisa diputus kapan saja di tab Perangkat.", 12f, false, Ui.MUTED), Ui.lp(c, b = 12))
         val btns = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         val pinBtn = Ui.button(c, "Pakai PIN", Ui.Kind.OUTLINE, 52) { d.dismiss(); PcPicker.askPin(act, f, done) }
         val ok = Ui.button(c, "Kode cocok", Ui.Kind.PRIMARY, 52) {}.apply { isEnabled = false; alpha = 0.5f }
-        btns.addView(pinBtn, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))
+        if (!phone) btns.addView(pinBtn, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))
         btns.addView(ok, Ui.lp(c, 0, Ui.WRAP, l = 5, weight = 1f))
         box.addView(btns)
 
@@ -58,7 +60,8 @@ object PairSheet {
                 try {
                     while (!closed && System.currentTimeMillis() < end) {
                         if (Peer.pairConfirm(p)) {
-                            Pcs.startPaired(f.base, p.pcId.ifEmpty { f.id }, p.name.ifEmpty { name }, f.os, f.version)
+                            if (phone) Recv.putMate(p.laptopId, p.name.ifEmpty { name }, "phone", "android", f.base.removePrefix("http://"))
+                            else Pcs.startPaired(f.base, p.pcId.ifEmpty { f.id }, p.name.ifEmpty { name }, f.os, f.version)
                             act.runOnUiThread {
                                 android.widget.Toast.makeText(act, "Tersambung dengan ${p.name}", android.widget.Toast.LENGTH_SHORT).show()
                                 if (d.isShowing) d.dismiss()
@@ -81,7 +84,8 @@ object PairSheet {
                 act.runOnUiThread {
                     if (closed) return@runOnUiThread
                     pairing = p
-                    help.text = "Pastikan kode yang sama tampil di ${p.name}, lalu tekan Kode cocok. Di ${p.name} tekan Sambung."
+                    help.text = "Pastikan kode yang sama tampil di ${p.name}, lalu tekan Kode cocok. Di ${p.name} tekan Sambung." +
+                        if (phone) " (Di HP itu muncul notifikasi Sambung.)" else ""
                     p.code.forEachIndexed { i, ch -> cells[i].text = ch.toString() }
                     digits.visibility = View.VISIBLE
                     digits.contentDescription = "Kode sambung " + p.code.toCharArray().joinToString(" ")
@@ -89,7 +93,7 @@ object PairSheet {
                 }
             } catch (e: NetError) {
                 act.runOnUiThread {
-                    if (e.code == 404) { d.dismiss(); PcPicker.askPin(act, f, done) }  // laptop 3.x: PIN seperti dulu
+                    if (e.code == 404 && !phone) { d.dismiss(); PcPicker.askPin(act, f, done) }  // laptop 3.x: PIN seperti dulu
                     else { help.text = ""; error(e.message ?: "Gagal menghubungi $name.") }
                 }
             } catch (e: Exception) {

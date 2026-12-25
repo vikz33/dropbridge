@@ -35,7 +35,7 @@ object Peer {
         }
 
     fun who(): JSONObject = JSONObject().put("id", myId).put("name", Net.deviceName()).put("kind", "phone")
-        .put("os", "android").put("port", 0)
+        .put("os", "android").put("port", Recv.port)
 
     // ---------- Laptop Tepercaya (disimpan per pc_id) ----------
     class Link(val pcId: String, val id: String, val secret: String, val grants: JSONObject, val viaPin: Boolean) {
@@ -67,6 +67,44 @@ object Peer {
         val a = all()
         a.remove(pcId)
         Prefs.put("dbpLinks", a.toString())
+    }
+
+    /** 4.2: perangkat yang memanggil HP ini memakai rahasia pasangan yang benar? (satu rahasia dipakai dua arah) */
+    fun secretOk(id: String, secret: String): Boolean {
+        val a = all()
+        for (k in a.keys()) {
+            val o = a.optJSONObject(k) ?: continue
+            if ((o.optString("id") == id || k == id) && MessageDigest.isEqual(o.optString("secret").toByteArray(), secret.toByteArray())) return true
+        }
+        return false
+    }
+
+    /** Sambungan yang dibuat perangkat lain ke HP ini: simpan rahasianya (juga perbarui catatan lama untuk perangkat yang sama). */
+    @Synchronized
+    fun trustIncoming(id: String, secret: String) {
+        val a = all()
+        for (k in a.keys().asSequence().toList()) {
+            val o = a.optJSONObject(k) ?: continue
+            if (o.optString("id") == id) o.put("secret", secret)
+        }
+        if (!a.has(id)) a.put(id, JSONObject().put("id", id).put("secret", secret).put("grants", JSONObject()).put("pin", false))
+        Prefs.put("dbpLinks", a.toString())
+    }
+
+    /** Perangkat itu memutus sambungan: lupakan semua catatannya. */
+    @Synchronized
+    fun forgetById(id: String) {
+        val a = all()
+        for (k in a.keys().asSequence().toList()) if (k == id || a.optJSONObject(k)?.optString("id") == id) a.remove(k)
+        Prefs.put("dbpLinks", a.toString())
+    }
+
+    /** Sambungan ke perangkat dengan kode dbp ini (HP lain, atau laptop). */
+    fun linkById(id: String): Link? {
+        link(id)?.let { return it }
+        val a = all()
+        for (k in a.keys()) if (a.optJSONObject(k)?.optString("id") == id) return link(k)
+        return null
     }
 
     /** Laptop aktif sudah tersambung: dengan PIN, atau dengan kode 4 angka. */
@@ -183,6 +221,7 @@ object Peer {
         return when {
             path == "/api/info" -> url
             path == "/api/folders" -> "$base/dbp/1/folders"
+            path == "/api/clips" -> "$base/dbp/1/clips"
             path == "/api/files" -> "$base/dbp/1/files?folder=${arg("folder")}"
             path.startsWith("/api/folders/") && path.endsWith("/zip") ->
                 "$base/dbp/1/zip?folder=" + enc(URLDecoder.decode(path.removePrefix("/api/folders/").removeSuffix("/zip"), "UTF-8"))
@@ -221,7 +260,7 @@ object Peer {
         if (folder != null) body.put("folder", folder)
         if (item != null && item.mode.isNotEmpty()) body.put("name_mode", "otomatis").put("seq", Queue.seqBase(item))
         val r = http("POST", "$base/dbp/1/offer", body, l, timeout = 15000)
-        if (r.first !in 200..299) throw fail(r.first, r.second, "Laptop menolak kiriman (${r.first}).")
+        if (r.first !in 200..299) throw fail(r.first, r.second, "Kiriman ditolak (${r.first}).")
         var o = r.second
         val end = System.currentTimeMillis() + 130_000
         while (o.optString("status") == "pending" && System.currentTimeMillis() < end) {
@@ -231,8 +270,8 @@ object Peer {
         }
         when (o.optString("status")) {
             "accepted" -> return o
-            "rejected" -> throw NetError(403, "Laptop menolak kiriman.")
-            else -> throw NetError(408, "Laptop tidak menjawab. Coba lagi.")
+            "rejected" -> throw NetError(403, "Kiriman ditolak.")
+            else -> throw NetError(408, "Tidak dijawab. Coba lagi.")
         }
     }
 
@@ -301,18 +340,21 @@ object Peer {
      * Kirim langsung (tanpa antrean) ke laptop yang belum dikenal: laptop itu ditanya Terima/Tolak,
      * file masuk folder "Masuk". onStep(teks) untuk status di layar.
      */
-    fun sendUnknown(base: String, files: List<Pair<File, String>>, onStep: (String) -> Unit): Int {
+    fun sendUnknown(base: String, files: List<Pair<File, String>>, onStep: (String) -> Unit): Int = sendTo(base, null, "laptop", files, onStep)
+
+    /** 4.2: kirim langsung ke perangkat mana pun (HP lain atau laptop); Tepercaya langsung diterima. */
+    fun sendTo(base: String, l: Link?, name: String, files: List<Pair<File, String>>, onStep: (String) -> Unit): Int {
         val arr = JSONArray()
-        files.forEachIndexed { i, (f, name) -> arr.put(JSONObject().put("fid", "f${i + 1}").put("name", name).put("size", f.length())) }
-        onStep("Menunggu laptop menekan Terima…")
-        val o = offer(base, null, arr, null, null)
+        files.forEachIndexed { i, (f, nm) -> arr.put(JSONObject().put("fid", "f${i + 1}").put("name", nm).put("size", f.length())) }
+        onStep(if (l == null) "Menunggu $name menekan Terima…" else "Menghubungi $name…")
+        val o = offer(base, l, arr, null, null)
         val skip = o.optJSONArray("skip")?.let { s -> (0 until s.length()).map { s.optString(it) }.toSet() } ?: emptySet()
         var n = 0
         files.forEachIndexed { i, (f, name) ->
             val fid = "f${i + 1}"
             if (fid in skip) return@forEachIndexed
             onStep("Mengirim ${i + 1} dari ${files.size}: $name")
-            put(base, null, o.optString("offer"), fid, f) {}
+            put(base, l, o.optString("offer"), fid, f) {}
             n++
         }
         return n

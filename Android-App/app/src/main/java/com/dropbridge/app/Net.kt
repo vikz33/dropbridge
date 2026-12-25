@@ -102,7 +102,7 @@ object Net {
     fun alive(base: String): Boolean = probe(base, 3000)
 
     /** PC hasil pencarian: alamat, kode tetap, nama komputer, sistem, versi. */
-    class Found(val base: String, val id: String, val host: String, val os: String, val version: String)
+    class Found(val base: String, val id: String, val host: String, val os: String, val version: String, val kind: String = "laptop")
 
     /** Cocok dengan PC yang sedang dipilih? PC lama (tanpa kode) dicocokkan lewat nama komputernya. */
     private fun isMine(id: String, host: String): Boolean {
@@ -148,8 +148,16 @@ object Net {
         return (hot + all.filter { !hot.contains(it) }).map { it.ip }.distinct()
     }
 
-    /** Semua PC DropBridge di Wi-Fi ini (siaran UDP, ±2 detik). */
-    fun discoverAll(rounds: Int = 2): List<Found> {
+    /** Alamat siaran untuk UDP (semua jaringan lokal). */
+    fun broadcastTargets(): List<InetAddress> {
+        val t = ArrayList<InetAddress>()
+        try { t.add(InetAddress.getByName("255.255.255.255")) } catch (e: Exception) { /* abaikan */ }
+        for (l in locals()) { val b = l.bcast; if (b != null && b !in t) t.add(b) }
+        return t
+    }
+
+    /** Semua DropBridge di Wi-Fi ini (siaran UDP, ±2 detik): laptop, dan mulai 4.2 juga HP lain (kind = "phone"). */
+    fun discoverAll(rounds: Int = 2, phones: Boolean = false): List<Found> {
         val out = LinkedHashMap<String, Found>()
         val targets = ArrayList<InetAddress>()
         try { targets.add(InetAddress.getByName("255.255.255.255")) } catch (e: Exception) { /* abaikan */ }
@@ -159,10 +167,12 @@ object Net {
             sock.broadcast = true
             sock.soTimeout = 300
             val msg = "DROPBRIDGE?".toByteArray()
+            val who = JSONObject().put("dbp", 1).put("t", "who").put("id", Peer.myId).toString().toByteArray()
             val buf = ByteArray(1024)
             for (round in 0 until rounds) {
                 for (t in targets) {
                     try { sock.send(DatagramPacket(msg, msg.size, t, UDP_PORT)) } catch (e: Exception) { /* abaikan */ }
+                    try { sock.send(DatagramPacket(who, who.size, t, UDP_PORT)) } catch (e: Exception) { /* abaikan */ }
                 }
                 val end = System.currentTimeMillis() + 700
                 while (System.currentTimeMillis() < end) {
@@ -170,7 +180,15 @@ object Net {
                     try { sock.receive(p) } catch (e: SocketTimeoutException) { continue }
                     try {
                         val j = JSONObject(String(p.data, 0, p.length))
-                        if (j.optString("name") == "DropBridge") {
+                        if (j.optString("t") == "hello" && j.optInt("dbp") == 1 && j.optString("kind") != "laptop") {
+                            if (!phones) continue
+                            val id = j.optString("id")
+                            if (id.isNotEmpty() && id != Peer.myId) {
+                                val ip = p.address.hostAddress ?: ""
+                                out[id] = Found("http://$ip:${j.optInt("port", 8100)}", id, j.optString("name").take(60).ifEmpty { ip }, "Android", j.optString("app"), "phone")
+                                Recv.noteHello(j, ip)
+                            }
+                        } else if (j.optString("name") == "DropBridge") {
                             val base = "http://${p.address.hostAddress}:${j.optInt("port", DEFAULT_PORT)}"
                             val f = Found(base, j.optString("id"), j.optString("host"), j.optString("os"), j.optString("version"))
                             out[f.id.ifEmpty { base }] = f
@@ -181,6 +199,9 @@ object Net {
         } catch (e: Exception) { /* abaikan */ } finally {
             sock.close()
         }
+        // HP yang baru saja mengumumkan diri (terdengar oleh layanan terima)
+        if (phones) for (n in Recv.nearby()) if (n.kind != "laptop" && !out.containsKey(n.id))
+            out[n.id] = Found("http://${n.addr}", n.id, n.name, "Android", n.app, "phone")
         return out.values.toList()
     }
 

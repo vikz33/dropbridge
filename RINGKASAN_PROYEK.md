@@ -1,7 +1,7 @@
 # DropBridge — Ringkasan Proyek untuk Melanjutkan
 
 > Dokumen serah-terima untuk Claude di chat lain. Baca seluruhnya sebelum mengerjakan apa pun.
-> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.1.1 · Android 4.1.1** (4.0 + 4.1 + 4.1.1 selesai di kode; exe, deb, APK 4.1.1 sudah dibangun di `Rilis`, belum diuji di HP sungguhan; bagian 9f–9h).
+> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.2.0 · Android 4.2.0** (4.0–4.2 selesai di kode; exe, deb, APK 4.2.0 sudah dibangun di `Rilis`; penerimaan HP diuji di emulator, belum di HP sungguhan; bagian 9f–9i).
 > Android 3.3.1 ke atas belum diuji di HP sungguhan.
 > **Arah: DropBridge 4 "Semua perangkat setara" (bagian 8a, `design/protocol.md`). Berikutnya 4.2 (HP menerima, HP↔HP).**
 
@@ -112,6 +112,9 @@ File utama (paket `com.dropbridge.app`):
 | `Ui`, `Tokens` | komponen UI, warna dari tokens.json, font Plus Jakarta Sans + IBM Plex Mono (offline) |
 | `Peer` (4.1) | protokol 4 dari HP: identitas (`dbpId`), laptop Tepercaya (`dbpLinks` per pc_id), naik kelas dari PIN, sambung kode, kirim (offer + upload lanjut), penerjemah `/api/*` → `/dbp/1/*` untuk laptop sambung-kode (token `dbp:<pc_id>` di `Net`) |
 | `PairSheet` (4.1) | lembar Sambung (kode 4 angka, Kode cocok, Pakai PIN) + `DevRow` baris daftar perangkat |
+| `Recv` + `PeerServer` (4.2, Recv.kt) | HP menerima lewat dbp/1: info, sambung (kode), tawaran, kirim+lanjut; jelajah 403. Catatan `mates` (HP lain/laptop yang menyambung ke HP), `recvLog`, siaran `hello` yang terdengar |
+| `RecvService` / `RecvNote` / `BootReceiver` (4.2) | layanan tetap `connectedDevice` + UDP 47800 (jawab `who`, umumkan `hello` tiap 30 dtk), notifikasi siap/menerima/Terima-Tolak/selesai/teks; mode ringan tanpa notifikasi bila `recvOn` mati |
+| `PromptActivity` / `ReceivedActivity` (4.2) | lembar Terima/Tolak & Sambung (papan 2), daftar File yang masuk |
 | `AppUpdate` (4.1.1) | pembaruan aplikasi dari laptop: versi APK dari `/api/info` (`android`), kartu di tab Kirim, unduh `/api/app/android` ke cache, layar pasang Android |
 | `Prefs` | penyimpanan; `sendTo` = "pc"/"qr", `hubList`, `receiveFromPc`, dll |
 
@@ -143,6 +146,7 @@ File utama (paket `com.dropbridge.app`):
 | **3.3.3** | Jalur lokal didahulukan, **Jeda/Lanjut**, banyak file kecil lebih cepat; `.deb` dibangun dari Windows; satu rilis berisi exe + deb + apk — bagian 9c |
 | **3.4.0** | Ekosistem dirapikan, tab **Home** (pilih mode laptop), **mode laptop tamu** (kode tamu, hak Lihat/Unduh) — bagian 9d. Susulan: pesan galat pembaruan menyebut penyebab (sertifikat, DNS, waktu habis, firewall) |
 | **3.4.1** | Alamat benar saat VPN aktif, rahasia per perangkat, "Keluarkan semua" mencabut yang offline — bagian 9e |
+| **4.2.0** | HP ikut menerima (juga saat aplikasi ditutup), antar-HP, HP tampil di Kirim laptop, riwayat Teks lewat kode — bagian 9i |
 | **4.1.1** | Laptop ala LocalSend (Terima · Kirim · File), Pilih file di jendela laptop diperbaiki, kabar pembaruan di halaman utama + tunggu kiriman, HP diperbarui dari laptop, kunci APK tetap — bagian 9h |
 | **4.1.0** | HP ikut cara baru: naik kelas otomatis dari PIN, tab Perangkat di aplikasi, sambung kode dari HP, kirim sekali ke yang belum dikenal — bagian 9g |
 | **4.0.0** | Semua perangkat setara (PC): dbp/1, Tepercaya/Sekitar, kode 4 angka, Terima/Tolak, antrean laptop; mode tamu & relay dihapus — bagian 9f |
@@ -292,6 +296,13 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 - **Pembaruan laptop**: `CHECK_EVERY` 6 jam; cek diam saat Pengaturan dibuka (`/api/update/check?quiet=1`); kartu `#updBanner` + titik di `#setBtn`; "Nanti" disimpan (`db_updLater`). Status baru `waiting`: setelah unduh, tunggu `activity.busy()` (middleware menghitung unggahan `/api/files/upload*`, `/dbp/1/upload`), bisa dibatalkan.
 - **Android**: `AppUpdate` (lihat bagian 4). Rilis ditandatangani `Android-App/kunci/dropbridge.keystore` (salinan kunci debug laptop Windows yang dipakai sejak awal; sidik SHA-256 sama dengan APK 4.1.0). Tanpa berkas itu jatuh ke kunci debug.
 - **Uji**: test_dbp 53, test_security 26, test_updater lulus. Dicoba di browser dengan dua server: Terima, Kirim (pilih → ketuk Laptop B), kartu Terima di B, Baru masuk; kartu pembaruan dan "Menunggu kiriman selesai" (data tiruan). Pilih file dicoba di jendela desktop uji (pemilih penuh, file tersimpan). **Belum**: HP sungguhan, pemasangan pembaruan sungguhan.
+
+## 9i. HP ikut menerima (PC 4.2.0 · Android 4.2.0, 25 Des 2026)
+- Keputusan pengguna: menerima di latar dengan notifikasi tetap (bawaan nyala, bisa dimatikan), semua HP bisa menerima, batas 2 GB dari yang belum dikenal. Papan 10–13 di kanvas.
+- **HP**: `Recv.kt` (server dbp/1 di port 8100–8110; file setengah jadi di `getExternalFilesDir/terima`, disimpan lewat `FileSaver`), `RecvService.kt`, `PromptActivity.kt`. `Peer`: `secretOk`, `trustIncoming`, `forgetById`, `linkById`, `sendTo`; `who()` kini memberi port. `Net.discoverAll(phones = true)` juga mengirim `{"t":"who"}` dan menerima `hello` dari HP (hanya tab Perangkat; pencarian laptop tetap laptop saja). Tab Perangkat: bagian "HP lain". Pengaturan: bagian "Terima". Tombol "Lihat" di kartu kiriman masuk membuka File yang masuk.
+- **Laptop**: `GET /dbp/1/clips` (hak lihat); `/api/peers` memberi `reach` (HP Tepercaya pernah terlihat dengan alamat); tab Kirim menampilkan HP yang `here`/`reach`.
+- **Ditunda**: menghapus jalur lama khusus aplikasi (PIN, `/api/outbox` + InboxJob, jawaban `DROPBRIDGE?`). Alasannya: HP gudang yang disambung PIN masih memakai semuanya; dibuang setelah semua HP 4.2 dan beralih ke sambungan kode.
+- **Uji**: test_dbp 54, test_security 26, test_updater lulus. Emulator Android 10 (AVD `uji42`, port diteruskan `adb forward tcp:18100 tcp:8100`): 16 cek protokol lulus (tawaran belum dikenal → lembar Terima → kirim setengah + lanjut, posisi salah 409, jelajah 403, sambung kode → Tepercaya langsung masuk, rahasia salah 401, putus), antrean laptop asli (`sendq`) mengirim ke HP setelah Terima, file ada di Pictures/Download › DropBridge, notifikasi benar. **Belum**: HP ke HP sungguhan (butuh dua HP), siaran UDP di Wi-Fi sungguhan, HP sungguhan dengan layar mati lama.
 
 ## 10. Bug yang pernah terjadi (agar tidak terulang)
 - Kelas CSS `.lg` dipakai dua kali (legenda vs tombol besar) → "Pilih file" di HP rusak. Legenda kini `.lgd`.

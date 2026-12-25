@@ -2430,11 +2430,14 @@
     $('#kStaged').classList.toggle('on', staged.length > 0);
     $('#kStagedTx').textContent = staged.length ? `${staged.length} file dipilih · ${fmtSize(total)} · ketuk perangkat tujuan` : 'Pilih file, tarik file ke halaman ini, atau Ctrl+V';
     $('#kClear').hidden = !staged.length;
-    const laps = hubPeers.filter((p) => p.kind !== 'phone').sort((a, b) => (b.paired - a.paired));
+    // 4.2: HP beraplikasi ikut tampil bila bisa dikirimi langsung (HP 4.1 belum punya penerima)
+    const laps = hubPeers.filter((p) => p.kind !== 'phone' || p.here || p.reach).sort((a, b) => (b.paired - a.paired));
     const rows = laps.map((p) => {
       const ic = el('span', { class: 'tgt-ic' + (p.paired ? '' : ' unk') });
-      ic.innerHTML = LAP_IC;
-      const sub = p.paired ? [p.here ? 'Wi-Fi ini · siap' : 'Tidak terjangkau · masuk antrean', osName(p.os)].filter(Boolean).join(' · ') : [osName(p.os), 'belum dikenal · ditanya dulu'].filter(Boolean).join(' · ');
+      const phone = p.kind === 'phone';
+      ic.innerHTML = phone ? HP_IC : LAP_IC;
+      const sub = (p.paired ? [p.here ? 'Wi-Fi ini · siap' : 'Tidak terjangkau · masuk antrean', osName(p.os)] : [osName(p.os), 'belum dikenal · ditanya dulu'])
+        .concat(phone ? ['masuk Download › DropBridge'] : []).filter(Boolean).join(' · ');
       const row = el('button', { type: 'button', class: 'dev-row kirim-dev' }, ic,
         el('span', { class: 'hd-tx' }, el('b', { text: p.name }), el('small', { class: 'muted', text: sub })),
         el('span', { class: 'kchip ' + (p.paired ? 'ok' : 'warn'), text: p.paired ? 'Tepercaya' : 'Ditanya dulu' }));
@@ -2448,7 +2451,7 @@
       });
       return row;
     });
-    $('#kDevs').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: 'Tidak ada laptop DropBridge 4 lain di Wi-Fi ini. Tekan Cari lagi, atau sambungkan lewat Atur perangkat.' })]));
+    $('#kDevs').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: 'Tidak ada perangkat DropBridge lain di Wi-Fi ini. Tekan Cari lagi, atau sambungkan lewat Atur perangkat.' })]));
   }
   function sendFilesTo(p, files) {
     if (!files.length) return;

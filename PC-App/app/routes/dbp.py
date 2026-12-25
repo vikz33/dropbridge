@@ -454,6 +454,13 @@ def folders(request: Request):
     return storage.list_folders()
 
 
+@router.get("/clips")
+def clip_list(request: Request):
+    """Riwayat Teks untuk HP yang disambung dengan kode (4.2)."""
+    _need(request, "view")
+    return {"clips": clips.all()}
+
+
 @router.get("/files")
 def files(request: Request, folder: str = ""):
     _need(request, "view")

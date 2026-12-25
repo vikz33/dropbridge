@@ -51,6 +51,20 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## HP ikut menerima (PC 4.2.0 · Android 4.2.0)
+
+- **HP beraplikasi menerima kiriman** dari laptop dan dari HP lain (dbp/1, server kecil di HP, port 8100–8110).
+  - Juga saat aplikasi ditutup: notifikasi tetap "DropBridge siap menerima" (wajib di Android). Bisa dimatikan di
+    Pengaturan › Terima; HP lalu hanya menerima selama aplikasi terbuka. Menyala lagi sendiri setelah HP restart.
+  - Belum dikenal: ditanya Terima/Tolak (lembar di aplikasi, atau tombol di notifikasi). Pilihan Tolak / Tanya dulu
+    di Pengaturan › Terima. Tepercaya: langsung masuk. Batas dari yang belum dikenal 2 GB.
+  - File masuk: foto ke Galeri (Pictures › DropBridge), lainnya Download › DropBridge. HP tidak punya pilihan folder.
+  - Daftar: Pengaturan › File yang masuk (juga kartu "… dari …" di tab Kirim). Teks: notifikasi dengan tombol Salin.
+- **Antar-HP**: tab Perangkat › bagian **HP lain** (Kirim, Sambung, Putus). Sambung antar-HP memakai kode 4 angka.
+- **Laptop**: HP 4.2 ikut tampil di tab Kirim (HP 4.1 belum, karena belum punya penerima).
+- **Riwayat Teks** juga untuk HP yang disambung dengan kode (`GET /dbp/1/clips`).
+- Jalur lama khusus aplikasi (PIN, kotak kiriman laptop → HP) **belum dihapus**: HP gudang masih memakainya.
+
 ## Laptop ala LocalSend, pembaruan HP dari laptop (PC 4.1.1 · Android 4.1.1)
 
 - **Laptop dibuka di Terima**. Tab di jendela laptop: **Terima · Kirim · File** (Pengaturan di ikon kanan atas).

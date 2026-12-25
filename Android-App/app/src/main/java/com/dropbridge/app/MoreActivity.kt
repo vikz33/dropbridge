@@ -89,6 +89,34 @@ class MoreActivity : Activity() {
         val nameModeRow = Ui.settingRow(c, "Nama file bawaan", nameModeText() + ". \"Sendiri\" dipilih per kiriman.", IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askNameMode() }
         section("Pengiriman", Ui.group(c, listOf(folderRow, nameModeRow, autoRow, mobileRow, recvRow, bgRow)))
 
+        // ---------- Terima (4.2): HP ini menerima dari laptop dan HP lain ----------
+        val onRow = Ui.settingRow(c, "Terima juga saat aplikasi ditutup", "Ada notifikasi tetap \"siap menerima\". Mati: hanya menerima saat aplikasi dibuka.",
+            Ui.switch(c, Recv.on, "Terima juga saat aplikasi ditutup") { on ->
+                Recv.on = on
+                RecvService.ensure(this)
+            })
+        val unkRow = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 14)) }
+        unkRow.addView(Ui.text(c, "Kiriman dari yang belum dikenal", 15f, true))
+        unkRow.addView(Ui.text(c, "Tepercaya selalu langsung masuk.", 13f, false, Ui.MUTED))
+        val useg = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL; background = Ui.rounded(c, Ui.FIELD, 12)
+            setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4))
+        }
+        for ((ask, label) in listOf(false to "Tolak", true to "Tanya dulu")) {
+            val on = Recv.askUnknown == ask
+            useg.addView(Ui.text(c, label, 13f, true, if (on) Ui.INK else Ui.MUTED).apply {
+                gravity = Gravity.CENTER; minimumHeight = Ui.dp(c, 38); isClickable = true; isFocusable = true
+                contentDescription = "Kiriman dari yang belum dikenal: $label" + if (on) ", dipilih" else ""
+                background = if (on) Ui.rounded(c, Ui.CARD, 9, Ui.LINE) else null
+                setOnClickListener { if (!on) { Recv.askUnknown = ask; recreate() } }
+            }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        }
+        unkRow.addView(useg, Ui.lp(c, t = 10))
+        val gotRow = Ui.settingRow(c, "File yang masuk", "Dari laptop dan HP lain", IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) {
+            startActivity(android.content.Intent(this, ReceivedActivity::class.java))
+        }
+        section("Terima", Ui.group(c, listOf(onRow, unkRow, gotRow)))
+
         // ---------- Tentang: versi tiap bagian ----------
         val appV = Ui.appVersion(c)
         val pcV = Prefs.pcVersion

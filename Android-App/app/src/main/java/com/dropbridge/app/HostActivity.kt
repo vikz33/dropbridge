@@ -135,6 +135,10 @@ class HostActivity : Activity() {
         col.addView(trustedCap)
         trustedBox = Ui.group(c, emptyList())
         col.addView(trustedBox, Ui.lp(c, b = 16))
+        phoneCap = Ui.caption(c, "HP lain").apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) }
+        col.addView(phoneCap)
+        phoneBox = Ui.group(c, emptyList())
+        col.addView(phoneBox, Ui.lp(c, b = 16))
         val nearHead = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         nearHead.addView(Ui.caption(c, "Sekitar · belum dikenal").apply { setPadding(Ui.dp(c, 6), 0, 0, 0) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         nearHead.addView(Ui.text(c, "Cari lagi", 14f, true, Ui.ACCENT).apply {
@@ -376,6 +380,8 @@ class HostActivity : Activity() {
     private lateinit var trustedCap: TextView
     private lateinit var trustedBox: LinearLayout
     private lateinit var nearBox: LinearLayout
+    private lateinit var phoneCap: TextView
+    private lateinit var phoneBox: LinearLayout
     private var found: List<Net.Found> = emptyList()
     private var searching = false
     private var lastSearch = 0L
@@ -394,7 +400,7 @@ class HostActivity : Activity() {
         lastSearch = System.currentTimeMillis()
         renderDevices(true)
         Thread {
-            val r = try { Net.discoverAll(2) } catch (e: Exception) { emptyList() }
+            val r = try { Net.discoverAll(2, phones = true) } catch (e: Exception) { emptyList() }
             runOnUiThread { found = r; searching = false; renderDevices(true) }
         }.start()
     }
@@ -403,7 +409,8 @@ class HostActivity : Activity() {
         val c: Context = this
         val saved = Pcs.all().let { all -> if (Pcs.active().server.isNotEmpty() && Peer.hasLogin() && all.none { Pcs.isActive(it) }) listOf(Pcs.active()) + all else all }
         val queued = Queue.all().size
-        val key = listOf(saved.joinToString { it.id + it.server + it.label }, found.joinToString { it.id + it.base }, searching, queued,
+        val mates = Recv.mates().filter { it.kind != "laptop" }
+        val key = listOf(saved.joinToString { it.id + it.server + it.label }, found.joinToString { it.id + it.base }, searching, queued, mates.joinToString { it.id + it.name },
             Beat.alive(), Prefs.pcId, Prefs.sendTo).joinToString("|")
         if (!force && key == devKey) return
         devKey = key
@@ -424,7 +431,8 @@ class HostActivity : Activity() {
         rows.forEachIndexed { i, v -> if (i > 0) trustedBox.addView(DevRow.line(c), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1))); trustedBox.addView(v) }
 
         val known = saved.map { it.id }.filter { it.isNotEmpty() }.toSet()
-        val near = found.filter { (it.id.isEmpty() || it.id !in known) && saved.none { s -> s.server == it.base && s.id.isEmpty() } }
+        renderPhones(mates)
+        val near = found.filter { it.kind == "laptop" && (it.id.isEmpty() || it.id !in known) && saved.none { s -> s.server == it.base && s.id.isEmpty() } }
         nearBox.removeAllViews()
         if (near.isEmpty()) {
             nearBox.addView(DevRow.empty(c, if (searching) "Mencari DropBridge di Wi-Fi ini…" else "Tidak ada laptop lain dengan DropBridge di Wi-Fi ini."))
@@ -436,6 +444,44 @@ class HostActivity : Activity() {
             nearBox.addView(DevRow.make(c, Icon.LAPTOP, true, name + if (f.os.isNotEmpty()) " · ${f.os}" else "",
                 "Wi-Fi" + (if (f.version.isNotEmpty()) " · DropBridge ${f.version}" else ""), null, sambung) { nearMenu(f) })
         }
+    }
+
+    /** 4.2: HP lain yang memakai aplikasi (ilustrasi "10"): Tepercaya dulu, lalu yang terlihat di Wi-Fi ini. */
+    private fun renderPhones(mates: List<Recv.Mate>) {
+        val c: Context = this
+        val phones = found.filter { it.kind == "phone" }
+        val rows = ArrayList<View>()
+        for (m in mates) {
+            val f = phones.firstOrNull { it.id == m.id } ?: if (m.addr.isNotEmpty()) Net.Found("http://${m.addr}", m.id, m.name, "Android", "", "phone") else null
+            val here = phones.any { it.id == m.id }
+            rows.add(DevRow.make(c, Icon.PHONE, here, m.name, (if (here) "Wi-Fi · siap" else if (searching) "Mencari…" else "Tidak terlihat sekarang") +
+                " · kiriman langsung diterima", "Tepercaya".takeIf { false }, null) { phoneMenu(f, m) })
+        }
+        for (f in phones.filter { p -> mates.none { it.id == p.id } }) {
+            val sambung = Ui.button(c, "Kirim", Ui.Kind.SOFT, 40) { unknownTarget = f; pickFiles(10) }.apply { textSize = 14f }
+            rows.add(DevRow.make(c, Icon.PHONE, true, f.host, "Wi-Fi · belum dikenal · ditanya Terima/Tolak", null, sambung) { phoneMenu(f, null) })
+        }
+        phoneCap.text = "HP LAIN · ${rows.size}"
+        if (rows.isEmpty()) rows.add(DevRow.empty(c, if (searching) "Mencari HP lain di Wi-Fi ini…" else "Tidak ada HP lain dengan DropBridge 4.2 di Wi-Fi ini."))
+        phoneBox.removeAllViews()
+        rows.forEachIndexed { i, v -> if (i > 0) phoneBox.addView(DevRow.line(c), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1))); phoneBox.addView(v) }
+    }
+
+    private fun phoneMenu(f: Net.Found?, m: Recv.Mate?) {
+        val name = m?.name ?: f?.host ?: "HP"
+        val opts = ArrayList<Pair<String, () -> Unit>>()
+        if (f != null) opts.add((if (m != null) "Kirim file" else "Kirim file (HP itu ditanya Terima/Tolak)") to { unknownTarget = f; pickFiles(10) })
+        if (f != null && m == null) opts.add("Sambung (sekali, lalu kiriman langsung diterima)" to { PairSheet.open(this, f) { search() } })
+        if (m != null) opts.add("Putus" to {
+            android.app.AlertDialog.Builder(this).setTitle("Putus dengan $name?")
+                .setMessage("Kiriman dari $name akan ditanya lagi, dan sebaliknya.")
+                .setPositiveButton("Putus") { _, _ ->
+                    val base = f?.base ?: ""
+                    Thread { if (base.isNotEmpty()) Peer.unpair(base, m.id); Recv.forgetMate(m.id); runOnUiThread { renderDevices(true) } }.start()
+                }.setNegativeButton("Batal", null).show()
+        })
+        if (opts.isEmpty()) { Toast.makeText(this, "$name tidak terlihat di Wi-Fi ini.", Toast.LENGTH_SHORT).show(); return }
+        android.app.AlertDialog.Builder(this).setTitle(name).setItems(opts.map { it.first }.toTypedArray()) { _, w -> opts[w].second() }.show()
     }
 
     private fun trustedMenu(e: PcEntry, f: Net.Found?) {
@@ -490,8 +536,10 @@ class HostActivity : Activity() {
                     if (ok) dst to nm else null
                 }
                 if (files.isEmpty()) throw java.io.IOException("File tidak bisa dibaca.")
-                val n = Peer.sendUnknown(f.base, files) { t -> if (!stop) runOnUiThread { msg.text = t } }
-                runOnUiThread { msg.text = "$n file terkirim ke $name, masuk folder Masuk." }
+                val phone = f.kind == "phone"
+                val n = if (phone) Peer.sendTo(f.base, Peer.linkById(f.id), name, files) { t -> if (!stop) runOnUiThread { msg.text = t } }
+                    else Peer.sendUnknown(f.base, files) { t -> if (!stop) runOnUiThread { msg.text = t } }
+                runOnUiThread { msg.text = if (phone) "$n file terkirim ke $name." else "$n file terkirim ke $name, masuk folder Masuk." }
             } catch (e: Exception) {
                 runOnUiThread { msg.text = e.message ?: "Gagal mengirim." }
             } finally { dir.deleteRecursively() }

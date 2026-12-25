@@ -1,0 +1,498 @@
+package com.dropbridge.app
+
+import android.content.Context
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URLDecoder
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+
+/**
+ * 4.2: HP ikut MENERIMA lewat dbp/1 (design/protocol.md bagian 5), dari laptop maupun HP lain.
+ * Server kecil ini hanya melayani: info, sambung, tawaran, kirim. Menjelajah isi HP tidak bisa (403).
+ * File tersimpan lewat FileSaver: foto ke Pictures/DropBridge (Galeri), lainnya ke Download/DropBridge.
+ */
+object Recv {
+    const val UNKNOWN_MAX = 2L * 1024 * 1024 * 1024 // tawaran dari yang belum dikenal maksimal 2 GB (sama dengan laptop)
+    private const val ASK_SECONDS = 120
+
+    /** Menerima juga saat aplikasi ditutup (notifikasi tetap). Bawaan nyala. */
+    var on: Boolean
+        get() = Prefs.get("recvOn") != "0"
+        set(v) = Prefs.put("recvOn", if (v) "1" else "0")
+
+    /** Kiriman dari yang belum dikenal: true = Tanya dulu (bawaan), false = Tolak. */
+    var askUnknown: Boolean
+        get() = Prefs.get("recvUnknown") != "0"
+        set(v) = Prefs.put("recvUnknown", if (v) "1" else "0")
+
+    @Volatile var server: PeerServer? = null
+    val port: Int get() = server?.port ?: 0
+
+    // ---------- Perangkat lain yang tersambung dengan HP ini (HP lain, atau laptop yang menyambung ke sini) ----------
+    class Mate(val id: String, val name: String, val kind: String, val os: String, val addr: String)
+
+    private fun matesJson(): JSONObject = try { JSONObject(Prefs.get("mates").ifEmpty { "{}" }) } catch (e: Exception) { JSONObject() }
+
+    fun mates(): List<Mate> {
+        val j = matesJson()
+        return j.keys().asSequence().mapNotNull { k ->
+            val o = j.optJSONObject(k) ?: return@mapNotNull null
+            if (Peer.link(k) == null) return@mapNotNull null
+            Mate(k, o.optString("name"), o.optString("kind", "phone"), o.optString("os"), o.optString("addr"))
+        }.toList()
+    }
+
+    @Synchronized
+    fun putMate(id: String, name: String, kind: String, os: String, addr: String) {
+        val j = matesJson()
+        val old = j.optJSONObject(id)
+        j.put(id, JSONObject().put("name", name.ifEmpty { old?.optString("name") ?: "Perangkat" }).put("kind", kind)
+            .put("os", os).put("addr", addr.ifEmpty { old?.optString("addr") ?: "" }))
+        Prefs.put("mates", j.toString())
+    }
+
+    @Synchronized
+    fun forgetMate(id: String) {
+        val j = matesJson(); j.remove(id); Prefs.put("mates", j.toString())
+        Peer.forget(id)
+    }
+
+    // ---------- Perangkat yang terdengar menyiarkan "hello" (dipakai daftar Sekitar) ----------
+    class Near(val id: String, val name: String, val kind: String, val os: String, val app: String, val addr: String, val ts: Long)
+    val near = ConcurrentHashMap<String, Near>()
+
+    fun noteHello(j: JSONObject, ip: String) {
+        val id = j.optString("id")
+        if (id.isEmpty() || id == Peer.myId || j.optInt("dbp") != 1) return
+        val addr = "$ip:${j.optInt("port", 8000)}"
+        near[id] = Near(id, j.optString("name").take(60).ifEmpty { ip }, j.optString("kind", "laptop"), j.optString("os"), j.optString("app"), addr, System.currentTimeMillis())
+        if (Peer.link(id) != null) putMate(id, j.optString("name").take(60), j.optString("kind", "phone"), j.optString("os"), addr)
+    }
+
+    fun nearby(): List<Near> {
+        val now = System.currentTimeMillis()
+        near.entries.removeIf { now - it.value.ts > 90_000 }
+        return near.values.toList()
+    }
+
+    fun hello(c: Context): JSONObject = JSONObject().put("dbp", 1).put("t", "hello").put("id", Peer.myId).put("name", Net.deviceName())
+        .put("kind", "phone").put("os", "android").put("app", Ui.appVersion(c)).put("port", port).put("tls", false)
+
+    // ---------- Catatan yang masuk (layar "File yang masuk") ----------
+    class Got(val name: String, val from: String, val uri: String, val size: Long, val ts: Long, val text: String, val batch: String)
+
+    fun log(): List<Got> {
+        val a = try { JSONArray(Prefs.get("recvLog").ifEmpty { "[]" }) } catch (e: Exception) { JSONArray() }
+        return (0 until a.length()).mapNotNull { i ->
+            val o = a.optJSONObject(i) ?: return@mapNotNull null
+            Got(o.optString("name"), o.optString("from"), o.optString("uri"), o.optLong("size"), o.optLong("ts"), o.optString("text"), o.optString("batch"))
+        }.sortedByDescending { it.ts }
+    }
+
+    @Synchronized
+    fun add(g: Got) {
+        val a = try { JSONArray(Prefs.get("recvLog").ifEmpty { "[]" }) } catch (e: Exception) { JSONArray() }
+        a.put(JSONObject().put("name", g.name).put("from", g.from).put("uri", g.uri).put("size", g.size).put("ts", g.ts).put("text", g.text).put("batch", g.batch))
+        val keep = JSONArray()
+        for (i in maxOf(0, a.length() - 300) until a.length()) keep.put(a.get(i))
+        Prefs.put("recvLog", keep.toString())
+    }
+
+    fun clearLog() = Prefs.put("recvLog", "[]")
+
+    // ---------- Yang menunggu jawaban pengguna HP ini ----------
+    class Ask(val id: String, val pair: Boolean, val from: JSONObject, val code: String, val count: Int, val total: Long,
+              val names: List<Pair<String, Long>>, val text: String, val created: Long) {
+        val left: Int get() = (ASK_SECONDS - (System.currentTimeMillis() - created) / 1000).toInt()
+        val fromName: String get() = from.optString("name").ifEmpty { "Perangkat" }
+    }
+
+    fun asks(): List<Ask> = server?.asks() ?: emptyList()
+    fun answer(id: String, accept: Boolean) { server?.answer(id, accept) }
+}
+
+class PeerServer(private val ctx: Context) {
+    @Volatile var port = 0
+    private var ss: ServerSocket? = null
+    private val pool = Executors.newCachedThreadPool()
+    private val lock = Object()
+    private val rnd = SecureRandom()
+
+    private class Pairing(val id: String, val from: JSONObject, val code: String, val created: Long, val addr: String) {
+        var state = "asking"; var secret = ""
+    }
+
+    private class F(val fid: String, val name: String, val size: Long) { var done = false; var saved = "" }
+
+    private class Offer(val id: String, val from: JSONObject, val trusted: Boolean, val files: LinkedHashMap<String, F>,
+                        val text: String, val total: Long, val created: Long) {
+        var status = "pending"
+    }
+
+    private val pairs = HashMap<String, Pairing>()
+    private val offers = HashMap<String, Offer>()
+    private val tmpDir: File = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "terima").apply { mkdirs() }
+
+    fun start(): Boolean {
+        for (p in 8100..8110) {
+            try { ss = ServerSocket(p); port = p; break } catch (e: IOException) { /* coba port lain */ }
+        }
+        val s = ss ?: return false
+        // file setengah jadi yang terlalu lama: buang
+        tmpDir.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 2 * 86_400_000L) it.delete() }
+        pool.execute {
+            while (!s.isClosed) {
+                try { val sock = s.accept(); pool.execute { handle(sock) } } catch (e: IOException) { break }
+            }
+        }
+        return true
+    }
+
+    fun stop() {
+        try { ss?.close() } catch (e: IOException) { /* abaikan */ }
+        pool.shutdownNow()
+    }
+
+    // ---------- Jawaban pengguna ----------
+    fun asks(): List<Recv.Ask> = synchronized(lock) {
+        tidy()
+        pairs.values.filter { it.state == "asking" }.map { Recv.Ask(it.id, true, it.from, it.code, 0, 0, emptyList(), "", it.created) } +
+            offers.values.filter { it.status == "pending" }.map { o ->
+                Recv.Ask(o.id, false, o.from, "", o.files.size, o.total, o.files.values.take(5).map { it.name to it.size }, o.text, o.created)
+            }
+    }
+
+    fun answer(id: String, accept: Boolean) {
+        var textFrom: Offer? = null
+        synchronized(lock) {
+            pairs[id]?.takeIf { it.state == "asking" }?.let { p ->
+                if (accept) {
+                    p.secret = token()
+                    trust(p.from, p.secret, p.addr)
+                    p.state = "accepted"
+                } else p.state = "rejected"
+            }
+            offers[id]?.takeIf { it.status == "pending" }?.let { o ->
+                o.status = if (accept) "accepted" else "rejected"
+                if (accept && o.text.isNotEmpty()) textFrom = o
+            }
+            lock.notifyAll()
+        }
+        textFrom?.let { RecvNote.text(ctx, it.from.optString("name"), it.text) }
+        RecvNote.askDone(ctx, id)
+    }
+
+    private fun trust(from: JSONObject, secret: String, addr: String) {
+        val id = from.optString("id")
+        Peer.trustIncoming(id, secret)
+        Recv.putMate(id, from.optString("name"), from.optString("kind", "phone"), from.optString("os"), addr)
+    }
+
+    private fun token(): String {
+        val b = ByteArray(32).also { rnd.nextBytes(it) }
+        return android.util.Base64.encodeToString(b, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)
+    }
+
+    private fun hex(n: Int): String = ByteArray(n).also { rnd.nextBytes(it) }.joinToString("") { "%02x".format(it) }
+
+    private fun tidy() {
+        val now = System.currentTimeMillis()
+        pairs.entries.removeIf { now - it.value.created > 240_000 }
+        for (o in offers.values) if (o.status == "pending" && now - o.created > 120_000) { o.status = "expired"; lock.notifyAll() }
+        offers.entries.removeIf { now - it.value.created > 86_400_000L }
+    }
+
+    // ---------- HTTP ----------
+    private class Req(val method: String, val path: String, val q: Map<String, String>, val h: Map<String, String>,
+                      val input: InputStream, val ip: String) {
+        val length: Long get() = h["content-length"]?.toLongOrNull() ?: 0L
+        fun body(): JSONObject {
+            val n = length.coerceAtMost(256 * 1024).toInt()
+            val b = ByteArray(n)
+            var got = 0
+            while (got < n) { val r = input.read(b, got, n - got); if (r < 0) break; got += r }
+            return try { JSONObject(String(b, 0, got, Charsets.UTF_8)) } catch (e: Exception) { JSONObject() }
+        }
+    }
+
+    private class Fail(val status: Int, val code: String, msg: String) : Exception(msg)
+
+    private fun fail(status: Int, code: String, msg: String): Nothing = throw Fail(status, code, msg)
+
+    private fun readHead(input: InputStream): String? {
+        val sb = StringBuilder()
+        var state = 0
+        while (sb.length < 16384) {
+            val b = input.read()
+            if (b < 0) return null
+            sb.append(b.toChar())
+            state = when {
+                b == 13 && (state == 0 || state == 2) -> state + 1
+                b == 10 && (state == 1 || state == 3) -> state + 1
+                b == 13 -> 1
+                else -> 0
+            }
+            if (state == 4) return sb.toString()
+        }
+        return null
+    }
+
+    private fun send(out: OutputStream, status: Int, o: JSONObject) {
+        val body = o.toString().toByteArray()
+        val text = when (status) { 200 -> "OK"; 202 -> "Accepted"; 400 -> "Bad Request"; 401 -> "Unauthorized"; 403 -> "Forbidden"
+            404 -> "Not Found"; 409 -> "Conflict"; 410 -> "Gone"; 413 -> "Payload Too Large"; 429 -> "Too Many Requests"; else -> "Error" }
+        out.write(("HTTP/1.1 $status $text\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${body.size}\r\n" +
+            "Cache-Control: no-store\r\nConnection: close\r\n\r\n").toByteArray())
+        out.write(body)
+        out.flush()
+    }
+
+    private fun query(q: String): Map<String, String> {
+        val m = HashMap<String, String>()
+        for (part in q.split("&")) {
+            if (part.isEmpty()) continue
+            val i = part.indexOf('=')
+            try {
+                if (i < 0) m[URLDecoder.decode(part, "UTF-8")] = ""
+                else m[URLDecoder.decode(part.substring(0, i), "UTF-8")] = URLDecoder.decode(part.substring(i + 1), "UTF-8")
+            } catch (e: Exception) { /* abaikan */ }
+        }
+        return m
+    }
+
+    private fun handle(sock: Socket) {
+        try {
+            sock.soTimeout = 60_000
+            val input = sock.getInputStream().buffered(65536)
+            val out = sock.getOutputStream()
+            val head = readHead(input) ?: return
+            val lines = head.split("\r\n")
+            val first = lines[0].split(" ")
+            if (first.size < 2) return
+            val h = HashMap<String, String>()
+            for (l in lines.drop(1)) { val i = l.indexOf(':'); if (i > 0) h[l.substring(0, i).trim().lowercase()] = l.substring(i + 1).trim() }
+            val target = first[1]
+            val req = Req(first[0].uppercase(), target.substringBefore('?'), query(target.substringAfter('?', "")), h, input,
+                sock.inetAddress?.hostAddress ?: "?")
+            val (status, body) = try { route(req) } catch (e: Fail) {
+                e.status to JSONObject().put("error", e.code).put("message", e.message)
+            }
+            send(out, status, body)
+        } catch (e: Exception) {
+            // koneksi putus: abaikan
+        } finally {
+            try { sock.close() } catch (e: IOException) { /* abaikan */ }
+        }
+    }
+
+    /** Perangkat Tepercaya yang memanggil (X-DBP-From + Bearer), atau null = belum dikenal. */
+    private fun caller(r: Req): String? {
+        val id = r.h["x-dbp-from"] ?: return null
+        val auth = r.h["authorization"] ?: return null
+        if (!auth.lowercase().startsWith("bearer ")) return null
+        return if (Peer.secretOk(id, auth.substring(7).trim())) id else null
+    }
+
+    private fun route(r: Req): Pair<Int, JSONObject> {
+        val p = r.path
+        return when {
+            r.method == "GET" && p == "/dbp/1/info" -> 200 to Recv.hello(ctx).apply { remove("t"); put("accept_unknown", Recv.askUnknown) }
+            r.method == "POST" && p == "/dbp/1/pair/start" -> pairStart(r)
+            r.method == "POST" && p == "/dbp/1/pair/confirm" -> pairConfirm(r.body().optString("pair"))
+            r.method == "DELETE" && p == "/dbp/1/pair" -> {
+                val id = caller(r) ?: fail(401, "not_paired", "Perangkat ini tidak tersambung.")
+                Recv.forgetMate(id)
+                Peer.forgetById(id)
+                200 to JSONObject().put("ok", true)
+            }
+            r.method == "POST" && p == "/dbp/1/offer" -> offer(r)
+            p.startsWith("/dbp/1/offer/") && r.method == "GET" -> offerStatus(p.removePrefix("/dbp/1/offer/"))
+            p.startsWith("/dbp/1/offer/") && r.method == "DELETE" -> offerCancel(p.removePrefix("/dbp/1/offer/"))
+            p == "/dbp/1/upload" && r.method == "GET" -> uploadPos(r)
+            p == "/dbp/1/upload" && r.method == "PUT" -> upload(r)
+            p.startsWith("/dbp/1/") -> fail(403, "forbidden", "Isi HP tidak bisa dijelajah dari perangkat lain.")
+            else -> fail(404, "not_found", "Tidak ditemukan.")
+        }
+    }
+
+    private fun pairStart(r: Req): Pair<Int, JSONObject> {
+        val b = r.body()
+        val from = b.optJSONObject("from") ?: JSONObject()
+        val nonce = b.optString("nonce")
+        val id = from.optString("id")
+        if (!Regex("[0-9a-f]{16,64}").matches(nonce) || id.isEmpty() || id == Peer.myId || id.length > 64)
+            fail(400, "bad_request", "Permintaan sambung tidak sah.")
+        val nonceB = hex(16)
+        val pid: String
+        synchronized(lock) {
+            tidy()
+            if (pairs.values.count { it.state == "asking" } >= 3) fail(429, "too_many", "Terlalu banyak permintaan sambung yang menunggu.")
+            pid = "p" + hex(8)
+            val clean = JSONObject().put("id", id).put("name", from.optString("name").take(60).ifEmpty { r.ip })
+                .put("kind", from.optString("kind", "laptop")).put("os", from.optString("os").take(20))
+            pairs[pid] = Pairing(pid, clean, Peer.code(id, Peer.myId, nonce, nonceB), System.currentTimeMillis(),
+                "${r.ip}:${from.optInt("port", 8000)}")
+        }
+        RecvNote.ask(ctx)
+        return 200 to JSONObject().put("pair", pid).put("nonce", nonceB).put("id", Peer.myId).put("name", Net.deviceName())
+    }
+
+    private fun pairConfirm(pid: String): Pair<Int, JSONObject> {
+        val end = System.currentTimeMillis() + 25_000
+        val pr: Pairing
+        synchronized(lock) {
+            while (true) {
+                val x = pairs[pid] ?: fail(410, "expired", "Permintaan sambung sudah habis waktunya.")
+                if (x.state == "asking" && System.currentTimeMillis() - x.created > 120_000) x.state = "expired"
+                if (x.state != "asking" || System.currentTimeMillis() >= end) { pr = x; break }
+                lock.wait(1000)
+            }
+        }
+        return when (pr.state) {
+            "accepted" -> 200 to JSONObject().put("ok", true).put("status", "accepted").put("secret", pr.secret).put("grants", JSONObject())
+            "asking" -> 200 to JSONObject().put("ok", false).put("status", "pending")
+            "rejected" -> fail(403, "rejected", "Permintaan sambung ditolak.")
+            else -> fail(410, "expired", "Permintaan sambung sudah habis waktunya.")
+        }
+    }
+
+    private fun freeBytes(): Long = try {
+        val d = ctx.getExternalFilesDir(null) ?: ctx.filesDir
+        android.os.StatFs(d.path).let { it.availableBlocksLong * it.blockSizeLong }
+    } catch (e: Exception) { Long.MAX_VALUE }
+
+    private fun offer(r: Req): Pair<Int, JSONObject> {
+        val b = r.body()
+        val from = b.optJSONObject("from") ?: JSONObject()
+        val fromId = from.optString("id")
+        val t = caller(r)
+        if (fromId == Peer.myId) fail(400, "bad_request", "Tawaran tidak sah.")
+        if (t == null && fromId.isNotEmpty() && Peer.link(fromId) != null) fail(401, "not_paired", "Sambungan dengan HP ini sudah diputus. Sambungkan lagi.")
+        if (t == null && !Recv.askUnknown) fail(403, "forbidden", "HP ini tidak menerima kiriman dari perangkat yang belum dikenal.")
+        val arr = b.optJSONArray("files") ?: JSONArray()
+        val text = b.optString("text").trim().take(20000)
+        if (arr.length() == 0 && text.isEmpty()) fail(400, "bad_request", "Tawaran kosong.")
+        if (arr.length() > 500) fail(400, "bad_request", "Daftar file tidak sah.")
+        val files = LinkedHashMap<String, F>()
+        var total = 0L
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val fid = o.optString("fid").take(40)
+            val size = o.optLong("size", -1)
+            if (fid.isEmpty() || files.containsKey(fid) || size < 0) fail(400, "bad_request", "Daftar file tidak sah.")
+            files[fid] = F(fid, clean(o.optString("name")), size)
+            total += size
+        }
+        if (t == null && total > Recv.UNKNOWN_MAX) fail(413, "too_large", "Kiriman dari perangkat yang belum dikenal maksimal 2 GB.")
+        if (total > freeBytes() - 50L * 1024 * 1024) fail(413, "too_large", "Ruang di HP ${Net.deviceName()} tidak cukup.")
+        val who = JSONObject().put("id", fromId.ifEmpty { "anon-" + r.ip }).put("name", (t?.let { Recv.mates().firstOrNull { m -> m.id == it }?.name }
+            ?: from.optString("name").take(60)).ifEmpty { r.ip }).put("kind", from.optString("kind", "laptop"))
+        val o: Offer
+        synchronized(lock) {
+            tidy()
+            if (t == null && offers.values.count { it.status == "pending" && it.from.optString("id") == who.optString("id") } >= 3)
+                fail(429, "too_many", "Terlalu banyak kiriman yang menunggu jawaban.")
+            o = Offer("o" + hex(8), who, t != null, files, text, total, System.currentTimeMillis())
+            offers[o.id] = o
+            if (t != null) o.status = "accepted" // Tepercaya: langsung diterima
+        }
+        if (t != null) {
+            val port = from.optInt("port", 0)
+            Recv.putMate(t, who.optString("name"), who.optString("kind"), from.optString("os"), if (port > 0) "${r.ip}:$port" else "")
+            if (text.isNotEmpty()) RecvNote.text(ctx, who.optString("name"), text)
+            return 200 to JSONObject().put("offer", o.id).put("status", "accepted").put("folder", "").put("skip", JSONArray())
+        }
+        RecvNote.ask(ctx)
+        return 202 to JSONObject().put("offer", o.id).put("status", "pending")
+    }
+
+    private fun offerStatus(oid: String): Pair<Int, JSONObject> {
+        val end = System.currentTimeMillis() + 25_000
+        synchronized(lock) {
+            while (true) {
+                tidy()
+                val o = offers[oid] ?: fail(410, "expired", "Kiriman sudah habis waktunya.")
+                if (o.status != "pending" || System.currentTimeMillis() >= end)
+                    return 200 to JSONObject().put("offer", oid).put("status", o.status).put("folder", "").put("skip", JSONArray())
+                lock.wait(1000)
+            }
+        }
+    }
+
+    private fun offerCancel(oid: String): Pair<Int, JSONObject> {
+        val o = synchronized(lock) { offers.remove(oid).also { lock.notifyAll() } }
+        if (o != null) {
+            for (f in o.files.values) tmp(o, f).delete()
+            RecvNote.askDone(ctx, oid)
+        }
+        return 200 to JSONObject().put("ok", true)
+    }
+
+    private fun accepted(r: Req): Pair<Offer, F> = synchronized(lock) {
+        val o = offers[r.q["offer"] ?: ""] ?: fail(410, "expired", "Kiriman sudah habis waktunya.")
+        if (o.status != "accepted") fail(403, if (o.status == "rejected") "rejected" else "forbidden", "Kiriman belum diterima.")
+        val f = o.files[r.q["fid"] ?: ""] ?: fail(404, "bad_request", "File tidak ada dalam kiriman ini.")
+        o to f
+    }
+
+    private fun sha(s: String): String = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** File setengah jadi. Dari Tepercaya kuncinya tetap walau tawarannya baru, jadi kiriman yang putus bisa dilanjutkan. */
+    private fun tmp(o: Offer, f: F): File =
+        File(tmpDir, if (o.trusted) "t" + sha(o.from.optString("id") + "/" + f.fid).take(24) else o.id + f.fid.replace(Regex("[^A-Za-z0-9_-]"), "_"))
+
+    private fun uploadPos(r: Req): Pair<Int, JSONObject> {
+        val (o, f) = accepted(r)
+        if (f.done) return 200 to JSONObject().put("received", f.size).put("saved", f.saved).put("duplicate", false)
+        return 200 to JSONObject().put("received", tmp(o, f).let { if (it.exists()) it.length() else 0L })
+    }
+
+    private fun upload(r: Req): Pair<Int, JSONObject> {
+        val (o, f) = accepted(r)
+        if (f.done) return 200 to JSONObject().put("saved", f.saved).put("duplicate", false)
+        val tf = tmp(o, f)
+        val have = if (tf.exists()) tf.length() else 0L
+        val offset = r.q["offset"]?.toLongOrNull() ?: 0L
+        if (offset != have) return 409 to JSONObject().put("error", "offset").put("message", "Posisi kiriman tidak cocok.").put("received", have)
+        val len = r.length
+        if (offset + len > f.size) { tf.delete(); fail(409, "too_large", "Ukuran tidak cocok dengan tawaran, kirim ulang dari awal.") }
+        RecvNote.progress(ctx, o.from.optString("name"), o.files.values.count { it.done } + 1, o.files.size)
+        java.io.FileOutputStream(tf, offset > 0).use { out ->
+            val buf = ByteArray(64 * 1024)
+            var left = len
+            while (left > 0) {
+                val n = r.input.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
+                if (n < 0) break
+                out.write(buf, 0, n)
+                left -= n
+            }
+        }
+        val size = tf.length()
+        if (size < f.size) return 200 to JSONObject().put("received", size)
+        val (final, uri) = tf.inputStream().use { FileSaver.saveUri(ctx, "DropBridge", f.name, size, it) }
+        tf.delete()
+        f.done = true; f.saved = final
+        val all = synchronized(lock) { o.files.values.all { it.done } }
+        Recv.add(Recv.Got(final, o.from.optString("name"), uri?.toString() ?: "", size, System.currentTimeMillis(), "", o.id))
+        if (all) RecvNote.finished(ctx, o.from.optString("name"), o.files.size, o.files.values.all { FileSaver.mimeOf(it.name).startsWith("image/") })
+        return 200 to JSONObject().put("saved", final).put("duplicate", false).put("folder", "")
+    }
+
+    private fun clean(n: String): String {
+        val c = n.substringAfterLast('/').substringAfterLast('\\').replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").trim().trim('.')
+        return if (c.isEmpty()) "file" else c.take(150)
+    }
+}
+
+/** Uri file yang masuk, untuk dibuka. */
+fun recvUri(g: Recv.Got): Uri? = if (g.uri.isEmpty()) null else Uri.parse(g.uri)

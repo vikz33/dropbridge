@@ -138,6 +138,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         Queue.init(this)
+        RecvService.ensure(this) // 4.2: HP ikut bisa menerima
         savedInstanceState?.let {
             capName = it.getString("capName", "")
             capFolder = it.getString("capFolder", "")
@@ -171,9 +172,7 @@ class MainActivity : Activity() {
         inCard.addView(inCol, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         inCard.addView(Ui.button(c, "Lihat", Ui.Kind.OUTLINE, 40) {
             Inbox.lastNote = ""
-            try { startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)) } catch (e: Exception) {
-                Toast.makeText(this, "Buka aplikasi Files › Download › DropBridge", Toast.LENGTH_LONG).show()
-            }
+            startActivity(Intent(this, ReceivedActivity::class.java))
         }.apply { textSize = 14f })
         col.addView(inCard, Ui.lp(c, b = 12))
 
@@ -699,6 +698,7 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() {
+        RecvService.ensure(this)
         super.onResume()
         if (Ui.themeStale(this, builtDark)) { recreate(); return }
         shownTools = ""

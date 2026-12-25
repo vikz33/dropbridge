@@ -39,7 +39,8 @@ def overview(fresh: int = 0):
         n = near.pop(t["id"], None)
         trusted.append({"id": t["id"], "name": (n or {}).get("name") or t["name"], "kind": t["kind"], "os": t.get("os", ""),
                         "grants": t["grants"], "here": bool(n), "last_seen": t.get("last_seen", 0),
-                        "queue": sendq.pending_count(t["id"]), "app": (n or {}).get("app", "")})
+                        "queue": sendq.pending_count(t["id"]), "app": (n or {}).get("app", ""),
+                        "reach": bool(n) or bool(t.get("addrs"))})  # HP 4.1 (tanpa server) tidak bisa dikirimi langsung
     nearby = [{"id": n["id"], "name": n["name"], "kind": n["kind"], "os": n["os"], "app": n["app"], "addr": n["addr"]}
               for n in near.values()]
     return {"me": {"id": settings.device_id, "name": core.my_name(), "accept_unknown": settings.accept_unknown},

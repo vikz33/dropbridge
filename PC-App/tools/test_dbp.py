@@ -244,6 +244,8 @@ try:
           and (A_dir / "Gudang" / "30-23" / "Foto 01.jpg").exists())
     st, o = call(A, "POST", "/dbp/1/offer", {"from": hp2, "text": "TCKU 6177329 segel 55"}, headers=h2)
     check("kirim teks lewat tawaran", st == 200 and o["status"] == "accepted")
+    st, cl = call(A, "GET", "/dbp/1/clips", headers=h2)
+    check("4.2: riwayat Teks lewat sambungan kode", st == 200 and any("TCKU 6177329" in c["text"] for c in cl["clips"]))
     st, fl = call(A, "GET", "/dbp/1/files?folder=Gudang%2F30-23", headers=h2)
     check("tab File: daftar isi folder", st == 200 and any(f["name"] == "Foto 01.jpg" for f in fl["files"]))
     st, fo = call(A, "POST", "/dbp/1/folders", {"path": "Gudang/31-01"}, headers=h2)
