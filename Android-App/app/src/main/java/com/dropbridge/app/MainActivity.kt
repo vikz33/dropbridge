@@ -41,7 +41,6 @@ class MainActivity : Activity() {
     private lateinit var folderAdapter: ArrayAdapter<String>
     private lateinit var folderHint: TextView
     private lateinit var warnCard: LinearLayout
-    private lateinit var updCard: LinearLayout
     private lateinit var warnText: TextView
     private lateinit var xferCard: LinearLayout
     private lateinit var xferTitle: TextView
@@ -122,6 +121,13 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
+        // 4.2.5: aplikasi dibuka dari ikon → halaman pertama = Perangkat (Kirim tetap satu ketukan di menu bawah)
+        if (savedInstanceState == null && isTaskRoot && intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            startActivity(Intent(this, HostActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+            @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+            finish()
+            return
+        }
         Queue.init(this)
         RecvService.ensure(this) // 4.2: HP ikut bisa menerima
         if (Prefs.sendTo == "qr") Prefs.sendTo = "pc"  // 4.2.1: QR pindah ke layar sendiri
@@ -135,9 +141,7 @@ class MainActivity : Activity() {
         builtDark = Ui.dark
         val col = scr.content
 
-        // ---------- Muncul saat perlu: versi baru aplikasi di laptop (4.1.1) ----------
-        updCard = AppUpdate.card(this) {}
-        col.addView(updCard, Ui.lp(c, b = 12))
+        // 4.2.5: kartu pembaruan aplikasi ada di tab Perangkat (halaman pertama)
 
         // ---------- Kartu tujuan: laptop + folder ----------
         destCard = Ui.card(c, pad = 14)
@@ -409,7 +413,6 @@ class MainActivity : Activity() {
             scr.subtitle.visibility = View.VISIBLE
         }
         refreshRoute(ok, line)
-        AppUpdate.bind(updCard)
         refreshFolders()
         // Menunggu izin dari laptop: cek lagi tiap 4 detik sampai diizinkan atau ditolak
         val now0 = System.currentTimeMillis()

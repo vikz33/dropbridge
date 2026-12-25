@@ -64,7 +64,10 @@ class HostActivity : Activity() {
     private var searching = false
     private var lastSearch = 0L
     private var devKey = ""
-    private var showOld = false
+    /** 4.2.5: true = layar "Kelola perangkat" (semua tepercaya, terjangkau atau tidak). */
+    private var manage = false
+    private var updCard: LinearLayout? = null
+    private var manageRow: TextView? = null
 
     private val ticker = object : Runnable {
         override fun run() { refresh(); handler.postDelayed(this, 1000) }
@@ -73,36 +76,48 @@ class HostActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
+        Queue.init(this)
+        manage = intent.getBooleanExtra("manage", false)
         val c: Context = this
-        scr = Ui.screen(this, "Perangkat", null, back = false, nav = Ui.TAB_HOST)
+        scr = if (manage) Ui.screen(this, "Kelola perangkat", "Semua perangkat tepercaya", back = true)
+            else Ui.screen(this, "Perangkat", null, back = false, nav = Ui.TAB_HOST)
         builtDark = Ui.dark
         val col = scr.content
 
+        // 4.2.5: kartu pembaruan aplikasi pindah dari Kirim ke halaman pertama ini
+        if (!manage) AppUpdate.card(this) {}.also { updCard = it; col.addView(it, Ui.lp(c, b = 12)) }
 
-        // ---------- 2. Tepercaya ----------
+        // ---------- Tepercaya (di sekitar: hanya yang terjangkau; Kelola: semua) ----------
+        val th = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         trustedCap = cap(c, "Tepercaya")
-        col.addView(trustedCap)
-        trustedBox = Ui.group(c, emptyList())
-        col.addView(trustedBox, Ui.lp(c, b = 16))
-
-        // ---------- 3. Sekitar ----------
-        val nearHead = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        nearCap = cap(c, "Sekitar · ditanya dulu")
-        nearHead.addView(nearCap, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        nearHead.addView(Ui.text(c, "Cari lagi", 14f, true, Ui.ACCENT).apply {
+        th.addView(trustedCap, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        if (!manage) th.addView(Ui.text(c, "Cari lagi", 14f, true, Ui.ACCENT).apply {
             minimumHeight = Ui.dp(c, 40); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 6), 0)
             isClickable = true; isFocusable = true; setOnClickListener { search() }
         })
-        col.addView(nearHead)
+        col.addView(th)
+        trustedBox = Ui.group(c, emptyList())
+        col.addView(trustedBox, Ui.lp(c, b = 16))
+
+        // ---------- Di sekitar: belum dikenal ----------
+        nearCap = cap(c, "Di sekitar · ditanya dulu")
         nearBox = Ui.group(c, emptyList())
-        col.addView(nearBox, Ui.lp(c, b = 8))
-        col.addView(Ui.text(c, "Ketuk perangkat = kirim ke sana. ⋮ = pilihan lain.", 12f, false, Ui.MUTED).apply {
+        if (!manage) {
+            col.addView(nearCap)
+            col.addView(nearBox, Ui.lp(c, b = 8))
+        }
+        col.addView(Ui.text(c, if (manage) "⋮ = kirim, lihat isi folder, tujuan utama, putus." else "Ketuk perangkat = kirim ke sana. Hanya yang terjangkau sekarang.", 12f, false, Ui.MUTED).apply {
             setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), 0)
         }, Ui.lp(c, b = 16))
 
-        // ---------- Jarang dipakai ----------
-        col.addView(Ui.group(c, listOf(Ui.settingRow(c, "Cara lain menyambung…", "Buat Wi-Fi · gabung Wi-Fi HP lain · isi alamat",
-            IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { otherWays() })), Ui.lp(c, b = 16))
+        if (!manage) {
+            val mr = Ui.settingRow(c, "Kelola perangkat", "Semua tepercaya: putus, tujuan utama, lihat isi",
+                IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { startActivity(Intent(this, HostActivity::class.java).putExtra("manage", true)) }
+            manageRow = (mr.getChildAt(0) as? LinearLayout)?.getChildAt(0) as? TextView
+            col.addView(Ui.group(c, listOf(mr,
+                Ui.settingRow(c, "Cara lain menyambung…", "Buat Wi-Fi · gabung Wi-Fi HP lain · isi alamat",
+                    IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { otherWays() })), Ui.lp(c, b = 16))
+        }
         refresh()
     }
 
@@ -182,20 +197,18 @@ class HostActivity : Activity() {
             }
             items.add(Item(f != null, seen, v))
         }
+        // 4.2.5: di halaman Perangkat hanya yang terjangkau; semua ada di Kelola perangkat
         items.sortWith(compareByDescending<Item> { it.here }.thenByDescending { it.seen })
-        for (it in items) if (!it.here) it.view.alpha = 0.6f
-        val now = System.currentTimeMillis()
-        val old = items.filter { !it.here && now - it.seen > 30L * 86_400_000L }
-        val rows = ArrayList<View>(items.filter { it !in old }.map { it.view })
-        if (old.isNotEmpty()) {
-            rows.add(Ui.settingRow(c, "Lama tidak terlihat (${old.size})", "Lebih dari 30 hari", IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) {
-                showOld = !showOld; renderDevices(true)
-            })
-            if (showOld) rows.addAll(old.map { it.view })
-        }
-        trustedCap.text = "TEPERCAYA · kirim langsung"
+        val rows = ArrayList<View>((if (manage) items else items.filter { it.here }).map { it.view })
+        manageRow?.text = "Kelola perangkat (${items.size})"
+        trustedCap.text = if (manage) "TEPERCAYA · ${items.size}" else "DI SEKITAR · TEPERCAYA"
         trustedBox.removeAllViews()
-        if (rows.isEmpty()) rows.add(DevRow.empty(c, "Belum ada. Sambungkan perangkat di Sekitar lewat ⋮ › Sambung."))
+        if (rows.isEmpty()) rows.add(DevRow.empty(c, when {
+            manage -> "Belum ada. Sambungkan perangkat di tab Perangkat lewat ⋮ › Sambung."
+            searching -> "Mencari di Wi-Fi ini…"
+            items.isEmpty() -> "Belum ada perangkat tepercaya. Sambungkan di bawah lewat ⋮ › Sambung."
+            else -> "Tidak ada perangkat tepercaya yang terjangkau. Kiriman ke laptop tetap bisa dari tab Kirim: masuk antrean, terkirim sendiri."
+        }))
         rows.forEachIndexed { i, v -> if (i > 0) trustedBox.addView(DevRow.line(c), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1))); trustedBox.addView(v) }
 
         // ---------- Sekitar: belum dikenal (laptop + HP) ----------
@@ -374,6 +387,7 @@ class HostActivity : Activity() {
         Beat.tick()
         scr.subtitle.visibility = View.GONE
         Ui.setChip(scr.chip, "")
+        updCard?.let { AppUpdate.bind(it) }
         renderDevices()
     }
 
@@ -382,12 +396,14 @@ class HostActivity : Activity() {
         if (Ui.themeStale(this, builtDark)) { recreate(); return }
         RecvService.ensure(this)
         Beat.kick()
+        NetWatch.start(this)
         handler.post(ticker)
         if (System.currentTimeMillis() - lastSearch > 20_000) search() else renderDevices(true)
     }
 
     override fun onPause() {
         super.onPause()
+        NetWatch.stop(this)
         handler.removeCallbacks(ticker)
     }
 }

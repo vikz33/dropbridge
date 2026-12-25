@@ -171,7 +171,7 @@ object RecvNote {
 
     fun base(c: Context, title: String, text: String): Notification = builder(c, CH_ON)
         .setContentTitle(title).setContentText(text).setSmallIcon(android.R.drawable.stat_sys_download_done)
-        .setContentIntent(open(c, MainActivity::class.java, 1)).setOngoing(true).build()
+        .setContentIntent(open(c, ReceiveActivity::class.java, 1)).setOngoing(true).build()
 
     /** Lacak apakah ada layar aplikasi yang terbuka (permintaan langsung tampil sebagai lembar). */
     fun watch(app: Application) {

@@ -884,5 +884,6 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 /* 4.2.4: perangkat tepercaya yang tidak terjangkau dipudarkan; yang lama dilipat */
 .dev-row.far { opacity: .62; }
 .dev-row.far:hover, .dev-row.far:focus-within { opacity: 1; }
-.old-toggle { justify-self: start; min-height: 40px; }
+.kelola-link { text-decoration: none; color: inherit; font-weight: 700; }
+.kelola-link > span:last-child { font-size: 20px; color: var(--text-muted); }
 #devOthers { justify-self: start; }

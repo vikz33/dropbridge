@@ -51,6 +51,13 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Perangkat jadi halaman pertama (PC 4.2.5 · Android 4.2.5)
+
+- Urutan menu HP dan laptop: **Perangkat · Kirim · Terima · File**; keduanya terbuka di Perangkat.
+- Perangkat hanya menampilkan yang terjangkau sekarang; semua tepercaya ada di **Kelola perangkat** (HP: layar sendiri; laptop: `#/perangkat/kelola`).
+- HP: kartu pembaruan aplikasi pindah dari Kirim ke Perangkat.
+- Pudar + lipat 30 hari (4.2.4) diganti Kelola perangkat. Kirim tetap bisa memilih tepercaya yang tidak terjangkau (masuk antrean).
+
 ## Satu warna, satu daftar (PC 4.2.4 · Android 4.2.4)
 
 - Ungu "mode HP lain" diganti hijau tosca di HP, laptop, dan halaman browser teman.

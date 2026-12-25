@@ -217,7 +217,7 @@
 
   function setTitle() {
     const where = isOnPc ? 'PC ini' : pcLabel();
-    const page = route.type === 'recv' ? 'Terima' : route.type === 'kirim' ? 'Kirim' : route.type === 'send' ? 'Kirim ke ' + where : route.type === 'more' ? 'Perangkat' : route.type === 'welcome' ? 'Selamat datang' : 'File di ' + where;
+    const page = route.type === 'recv' ? 'Terima' : route.type === 'kirim' ? 'Kirim' : route.type === 'send' ? 'Kirim ke ' + where : route.type === 'more' ? (route.name === 'kelola' ? 'Kelola perangkat' : 'Perangkat') : route.type === 'welcome' ? 'Selamat datang' : 'File di ' + where;
     $('#pageTitle').textContent = page;
     document.title = page + ' · DropBridge';
   }
@@ -429,11 +429,12 @@
       try { return { type: 'folder', name: decodeURIComponent(h.slice(4)) }; } catch { /* jatuh ke beranda */ }
     }
     if (h === '#/folders') return { type: 'home', name: '' };
+    if (h === '#/perangkat/kelola') return { type: 'more', name: 'kelola' };
     if (h === '#/perangkat' || h === '#/ekosistem' || h === '#/hubungkan' || h === '#/lainnya' || h === '#/home') return { type: 'more', name: '' };
     if (h === '#/selamat-datang') return { type: 'welcome', name: '' };
     if (h === '#/terima') return { type: 'recv', name: '' };
     if (h === '#/kirim') return { type: lapMode() ? 'kirim' : 'send', name: '' };
-    return { type: lapMode() ? 'recv' : 'send', name: '' }; // laptop ini dibuka di Terima (ala LocalSend)
+    return { type: lapMode() ? 'more' : 'send', name: '' }; // 4.2.5: laptop ini dibuka di Perangkat
   }
 
   const inFolder = () => route.type === 'folder' || route.type === 'root';
@@ -2475,28 +2476,29 @@
         appOld(v.app) ? el('small', { class: 'dev-old-note', text: `Versi lama. Perbarui ke ${android.version} lewat kartu Aplikasi Android.` }) : ''), acts);
   }
 
-  let showOld = false;
+  // 4.2.5: Perangkat = hanya yang terjangkau; Kelola perangkat (#/perangkat/kelola) = semua tepercaya + HP lewat PIN
   function renderPeers() {
-    const sig = JSON.stringify([peerData.me, peerData.trusted, peerData.nearby, [...openGrants], hubDevs.map((v) => [v.id, v.online, v.role, v.name]), showOld]);
+    const kelola = route.type === 'more' && route.name === 'kelola';
+    const sig = JSON.stringify([kelola, peerData.me, peerData.trusted, peerData.nearby, [...openGrants], hubDevs.map((v) => [v.id, v.online, v.role, v.name])]);
     if (sig === peerSig) return;
     peerSig = sig;
     $('#devNote').hidden = myLocal;
-    $('#devOthers').hidden = !myLocal;
+    $('#devOthers').hidden = !myLocal || !kelola;
+    for (const [id, on] of [['#peerTitle', true], ['#kelolaBack', kelola], ['#peerHint', !kelola], ['#kelolaHint', kelola], ['#nearPart', !kelola], ['#kelolaLink', !kelola], ['#peerAddrForm', !kelola]]) $(id).hidden = !on;
+    $('#peerTitle').textContent = kelola ? 'Kelola perangkat' : 'Di sekitar';
     const tr = hubPeers.filter((p) => p.paired);
     const nb = hubPeers.filter((p) => !p.paired);
     const used = new Set(tr.map(pinFor).filter(Boolean).map((v) => v.id));
-    // 4.2.4 (B): terjangkau di atas, tidak terjangkau dipudarkan, > 30 hari dilipat
     const items = [
       ...tr.map((p) => { const v = pinFor(p); return { here: !!p.here || !!(v && v.online), seen: Math.max(p.last_seen || 0, v ? v.last_seen || 0 : 0), node: peerRow(p) }; }),
       ...hubDevs.filter((v) => !v.local && !v.pending && !used.has(v.id)).map((v) => ({ here: !!v.online, seen: v.last_seen || 0, node: pinRow(v) })),
     ].sort((a, b) => (b.here - a.here) || (b.seen - a.seen));
-    const old = items.filter((x) => !x.here && x.seen && Date.now() / 1000 - x.seen > 30 * 86400);
-    const rows = items.filter((x) => !old.includes(x)).map((x) => x.node);
-    if (old.length) {
-      rows.push(el('button', { type: 'button', class: 'linkbtn old-toggle', 'aria-expanded': String(showOld), text: (showOld ? 'Sembunyikan' : 'Lama tidak terlihat') + ` (${old.length})`, onclick: () => { showOld = !showOld; renderPeers(); } }));
-      if (showOld) rows.push(...old.map((x) => x.node));
-    }
-    $('#peerTrusted').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: 'Belum ada. Sambungkan laptop atau HP di bawah supaya kiriman langsung diterima dan bisa saling melihat isi folder.' })]));
+    const shown = kelola ? items : items.filter((x) => x.here);
+    $('#kelolaCount').textContent = `Kelola perangkat (${items.length})`;
+    $('#trustedCap').textContent = kelola ? `TEPERCAYA · ${items.length}` : 'TEPERCAYA';
+    const empty = kelola ? 'Belum ada. Sambungkan laptop atau HP di halaman Perangkat.'
+      : items.length ? 'Tidak ada perangkat tepercaya yang terjangkau sekarang. Semuanya ada di Kelola perangkat.' : 'Belum ada. Sambungkan laptop atau HP di bawah supaya kiriman langsung diterima.';
+    $('#peerTrusted').replaceChildren(...(shown.length ? shown.map((x) => x.node) : [el('p', { class: 'muted small', text: empty })]));
     $('#peerNearby').replaceChildren(...(nb.length ? nb.map(peerRow) : [el('p', { class: 'muted small', text: isOnPc && myLocal ? 'Tidak ada DropBridge 4 lain di Wi-Fi ini. Tekan Cari lagi, atau isi alamatnya.' : 'Hanya terlihat di laptop itu sendiri.' })]));
   }
 

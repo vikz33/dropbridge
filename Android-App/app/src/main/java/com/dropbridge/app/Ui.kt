@@ -705,12 +705,12 @@ object Ui {
         chip.background = rounded(c, CARD, 999, LINE)
     }
 
-    /** Pindah antar tab utama. Kirim adalah dasar tumpukan; tab lain saling menggantikan. */
+    /** Pindah antar tab utama. 4.2.5: Perangkat adalah dasar tumpukan (halaman pertama); tab lain saling menggantikan. */
     fun goTab(a: Activity, tab: Int) {
         val i = android.content.Intent(a, tabClass(tab)).addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        if (tab == TAB_SEND) i.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (tab == TAB_HOST) i.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
         a.startActivity(i)
-        if (tab != TAB_SEND && a !is MainActivity) a.finish()
+        if (a !is HostActivity || a.intent.getBooleanExtra("manage", false)) a.finish()
         @Suppress("DEPRECATION")
         a.overridePendingTransition(0, 0)
     }
@@ -723,17 +723,17 @@ object Ui {
         for (v in recvDots.keys.toList()) v.post { v.visibility = if (on) View.VISIBLE else View.GONE }
     }
 
-    /** Menu bawah: Terima, Kirim, File, Perangkat (sama dengan laptop). Pengaturan lewat ikon di kepala layar. */
+    /** Menu bawah: Perangkat, Kirim, Terima, File (sama dengan laptop). Pengaturan lewat ikon di kepala layar. */
     fun bottomNav(a: Activity, active: Int): View {
         val row = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(CARD)
         }
         val items = listOf(
-            Triple("Terima", Icon.DOWN, TAB_RECV),
-            Triple("Kirim", Icon.SEND, TAB_SEND),
-            Triple("File", Icon.FOLDER, TAB_FILES),
             Triple("Perangkat", Icon.LAPTOP, TAB_HOST),
+            Triple("Kirim", Icon.SEND, TAB_SEND),
+            Triple("Terima", Icon.DOWN, TAB_RECV),
+            Triple("File", Icon.FOLDER, TAB_FILES),
         )
         for ((label, icon, tab) in items) {
             if (tab == TAB_FILES && Prefs.role == "send" && active != TAB_FILES) continue  // HP "hanya kirim": tanpa menu File

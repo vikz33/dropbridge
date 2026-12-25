@@ -37,10 +37,10 @@
         <a id="devBtn" class="status" href="#/ekosistem" title="Perangkat yang terhubung"><span id="dot" class="dot"></span><span id="statusText">Menghubungkan...</span></a>
       </div>
       <nav class="mainnav" aria-label="Menu utama">
-        <a href="#/terima" data-nav="recv" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg><span>Terima</span></a>
-        <a href="#/" data-nav="send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><span>Kirim</span></a>
-        <a href="#/folders" data-nav="folders"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>File</span></a>
         <a href="#/perangkat" data-nav="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1"/><path d="M1 18h16"/><rect x="18" y="8" width="5" height="12" rx="1"/></svg><span>Perangkat</span></a>
+        <a href="#/" data-nav="send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><span>Kirim</span></a>
+        <a href="#/terima" data-nav="recv" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg><span>Terima</span></a>
+        <a href="#/folders" data-nav="folders"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>File</span></a>
       </nav>
       <div class="top-acts">
       <button id="refreshBtn" class="iconbtn refresh" type="button" aria-label="Muat ulang" title="Muat ulang" hidden>
@@ -262,15 +262,19 @@
         <div class="hub-main">
           <section id="peerCard" class="card more-card peer-card">
             <div class="dev-head">
-              <h2>Perangkat</h2>
-              <span class="dev-acts"><button id="peerRefresh" class="btn ghost small" type="button">Cari lagi</button></span>
+              <h2 id="peerTitle">Di sekitar</h2>
+              <span class="dev-acts"><a id="kelolaBack" class="btn ghost small" href="#/perangkat" hidden>‹ Kembali</a><button id="peerRefresh" class="btn ghost small" type="button">Cari lagi</button></span>
             </div>
-            <p class="muted small">Nama laptop ini dan "Dari yang belum dikenal" diatur di halaman Terima. HP lewat browser (PIN) keluar sendiri setelah 8 jam tidak aktif.</p>
+            <p id="peerHint" class="muted small">Hanya perangkat yang terjangkau sekarang. Nama laptop ini dan "Dari yang belum dikenal" diatur di halaman Terima.</p>
+            <p id="kelolaHint" class="muted small" hidden>Semua perangkat tepercaya, terjangkau atau tidak. HP lewat browser (PIN) keluar sendiri setelah 8 jam tidak aktif.</p>
             <p id="devNote" class="muted small" hidden>Mengatur perangkat hanya bisa dari laptop.</p>
-            <h3 class="cap">TEPERCAYA</h3>
+            <h3 class="cap" id="trustedCap">TEPERCAYA</h3>
             <div id="peerTrusted" class="dev-list"></div>
-            <h3 class="cap">SEKITAR · BELUM DIKENAL</h3>
+            <div id="nearPart">
+            <h3 class="cap">DITANYA DULU · BELUM DIKENAL</h3>
             <div id="peerNearby" class="dev-list"></div>
+            </div>
+            <a id="kelolaLink" class="dev-row kelola-link" href="#/perangkat/kelola"><span class="hd-tx"><b id="kelolaCount">Kelola perangkat</b><small class="muted">Semua tepercaya dan HP lewat PIN: hak, putus, lihat isi</small></span><span aria-hidden="true">›</span></a>
             <form id="peerAddrForm" class="peer-addr">
               <input id="peerAddr" type="text" inputmode="url" placeholder="Alamat, mis. 192.168.1.12:8000" aria-label="Alamat perangkat" autocomplete="off">
               <button class="btn small" type="submit">Sambung lewat alamat</button>
