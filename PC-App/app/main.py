@@ -11,7 +11,8 @@ from . import auth, discovery
 from .config import os_label, settings
 from .version import VERSION
 from .netinfo import is_tailscale, lan_urls, remote_urls, tailscale_name
-from .routes import clipboard, files, folders, outbox, remote, update
+from .peer import sendq
+from .routes import clipboard, dbp, files, folders, outbox, peers, update
 from .services import thumbs
 from .services.storage import StorageError, storage
 from .routes import system
@@ -40,6 +41,11 @@ def _is_local(host: str) -> bool:
     return ip.is_private or ip.is_loopback or ip.is_link_local or is_tailscale(str(ip))
 
 
+@app.exception_handler(dbp.DbpError)
+async def dbp_error_handler(request: Request, exc: dbp.DbpError):
+    return JSONResponse({"error": exc.code, "message": exc.message}, status_code=exc.status)
+
+
 @app.exception_handler(StorageError)
 async def storage_error_handler(request: Request, exc: StorageError):
     return JSONResponse({"detail": exc.message, **exc.extra}, status_code=exc.status)
@@ -53,11 +59,7 @@ async def guard(request: Request, call_next):
     if settings.lan_only and not _is_local(client):
         return JSONResponse({"detail": "Hanya bisa diakses dari jaringan lokal."}, status_code=403)
 
-    if settings.mode == "guest" and request.url.path.startswith("/api/") and not auth.is_this_pc(request) \
-            and request.url.path != "/api/info":
-        return JSONResponse({"detail": "Laptop ini sedang jadi tamu."}, status_code=503)
-
-    if request.method == "POST" and request.url.path in ("/api/files/upload", "/api/files/upload-raw"):
+    if request.method == "POST" and request.url.path in ("/api/files/upload", "/api/files/upload-raw", "/api/peers/send"):
         try:
             length = int(request.headers.get("content-length", "0"))
         except ValueError:
@@ -81,6 +83,7 @@ def info(request: Request):
         "name": "DropBridge",
         "pc_name": socket.gethostname(),
         "pc_id": settings.pc_id,
+        "device_id": settings.device_id,
         "os": os_label(),
         "version": VERSION,
         "storage_dir": str(settings.shared_dir) if _from_this_pc(request) else "",
@@ -128,7 +131,9 @@ app.include_router(files.router)
 app.include_router(clipboard.router)
 app.include_router(system.router)
 app.include_router(outbox.router)
-app.include_router(remote.router)
+app.include_router(dbp.router)
+app.include_router(peers.router)
+sendq.start()  # antrean kirim ke perangkat lain (dbp/1)
 update.start()  # cek pembaruan berkala di latar belakang
 app.include_router(update.router)
 

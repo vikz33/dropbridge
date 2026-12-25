@@ -76,7 +76,8 @@ DEFAULTS = {
     "notify": True,  # notifikasi saat file masuk (versi desktop)
     "approve_new": True,  # HP baru harus diizinkan dari PC ini walau PIN-nya benar
     "welcomed": "",  # versi terakhir yang sudah melihat halaman Selamat datang
-    "mode": "host",  # "host" = laptop utama; "guest" = laptop tamu (server tidak menerima perangkat lain)
+    "device_name": "",  # nama laptop ini bagi perangkat lain (kosong = nama komputer)
+    "accept_unknown": True,  # 4.0: perangkat belum dikenal boleh menawarkan kiriman (tetap ditanya Terima/Tolak)
     "update_check": True,  # cek pembaruan ke GitHub di latar belakang (false = hanya bila diminta)
 }
 
@@ -115,7 +116,8 @@ class Settings:
         self.notify: bool = bool(cfg["notify"])
         self.approve_new: bool = bool(cfg["approve_new"])
         self.update_check: bool = bool(cfg["update_check"])
-        self.mode: str = "guest" if cfg.get("mode") == "guest" else "host"
+        self.device_name: str = str(cfg.get("device_name") or "").strip()[:60]
+        self.accept_unknown: bool = bool(cfg.get("accept_unknown", True))
         # Kode tetap PC ini: aplikasi Android mengenali PC yang sama walau alamat IP-nya berubah
         self.pc_id: str = str(raw.get("pc_id") or "")
         if not self.pc_id:
@@ -125,6 +127,14 @@ class Settings:
                 raw2["pc_id"] = self.pc_id
                 USER_DIR.mkdir(parents=True, exist_ok=True)
                 CONFIG_PATH.write_text(json.dumps(raw2, indent=2, ensure_ascii=False), encoding="utf-8")
+            except (OSError, ValueError):
+                pass
+        # 4.0: kode perangkat untuk protokol dbp/1 (22 karakter acak, tetap seumur pemasangan)
+        self.device_id: str = str(raw.get("device_id") or "")
+        if not self.device_id:
+            self.device_id = secrets.token_urlsafe(16)[:22]
+            try:
+                save_setting("device_id", self.device_id)
             except (OSError, ValueError):
                 pass
         self.welcomed: str = str(cfg["welcomed"])

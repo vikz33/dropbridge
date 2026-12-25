@@ -3,11 +3,12 @@ import json, sys, time, urllib.request
 from pathlib import Path
 
 PC = Path(__file__).resolve().parent.parent
-# Pakai alat bantu server dari test_guest.py (tanpa menjalankan ujinya)
-src = (PC / "tools" / "test_guest.py").read_text(encoding="utf-8").split("\ntry:\n    H, G")[0]
-ns = {"__file__": str(PC / "tools" / "test_guest.py"), "__name__": "alat"}
+# Pakai alat bantu server dari test_dbp.py (tanpa menjalankan ujinya)
+src = (PC / "tools" / "test_dbp.py").read_text(encoding="utf-8").replace("\r\n", "\n").split("\ntry:\n    (A, A_dir)")[0]
+ns = {"__file__": str(PC / "tools" / "test_dbp.py"), "__name__": "alat"}
 exec(src, ns)
-start, call, check, procs = ns["start"], ns["call"], ns["check"], ns["procs"]
+call, check, procs = ns["call"], ns["check"], ns["procs"]
+start = lambda name, port: ns["start"](name, port)[0]  # noqa: E731
 
 
 def wait(base):
@@ -30,9 +31,8 @@ def hp(base, dev, key=None):
 
 
 try:
-    H, G = start("host", 18111), start("tamu", 18112)
+    H = start("host", 18121)
     wait(H)
-    wait(G)
     own = call(H, "POST", "/api/login", {"pin": "111222"})[1]["token"]
 
     def approve(role="full"):
@@ -57,24 +57,12 @@ try:
     check("sesudah diikat, kode perangkat saja tidak cukup", hp(H, "a123", "")["pending"])
 
     print("Cabut semua, termasuk yang offline")
-    code = call(H, "GET", "/api/guest/code?new=1", token=own)[1]["code"]
-    g = call(H, "POST", "/api/guest/pair", {"code": code, "device": "pc-tamuX", "name": "Tamu"})[1]
-    call(H, "POST", "/api/logout", {}, token=g["token"])  # sesi hilang, sama seperti kedaluwarsa
-    check("tamu tidak bisa ditiru lewat PIN", hp(H, "pc-tamuX", "")["pending"])
+    x = hp(H, "a777", "")
+    approve()
+    k = hp(H, "a777", x["key"])
+    call(H, "POST", "/api/logout", {}, token=k["token"])  # sesi hilang, sama seperti kedaluwarsa
     call(H, "POST", "/api/devices/revoke-others", token=own)
-    check("tamu offline ikut dicabut",
-          call(H, "POST", "/api/guest/resume", {"device": "pc-tamuX", "secret": g["secret"]})[0] == 401)
-
-    print("Laptop tamu mengirim saat token basi")
-    gl = call(G, "POST", "/api/login", {"pin": "111222"})[1]["token"]
-    code = call(H, "GET", "/api/guest/code?new=1", token=own)[1]["code"]
-    call(G, "POST", "/api/remote/pair", {"id": "h", "url": H, "code": code}, token=gl)
-    peers = ns["tmp"] / "tamu" / "local" / "DropBridge" / "data" / "peers.json"
-    pj = json.loads(peers.read_text())
-    pj["h"]["token"] = "basi"
-    peers.write_text(json.dumps(pj))
-    st, d = call(G, "POST", "/api/remote/upload?id=h&name=a.txt", raw=b"halo", token=gl)
-    check("kiriman tetap sampai", st == 200 and d.get("saved"))
+    check("perangkat offline ikut dicabut (harus diizinkan lagi)", hp(H, "a777", x["key"])["pending"])
 
     print("Alamat saat VPN aktif")
     sys.path.insert(0, str(PC))

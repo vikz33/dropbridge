@@ -37,10 +37,9 @@
         <a id="devBtn" class="status" href="#/ekosistem" title="Perangkat yang terhubung"><span id="dot" class="dot"></span><span id="statusText">Menghubungkan...</span></a>
       </div>
       <nav class="mainnav" aria-label="Menu utama">
-        <a href="#/home" data-nav="modehome" id="navHome"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span></a>
         <a href="#/" data-nav="send"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10.5 13.5"/><path d="M21 3l-6.5 18-4-7.5L3 9.5z"/></svg><span>Kirim</span></a>
         <a href="#/folders" data-nav="folders"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>File</span></a>
-        <a href="#/ekosistem" data-nav="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke-dasharray="36 6"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><circle cx="17.7" cy="6.3" r="2.4" fill="currentColor" stroke="none"/></svg><span>Ekosistem</span></a>
+        <a href="#/perangkat" data-nav="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1"/><path d="M1 18h16"/><rect x="18" y="8" width="5" height="12" rx="1"/></svg><span>Perangkat</span></a>
       </nav>
       <div class="top-acts">
       <button id="refreshBtn" class="iconbtn refresh" type="button" aria-label="Muat ulang" title="Muat ulang" hidden>
@@ -167,37 +166,6 @@
       </div>
     </main>
 
-    <main id="pageModeHome" class="page modehome" hidden>
-      <div>
-        <h2>Pilih cara laptop ini dipakai</h2>
-        <p id="modeNow" class="muted">Mode: Host. Berganti mode tidak menghapus antrean, PIN, atau daftar perangkat.</p>
-      </div>
-      <div class="mode-opts">
-        <section id="modeHostCard" class="card mode-opt on">
-          <b>Laptop utama (host) <span id="hostTag" class="tag">Sedang dipakai</span></b>
-          <p class="muted">Menerima file dari HP dan laptop lain. Punya PIN, folder penyimpanan, dan daftar perangkat yang boleh masuk.</p>
-          <a id="hostOpen" class="btn primary" href="#/ekosistem">Buka Ekosistem</a>
-          <button id="toHost" class="btn primary" type="button" hidden>Jadi host lagi</button>
-        </section>
-        <section id="modeGuestCard" class="card mode-opt off">
-          <b>Laptop tamu <span id="guestTag" class="tag"></span></b>
-          <p class="muted">Tersambung ke laptop utama. Tanpa PIN dan port sendiri. Melihat dan mengirim sesuai izin dari host. Selama jadi tamu, HP dan laptop yang tersambung ke sini terputus.</p>
-          <button id="toGuest" class="btn" type="button">Jadi tamu</button>
-        </section>
-      </div>
-      <section id="guestPanel" class="card guest-panel" hidden>
-        <h2>Host tersambung</h2>
-        <div id="gHosts" class="g-list"></div>
-        <h2>Sambung ke host</h2>
-        <p class="muted small">Di laptop host, buka tab Ekosistem lalu baca <b>Kode tamu baru</b>. Kode berlaku 10 menit dan sekali pakai.</p>
-        <div id="gFound" class="g-list"></div>
-        <label class="g-field">Alamat host<input id="gUrl" type="text" inputmode="url" placeholder="192.168.1.12:8000" autocomplete="off"></label>
-        <label class="g-field">Kode tamu<input id="gCode" class="code" type="text" inputmode="numeric" maxlength="7" placeholder="000 000" autocomplete="off"></label>
-        <button id="gPair" class="btn primary" type="button">Sambungkan</button>
-        <p id="gErr" class="g-err small" hidden></p>
-      </section>
-    </main>
-
     <main id="pageWelcome" class="page welcome" hidden>
       <div class="wel-head">
         <div>
@@ -229,13 +197,31 @@
       <div class="hub-bar">
         <p id="hubSum" class="muted small"></p>
         <span class="hub-acts">
-          <a id="modeBtn" class="btn ghost small mode-chip" href="#/home">Mode: Host <span aria-hidden="true">▾</span></a>
-          <button type="button" id="legendBtn" class="btn ghost small" aria-expanded="false" aria-controls="legendCard">Arti tanda</button>
+          <button type="button" id="mapBtn" class="btn ghost small" aria-pressed="false">Tampilan peta</button>
+          <button type="button" id="legendBtn" class="btn ghost small" aria-expanded="false" aria-controls="legendCard" hidden>Arti tanda</button>
         </span>
       </div>
       <div class="hub-grid">
         <div class="hub-main">
-          <section id="hubMap" class="space" role="list" aria-label="Peta perangkat di sekitar"></section>
+          <section id="peerCard" class="card more-card peer-card">
+            <div class="dev-head">
+              <h2>Laptop &amp; aplikasi</h2>
+              <span class="dev-acts"><button id="peerRefresh" class="btn ghost small" type="button">Cari lagi</button></span>
+            </div>
+            <div class="peer-me">
+              <span class="muted small">Laptop ini terlihat sebagai <b id="peerMe"></b> · <button id="peerRename" class="linkbtn" type="button">Ganti nama</button></span>
+              <label class="peer-unk small"><input id="peerUnknown" type="checkbox"> Terima kiriman dari perangkat yang belum dikenal (tetap ditanya)</label>
+            </div>
+            <h3 class="cap">TEPERCAYA</h3>
+            <div id="peerTrusted" class="dev-list"></div>
+            <h3 class="cap">SEKITAR · BELUM DIKENAL</h3>
+            <div id="peerNearby" class="dev-list"></div>
+            <form id="peerAddrForm" class="peer-addr">
+              <input id="peerAddr" type="text" inputmode="url" placeholder="Alamat, mis. 192.168.1.12:8000" aria-label="Alamat perangkat" autocomplete="off">
+              <button class="btn small" type="submit">Sambung lewat alamat</button>
+            </form>
+          </section>
+          <section id="hubMap" class="space" role="list" aria-label="Peta perangkat di sekitar" hidden></section>
           <section id="legendCard" class="card legend-card" hidden>
             <div class="legend">
               <span><i class="lgd lap"></i>Laptop</span><span><i class="lgd app"></i>Aplikasi Android</span><span><i class="lgd web"></i>Browser</span>
@@ -246,7 +232,7 @@
           <div id="hubPending" class="hub-pending"></div>
           <section id="hubList" class="card more-card">
             <div class="dev-head">
-              <h2>Perangkat</h2>
+              <h2>HP &amp; browser (PIN)</h2>
               <span class="dev-acts"><button id="devOthers" class="btn ghost small danger" type="button">Putuskan semua</button></span>
             </div>
             <p class="muted small">Perangkat yang tidak aktif 8 jam otomatis keluar.</p>
@@ -268,7 +254,6 @@
               <p id="qrOff" class="muted" hidden>Alamat laptop belum terdeteksi.</p>
               <div class="pin-row" id="pinRow" hidden>
                 <div class="pin-box"><span class="cap">PIN LAPTOP INI</span><b id="pinHub" class="code"></b><small class="muted">Untuk HP masuk</small></div>
-                <div class="pin-box"><span class="cap">KODE TAMU BARU</span><b id="guestCode" class="code">···</b><small class="muted"><span id="guestLeft">Untuk laptop tamu</span> · <button id="guestNew" class="linkbtn" type="button">Kode baru</button></small></div>
               </div>
             </div>
           </section>
@@ -350,12 +335,23 @@
 
   <dialog id="peerDlg" class="small-dlg" aria-labelledby="peerTitle">
     <form id="peerForm" class="dlg-body" method="dialog">
-      <h3 id="peerTitle">Sambungkan ke laptop</h3>
+      <h3 id="peerTitle">Sambungkan</h3>
       <p id="peerHelp" class="muted small"></p>
-      <input id="peerPin" class="code pin-in" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="PIN 6 angka" aria-label="PIN laptop tujuan">
+      <div id="peerCode" class="pair-code" aria-live="polite"></div>
       <p id="peerWait" class="wait-line" hidden></p>
       <p id="peerErr" class="error" hidden></p>
-      <div class="dlg-actions"><button id="peerCancel" class="btn" type="button">Batal</button><button id="peerOk" class="btn primary" type="submit">Sambungkan</button></div>
+      <div class="dlg-actions"><button id="peerCancel" class="btn" type="button">Batal</button><button id="peerOk" class="btn primary" type="submit">Kode cocok</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="askDlg" class="small-dlg" aria-labelledby="askTitle">
+    <form id="askForm" class="dlg-body" method="dialog">
+      <h3 id="askTitle"></h3>
+      <p id="askSub" class="muted small"></p>
+      <div id="askCode" class="pair-code" hidden></div>
+      <ul id="askFiles" class="ask-files"></ul>
+      <div id="askGrants" class="ask-grants" hidden></div>
+      <div class="dlg-actions"><button id="askNo" class="btn danger" type="button">Tolak</button><button id="askYes" class="btn primary" type="submit">Terima</button></div>
     </form>
   </dialog>
 

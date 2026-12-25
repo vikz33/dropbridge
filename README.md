@@ -51,6 +51,26 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## DropBridge 4.0: semua perangkat setara (PC 4.0.0 · Android 4.0.0)
+
+Mirip LocalSend, tapi kelebihan DropBridge tetap ada (pilih folder tujuan, lihat isi, buat folder, antrean).
+Aturan lengkap ada di `design/protocol.md` (protokol `dbp/1`).
+
+- Tab **Ekosistem** berganti nama jadi **Perangkat**. Tab Home, mode host/tamu, dan kode tamu dihapus.
+- **Laptop & aplikasi** berisi dua kelompok: **Tepercaya** (sudah disambung) dan **Sekitar · belum dikenal**
+  (DropBridge 4 lain di Wi-Fi ini). Tombol: Kirim, Lihat isi, Hak, Sambung, Putus. Bisa juga **Sambung lewat alamat**.
+- **Sambung**: kedua layar menampilkan **kode 4 angka yang sama**. Pengirim menekan **Kode cocok**, penerima menekan
+  **Sambung** dan memilih hak (kirim tanpa ditanya, pilih folder, lihat, unduh, buat folder; kelola mati bawaan).
+- **Kiriman dari yang belum dikenal**: penerima ditanya **Terima / Tolak**; file masuk ke folder **Masuk**, maks 2 GB.
+  Bisa dimatikan lewat centang "Terima kiriman dari perangkat yang belum dikenal".
+- **Antrean laptop**: kiriman ke perangkat Tepercaya yang sedang mati disimpan dan dikirim sendiri saat terjangkau
+  (sampai 7 hari). Menggantikan jalur lama `/api/remote`.
+- Nama bawaan = nama komputer, bisa diganti lewat **Ganti nama**. Peta tata surya tetap ada lewat **Tampilan peta**.
+- HP dan browser tetap masuk dengan PIN seperti biasa (bagian **HP & browser (PIN)**). Aplikasi Android ikut 4.0.0
+  tanpa perubahan fitur; kirim dan jelajah lewat `dbp/1` menyusul di 4.1.
+- Kedua laptop harus 4.0. Laptop 3.x tidak terlihat di daftar Sekitar.
+- Uji otomatis: `python tools/test_dbp.py` (dua server sungguhan, 36 butir) dan `python tools/test_security.py`.
+
 ## Alamat saat VPN dan izin perangkat (PC 3.4.1 · Android 3.4.1)
 
 - Link dan QR hanya menawarkan alamat Wi-Fi/LAN asli; alamat VPN dan adapter virtual disembunyikan. Bila VPN-nya sendiri memblokir jaringan lokal, aktifkan "izinkan akses LAN" di VPN atau matikan sementara.
@@ -59,7 +79,7 @@ yang sudah terhubung tidak berbeda.
 - Laptop tamu bisa mengirim walau sambungannya sudah kedaluwarsa (masuk lagi otomatis).
 - Uji otomatis: `python tools/test_security.py`.
 
-## Mode laptop tamu (PC 3.4.0)
+## Mode laptop tamu (PC 3.4.0, dihapus di 4.0)
 
 - Tab **Home** memilih peran laptop: **host** (seperti biasa) atau **tamu**.
 - Di laptop host, tab **Ekosistem** menampilkan **Kode tamu baru** (6 angka, sekali pakai, 10 menit). Laptop tamu memasukkan alamat host dan kode itu, lalu tersambung.

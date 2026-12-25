@@ -1,9 +1,9 @@
 # DropBridge — Ringkasan Proyek untuk Melanjutkan
 
 > Dokumen serah-terima untuk Claude di chat lain. Baca seluruhnya sebelum mengerjakan apa pun.
-> Kondisi per **25 Desember 2026**, versi terakhir **PC 3.4.1 · Android 3.4.1** (commit `fb2711c`, 3 Des 2026, sudah di-push).
-> Android 3.3.1 ke atas belum diuji di HP sungguhan; Android 3.4.1 bahkan belum dikompilasi.
-> **Arah berikutnya: DropBridge 4.0 "Semua perangkat setara" (bagian 8a, `design/protocol.md`).**
+> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.0.0 · Android 4.0.0** (4.0 PC selesai di kode, belum di-build/diuji pengguna; bagian 9f).
+> Android 3.3.1 ke atas belum diuji di HP sungguhan; Android 3.4.1 dan 4.0.0 (hanya naik versi) belum dikompilasi.
+> **Arah: DropBridge 4.0 "Semua perangkat setara" (bagian 8a, `design/protocol.md`). Berikutnya 4.1 Android.**
 
 ---
 
@@ -50,16 +50,19 @@ DropBridge/
 │  ├─ tools/          build_deb.py (.deb dari Windows), make_icon.py, uji otomatis:
 │  │                  test_guest.py, test_security.py, test_updater.py
 │  └─ app/
-│     ├─ version.py   VERSION = "3.4.1"
+│     ├─ version.py   VERSION = "4.0.0"
 │     ├─ main.py      app FastAPI, memasang semua router, `guard` mode tamu
 │     ├─ auth.py      PIN, sesi, izin perangkat (trusted.json, rahasia per perangkat), hak send/view/get/full, known_phones()
 │     ├─ config.py    settings (data_dir di AppData / ~/.local/share/DropBridge, config.json)
-│     ├─ discovery.py siaran UDP "DROPBRIDGE?" port 47800, peers() (cache 15 dtk), hanya adapter Wi-Fi/LAN asli
+│     ├─ discovery.py UDP 47800: "DROPBRIDGE?" lama + JSON who/hello dbp/1 (umumkan tiap 30 dtk), hanya adapter Wi-Fi/LAN asli
 │     ├─ netinfo.py   alamat Wi-Fi/LAN asli lewat `ifaddr` (VPN/adapter virtual disembunyikan)
 │     ├─ updater.py   pembaruan dari GitHub Releases (pustaka standar saja)
 │     ├─ inbox.py     kelompok file masuk per pengirim (GET /api/files/incoming)
 │     ├─ events.py, icon.py
-│     ├─ routes/      files.py, folders.py, clipboard.py (Teks), system.py, outbox.py, remote.py, update.py
+│     ├─ routes/      files.py, folders.py, clipboard.py (Teks), system.py, outbox.py, update.py,
+│     │             dbp.py (/dbp/1 antarperangkat), peers.py (/api/peers untuk tampilan laptop)
+│     ├─ peer/        core.py (identitas, Tepercaya di data/devices.json), client.py (panggil perangkat lain),
+│     │             sendq.py (antrean kirim laptop, data/sendq, coba ulang 7 hari)
 │     └─ services/    storage.py, storage_admin.py, thumbs.py
 ├─ Web/               UI web (dipakai browser HP DAN jendela laptop): index.html, app.js, style.css, tokens.css, fonts/
 ├─ Android-App/       Aplikasi Android (Kotlin, tanpa XML layout; UI dibuat di kode)
@@ -136,6 +139,7 @@ File utama (paket `com.dropbridge.app`):
 | **3.3.3** | Jalur lokal didahulukan, **Jeda/Lanjut**, banyak file kecil lebih cepat; `.deb` dibangun dari Windows; satu rilis berisi exe + deb + apk — bagian 9c |
 | **3.4.0** | Ekosistem dirapikan, tab **Home** (pilih mode laptop), **mode laptop tamu** (kode tamu, hak Lihat/Unduh) — bagian 9d. Susulan: pesan galat pembaruan menyebut penyebab (sertifikat, DNS, waktu habis, firewall) |
 | **3.4.1** | Alamat benar saat VPN aktif, rahasia per perangkat, "Keluarkan semua" mencabut yang offline — bagian 9e |
+| **4.0.0** | Semua perangkat setara (PC): dbp/1, Tepercaya/Sekitar, kode 4 angka, Terima/Tolak, antrean laptop; mode tamu & relay dihapus — bagian 9f |
 
 Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di HP sungguhan; 3.3.3 dan 3.4.1 bahkan belum dikompilasi (lihat bagian 9).
 
@@ -190,7 +194,7 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 ### Untuk dikerjakan (urut)
 1. **Tunggu hasil uji pengguna** (daftar cek di bawah + uji 3.3.2–3.4.1 di 9b–9e). Perbaiki bug yang dilaporkan dulu.
 2. ~~Pertanyaan terbuka~~ sudah diputuskan 25 Des (`design/protocol.md` bagian 9): nama bawaan = nama komputer/model HP; terima dari yang belum dikenal **menyala** (Terima/Tolak, bisa dimatikan); batas **2 GB** per tawaran dari yang belum dikenal.
-3. **4.0 — PC** sesuai `design/protocol.md` (tunggu perintah "gas"). Lalu 4.1, 4.2, 4.3 (lihat 8a).
+3. ~~4.0 — PC~~ selesai di kode 25 Des (bagian 9f). Sisa: build + uji pengguna Windows ↔ Mint. Lalu **4.1 Android** (kirim + jelajah lewat dbp/1), 4.2, 4.3 (lihat 8a).
 4. Dibatalkan oleh 8a: lanjutan mode tamu, "Keluarkan tamu" (task #89). HP↔HP (task #92) kini masuk 4.2 dengan model Tepercaya (menggantikan rencana kode 6 angka dan ilustrasi KH_*). Mode menerima HP "Saat aplikasi terbuka / Selalu menyala" tetap berlaku di 4.2.
 
 ### Usulan yang belum diputuskan pengguna
@@ -256,6 +260,17 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 - **Laptop tamu** kirim ke host: masuk lagi otomatis saat token basi (`routes/remote.py`).
 - Android: hanya `Net.kt` (sedikit) + nomor versi; **belum dikompilasi dan belum diuji**.
 - Uji otomatis: `python tools/test_security.py`.
+
+## 9f. Semua perangkat setara (PC 4.0.0 · Android 4.0.0, 25 Des 2026)
+- **Server**: protokol `dbp/1` (`routes/dbp.py`, `peer/`): info, sambung dengan kode 4 angka (5 kali salah = IP dikunci 10 menit), tawaran + unggah lanjut (offset), jelajah/unduh/zip/buat folder/pindah/ganti nama/hapus dijaga hak per perangkat. Galat berbentuk `{"error","message"}`.
+- **Belum dikenal**: 202 pending → Terima/Tolak di laptop, dipaksa ke folder `Masuk`, maks 2 GB, maks 3 tawaran menunggu per pengirim; `accept_unknown` mati → 403.
+- **Antrean laptop** (`peer/sendq.py`): ke Tepercaya yang mati disimpan dan dicoba tiap 10 dtk/saat terlihat, sampai 7 hari. Ke yang belum dikenal tidak diantrekan.
+- **Dihapus**: mode host/tamu, `/api/mode`, `/api/guest/*`, `routes/remote.py` (relay), `/api/peers` lama, guard 503, `tools/test_guest.py`.
+- **Web**: tab **Perangkat** (dulu Ekosistem), Home dihapus; kartu "Laptop & aplikasi" (Tepercaya / Sekitar / Sambung lewat alamat, Hak, Putus, Ganti nama, centang terima yang belum dikenal); dialog kode sambung dan Terima/Tolak (dicek tiap 2,5 dtk di laptop); Kirim ke mana? memakai `/api/peers`; kirim ke laptop lain lewat `/api/peers/send`. Peta tata surya hanya lewat tombol **Tampilan peta**.
+- **Android**: hanya naik versi (aturan major.minor sama). HP tetap masuk dengan PIN lewat `/api/*` lama.
+- **Uji otomatis**: `tools/test_dbp.py` 36 lulus, `tools/test_security.py` 26 lulus, `tools/test_updater.py` lulus. Dicoba juga di browser dengan dua server: sambung (kode sama di dua layar), lihat isi, kirim, Terima/Tolak.
+- **Uji pengguna yang perlu**: dua laptop (Windows ↔ Mint) di Wi-Fi sama, keduanya 4.0: muncul di Sekitar, Sambung, kirim foto ke folder, matikan satu lalu kirim (antrean), nyalakan lagi. Firewall harus mengizinkan UDP 47800 dan port server.
+- **Catatan**: kuki login per alamat (bukan per port), jadi dua server di satu mesin harus dibuka lewat `127.0.0.1` dan `localhost` saat uji.
 
 ## 10. Bug yang pernah terjadi (agar tidak terulang)
 - Kelas CSS `.lg` dipakai dua kali (legenda vs tombol besar) → "Pilih file" di HP rusak. Legenda kini `.lgd`.
