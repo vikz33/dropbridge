@@ -69,7 +69,7 @@ class ShareActivity : Activity() {
     }
 
     private fun stepTab(c: Context, label: String, n: Int): TextView =
-        Ui.text(c, label, 14f, true, Ui.INDIGO_SOFT).apply {
+        Ui.text(c, label, 14f, true, Ui.HERO_SOFT).apply {
             gravity = Gravity.CENTER
             minimumHeight = Ui.dp(c, 40)
             isClickable = true
@@ -125,7 +125,7 @@ class ShareActivity : Activity() {
         hero = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            background = Ui.rounded(c, Ui.INDIGO_DEEP, 24)
+            background = Ui.rounded(c, Ui.HERO, 24)
             setPadding(Ui.dp(c, 16), Ui.dp(c, 16), Ui.dp(c, 16), Ui.dp(c, 18))
         }
         stepRow = LinearLayout(c).apply {
@@ -142,7 +142,7 @@ class ShareActivity : Activity() {
         hero.addView(qr, Ui.lp(c, Ui.WRAP, Ui.WRAP))
         qrTitle = Ui.text(c, "", 15f, true, Ui.WHITE).apply { gravity = Gravity.CENTER }
         hero.addView(qrTitle, Ui.lp(c, t = 12))
-        qrHint = Ui.text(c, "", 13f, false, Color.parseColor("#C7D2FE")).apply { gravity = Gravity.CENTER }
+        qrHint = Ui.text(c, "", 13f, false, Ui.HERO_SOFT).apply { gravity = Gravity.CENTER }
         hero.addView(qrHint, Ui.lp(c, t = 4))
         val info = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         codeView = Ui.text(c, "", 15f, true, Ui.WHITE).apply { background = Ui.rounded(c, Color.argb(30, 255, 255, 255), 10); setPadding(Ui.dp(c, 10), Ui.dp(c, 6), Ui.dp(c, 10), Ui.dp(c, 6)) }
@@ -173,9 +173,11 @@ class ShareActivity : Activity() {
         shareCard.addView(sh)
         sharedList = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         shareCard.addView(sharedList, Ui.lp(c, t = 4))
-        addBtn = Ui.iconButton(c, Icon.UP, "Tambah file untuk HP lain", Ui.Kind.INDIGO, 48) { pickFiles() }
+        addBtn = Ui.iconButton(c, Icon.UP, "Tambah file untuk HP lain", Ui.Kind.PRIMARY, 48) { pickFiles() }
         shareCard.addView(addBtn, Ui.lp(c, t = 10))
-        col.addView(shareCard, Ui.lp(c, t = 12))
+        // 4.2.4: satu arah per layar. Dari tab Terima tanpa "Tambah file"; dari Kirim tanpa kartu masuk
+        // (kalau teman tetap mengirim balik, file masuk ke tab Terima › Baru masuk, ada titik merah).
+        if (!recvMode) col.addView(shareCard, Ui.lp(c, t = 12))
 
         // 4.2.3: yang masuk dari teman tercatat di daftar yang sama dengan tab Terima (tidak ada daftar kedua di sini)
         val recvCard = Ui.card(c, pad = 14)
@@ -184,7 +186,7 @@ class ShareActivity : Activity() {
         recvCard.addView(Ui.button(c, "Lihat yang masuk", Ui.Kind.OUTLINE, 44) {
             startActivity(Intent(this, ReceivedActivity::class.java))
         }, Ui.lp(c, t = 10))
-        col.addView(recvCard, Ui.lp(c, t = 12))
+        if (recvMode) col.addView(recvCard, Ui.lp(c, t = 12))
 
 
         if (savedInstanceState == null) {
@@ -262,8 +264,8 @@ class ShareActivity : Activity() {
             else -> Icon.FILE
         }
         row.addView(android.widget.FrameLayout(c).apply {
-            background = Ui.rounded(c, Ui.INDIGO_SOFT, 10)
-            addView(IconView(c, ic, Ui.INDIGO, 18, 2f), android.widget.FrameLayout.LayoutParams(Ui.dp(c, 18), Ui.dp(c, 18), Gravity.CENTER))
+            background = Ui.rounded(c, Ui.SOFT, 10)
+            addView(IconView(c, ic, Ui.ACCENT, 18, 2f), android.widget.FrameLayout.LayoutParams(Ui.dp(c, 18), Ui.dp(c, 18), Gravity.CENTER))
         }, LinearLayout.LayoutParams(Ui.dp(c, 38), Ui.dp(c, 38)).apply { rightMargin = Ui.dp(c, 12) })
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(Ui.text(c, name, 14f, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE })
@@ -290,8 +292,8 @@ class ShareActivity : Activity() {
                 minimumHeight = Ui.dp(c, 52)
             }
             r.addView(android.widget.FrameLayout(c).apply {
-                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(if (g.active) Ui.INDIGO else Ui.FIELD) }
-                addView(IconView(c, Icon.PHONE, if (g.active) android.graphics.Color.WHITE else Ui.INDIGO, 18, 2f), android.widget.FrameLayout.LayoutParams(Ui.dp(c, 18), Ui.dp(c, 18), Gravity.CENTER))
+                background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(if (g.active) Ui.ACCENT else Ui.FIELD) }
+                addView(IconView(c, Icon.PHONE, if (g.active) android.graphics.Color.WHITE else Ui.ACCENT, 18, 2f), android.widget.FrameLayout.LayoutParams(Ui.dp(c, 18), Ui.dp(c, 18), Gravity.CENTER))
             }, LinearLayout.LayoutParams(Ui.dp(c, 36), Ui.dp(c, 36)).apply { rightMargin = Ui.dp(c, 12) })
             val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
             t.addView(Ui.text(c, g.name, 14f, true))
@@ -349,7 +351,7 @@ class ShareActivity : Activity() {
     private fun setStepTab(t: TextView, on: Boolean) {
         val c: Context = this
         t.background = if (on) Ui.rounded(c, Ui.CARD, 11) else null
-        t.setTextColor(if (on) Ui.INDIGO_DEEP else Ui.INDIGO_SOFT)
+        t.setTextColor(if (on) Ui.HERO else Ui.HERO_SOFT)
     }
 
     private fun refresh() {

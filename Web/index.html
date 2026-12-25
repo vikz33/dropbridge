@@ -257,19 +257,16 @@
     <main id="pageMore" class="page hub" hidden>
       <div class="hub-bar">
         <p id="hubSum" class="muted small"></p>
-        <span class="hub-acts">
-          <button type="button" id="mapBtn" class="btn ghost small" aria-pressed="false">Tampilan peta</button>
-          <button type="button" id="legendBtn" class="btn ghost small" aria-expanded="false" aria-controls="legendCard" hidden>Arti tanda</button>
-        </span>
       </div>
       <div class="hub-grid">
         <div class="hub-main">
           <section id="peerCard" class="card more-card peer-card">
             <div class="dev-head">
-              <h2>Laptop &amp; aplikasi</h2>
+              <h2>Perangkat</h2>
               <span class="dev-acts"><button id="peerRefresh" class="btn ghost small" type="button">Cari lagi</button></span>
             </div>
-            <p class="muted small">Nama laptop ini dan "Dari yang belum dikenal" diatur di halaman Terima.</p>
+            <p class="muted small">Nama laptop ini dan "Dari yang belum dikenal" diatur di halaman Terima. HP lewat browser (PIN) keluar sendiri setelah 8 jam tidak aktif.</p>
+            <p id="devNote" class="muted small" hidden>Mengatur perangkat hanya bisa dari laptop.</p>
             <h3 class="cap">TEPERCAYA</h3>
             <div id="peerTrusted" class="dev-list"></div>
             <h3 class="cap">SEKITAR · BELUM DIKENAL</h3>
@@ -278,28 +275,11 @@
               <input id="peerAddr" type="text" inputmode="url" placeholder="Alamat, mis. 192.168.1.12:8000" aria-label="Alamat perangkat" autocomplete="off">
               <button class="btn small" type="submit">Sambung lewat alamat</button>
             </form>
-          </section>
-          <section id="hubMap" class="space" role="list" aria-label="Peta perangkat di sekitar" hidden></section>
-          <section id="legendCard" class="card legend-card" hidden>
-            <div class="legend">
-              <span><i class="lgd lap"></i>Laptop</span><span><i class="lgd app"></i>Aplikasi Android</span><span><i class="lgd web"></i>Browser</span>
-              <span><i class="lgd pend"></i>Menunggu izin</span><span><i class="lgd ring"></i>Hanya kirim</span><span><i class="lgd ts"></i>Tailscale</span>
-            </div>
-            <p class="muted small">Orbit dalam = aktif sekarang · tengah = pernah tersambung · luar = menunggu izin atau laptop lain di Wi-Fi ini · putus-putus = lewat internet (Tailscale).</p>
+            <button id="devOthers" class="btn ghost small danger" type="button">Putuskan semua HP lewat PIN</button>
           </section>
           <div id="hubPending" class="hub-pending"></div>
-          <section id="hubList" class="card more-card">
-            <div class="dev-head">
-              <h2>HP &amp; browser (PIN)</h2>
-              <span class="dev-acts"><button id="devOthers" class="btn ghost small danger" type="button">Putuskan semua</button></span>
-            </div>
-            <p class="muted small">Perangkat yang tidak aktif 8 jam otomatis keluar.</p>
-            <p id="devNote" class="muted small" hidden>Mengatur perangkat hanya bisa dari laptop.</p>
-            <div id="devList" class="dev-list"></div>
-          </section>
         </div>
         <aside class="hub-side">
-          <section id="hubDetail" class="card hub-detail" hidden></section>
           <section class="card qr-card add-card">
             <span class="cap">TAMBAH PERANGKAT</span>
             <div class="seg seg-text add-tabs" role="group" aria-label="Cara menambah perangkat">
@@ -411,10 +391,6 @@
       <div id="askGrants" class="ask-grants" hidden></div>
       <div class="dlg-actions"><button id="askNo" class="btn danger" type="button">Tolak</button><button id="askYes" class="btn primary" type="submit">Terima</button></div>
     </form>
-  </dialog>
-
-  <dialog id="planetDlg" class="sheet planet-dlg" aria-label="Detail perangkat">
-    <div class="dlg-body"><div class="sheet-head"><h3 id="planetTitle">Perangkat</h3><button id="planetClose" class="linkbtn" type="button">Tutup</button></div><div id="planetBody"></div></div>
   </dialog>
 
   <dialog id="gView" class="sheet planet-dlg" aria-labelledby="gViewTitle">

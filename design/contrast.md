@@ -14,9 +14,6 @@ Dibuat otomatis dari tokens.json. Gagal: **0**.
 | light | tautan/ikon teal | `accent` #0F766E on `bg` #F3F6F5 | 5.03 | 4.5 | lulus |
 | light | tombol utama | `on-accent` #FFFFFF on `accent` #0F766E | 5.47 | 4.5 | lulus |
 | light | chip/tombol lunak | `on-accent-soft` #0A4A44 on `accent-soft` #DCEFEB | 8.47 | 4.5 | lulus |
-| light | teks indigo | `guest` #4F46E5 on `surface` #FFFFFF | 6.29 | 4.5 | lulus |
-| light | tombol HP lain | `on-guest` #FFFFFF on `guest` #4F46E5 | 6.29 | 4.5 | lulus |
-| light | chip indigo | `on-guest-soft` #2E2A8C on `guest-soft` #E6E5FC | 9.30 | 4.5 | lulus |
 | light | status berhasil | `success` #15803D on `surface` #FFFFFF | 5.02 | 4.5 | lulus |
 | light | peringatan | `warning` #9A4A07 on `warning-soft` #FFF0D9 | 5.58 | 4.5 | lulus |
 | light | teks peringatan | `warning` #9A4A07 on `surface` #FFFFFF | 6.26 | 4.5 | lulus |
@@ -40,9 +37,6 @@ Dibuat otomatis dari tokens.json. Gagal: **0**.
 | dark | tautan/ikon teal | `accent` #3DD6C1 on `bg` #0B1513 | 10.25 | 4.5 | lulus |
 | dark | tombol utama | `on-accent` #042420 on `accent` #3DD6C1 | 9.06 | 4.5 | lulus |
 | dark | chip/tombol lunak | `on-accent-soft` #BDF3EA on `accent-soft` #123A35 | 10.21 | 4.5 | lulus |
-| dark | teks indigo | `guest` #A5B4FC on `surface` #13201E | 8.41 | 4.5 | lulus |
-| dark | tombol HP lain | `on-guest` #13154A on `guest` #A5B4FC | 8.54 | 4.5 | lulus |
-| dark | chip indigo | `on-guest-soft` #DDE1FF on `guest-soft` #25285A | 10.65 | 4.5 | lulus |
 | dark | status berhasil | `success` #4ADE80 on `surface` #13201E | 9.62 | 4.5 | lulus |
 | dark | peringatan | `warning` #FBBF24 on `warning-soft` #3A2A0A | 8.30 | 4.5 | lulus |
 | dark | teks peringatan | `warning` #FBBF24 on `surface` #13201E | 10.04 | 4.5 | lulus |

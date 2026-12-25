@@ -84,7 +84,7 @@ class SendActivity : Activity() {
 
         if (fromShare) {
             // Dari menu Bagikan: pilih tujuan. HP lain = host di HP ini, teman scan QR.
-            col.addView(Ui.iconButton(c, Icon.PHONE, "Ke HP lain (tanpa aplikasi)", Ui.Kind.INDIGO, 60, 16f) { toOtherPhone() }, Ui.lp(c, b = 12))
+            col.addView(Ui.iconButton(c, Icon.PHONE, "Ke HP lain (tanpa aplikasi)", Ui.Kind.PRIMARY, 60, 16f) { toOtherPhone() }, Ui.lp(c, b = 12))
             col.addView(Ui.caption(c, "Atau kirim ke PC"), Ui.lp(c, b = 8))
         }
 

@@ -72,7 +72,7 @@ object PcPicker {
             qc.addView(Ui.text(c, "HP lain tanpa aplikasi", 16f, true))
             qc.addView(Ui.text(c, "Teman cukup scan QR dengan kamera. Tanpa internet, tanpa pasang apa pun. iPhone juga bisa.", 12f, false, Ui.MUTED))
             q.addView(qc, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            q.addView(if (sel) IconView(c, Icon.CHECK, Ui.INDIGO, 22, 2.6f) else IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f))
+            q.addView(if (sel) IconView(c, Icon.CHECK, Ui.ACCENT, 22, 2.6f) else IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f))
             scrollBox.addView(q)
         }
         box.addView(android.widget.ScrollView(c).apply { addView(scrollBox) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))

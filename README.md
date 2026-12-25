@@ -51,6 +51,15 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Satu warna, satu daftar (PC 4.2.4 · Android 4.2.4)
+
+- Ungu "mode HP lain" diganti hijau tosca di HP, laptop, dan halaman browser teman.
+- HP: layar "HP tanpa aplikasi" satu arah — dari tab Terima hanya menerima, dari Kirim hanya membagikan.
+- Perangkat tepercaya yang tidak terjangkau tetap tampil, dipudarkan dengan "terlihat … lalu"; lebih dari 30 hari dilipat (HP dan laptop).
+- Laptop: halaman Perangkat satu daftar (aplikasi + HP/browser lewat PIN; HP yang sama tidak muncul dua kali); peta tata surya dihapus.
+- Laptop: di Kirim, HP lama dan browser ikut tampil; laptop memilih jalur sendiri (langsung, atau dititipkan lewat kotak kiriman).
+- Laptop: "Baru masuk" disimpan di `data/inbox.json`, tidak hilang setelah laptop dinyalakan ulang.
+
 ## Tab Terima di HP (PC 4.2.3 · Android 4.2.3)
 
 - HP kini punya 4 tab seperti laptop: **Terima · Kirim · File · Perangkat** (aplikasi tetap terbuka di Kirim).

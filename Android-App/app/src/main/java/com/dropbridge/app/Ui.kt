@@ -388,8 +388,8 @@ object Ui {
     var WARN_BG = 0; var WARN_LINE = 0; var WARN_TX = 0; var WARN_BADGE = 0
     val PENDING = Color.parseColor("#F59E0B")
     val WHITE = Color.WHITE
-    // Warna mode "HP lain" (host): teal = PC, indigo = HP lain
-    var INDIGO = 0; var INDIGO_FILL = 0; var INDIGO_DEEP = 0; var INDIGO_SOFT = 0; var INDIGO_INK = 0
+    // 4.2.4: kartu besar gelap (QR berbagi) dan teks di atasnya; satu warna tosca, tanpa ungu "mode HP lain"
+    var HERO = 0; var HERO_SOFT = 0
 
     private fun c(light: String, night: String): Int = Color.parseColor(if (dark) night else light)
     /** Warna lain yang memakai pilihan terang/gelap; dipakai untuk teks di atas FILL. */
@@ -406,8 +406,7 @@ object Ui {
         MINT = c("#BFE3DC", "#1E5A52"); DANGER = Tokens.DANGER; GREEN = Tokens.SUCCESS; OK = Tokens.SUCCESS
         AMBER = c("#F5B942", "#F5B942"); AMBER_BG = Tokens.WARNING_SOFT; AMBER_TX = Tokens.WARNING
         WARN_BG = Tokens.WARNING_SOFT; WARN_LINE = c("#F3D19E", "#6B4A12"); WARN_TX = Tokens.WARNING; WARN_BADGE = c("#FFE3BD", "#4A3410")
-        INDIGO = Tokens.GUEST; INDIGO_FILL = c("#4F46E5", "#4F46E5"); INDIGO_DEEP = c("#312E81", "#1E1B4B")
-        INDIGO_SOFT = Tokens.GUEST_SOFT; INDIGO_INK = Tokens.ON_GUEST_SOFT
+        HERO = c("#0B4F49", "#0E3B37"); HERO_SOFT = c("#BFE3DC", "#BDF3EA")
     }
 
     // Huruf ikut terpasang (assets/fonts, lisensi OFL): Plus Jakarta Sans + IBM Plex Mono untuk nomor kontainer.
@@ -470,7 +469,7 @@ object Ui {
     const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
     const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
-    enum class Kind { PRIMARY, OUTLINE, DEEP, DANGER, SOFT, INDIGO }
+    enum class Kind { PRIMARY, OUTLINE, DEEP, DANGER, SOFT }
 
     fun dp(c: Context, v: Int): Int = (v * c.resources.displayMetrics.density + 0.5f).toInt()
 
@@ -523,7 +522,6 @@ object Ui {
         Kind.DEEP -> Triple(if (dark) Color.parseColor("#134E48") else DEEP, WHITE, 0)
         Kind.DANGER -> Triple(if (dark) Color.parseColor("#B42318") else DANGER, WHITE, 0)
         Kind.SOFT -> Triple(SOFT, DEEP, 0)
-        Kind.INDIGO -> Triple(INDIGO_FILL, WHITE, 0)
     }
 
     fun button(c: Context, label: String, kind: Kind = Kind.PRIMARY, h: Int = 52, onClick: () -> Unit): Button {
@@ -698,13 +696,13 @@ object Ui {
         else -> MainActivity::class.java
     }
 
-    /** Isi penanda sambungan di kepala layar. indigo = mode HP lain. */
-    fun setChip(chip: TextView, label: String, indigo: Boolean = false) {
+    /** Isi penanda sambungan di kepala layar. */
+    fun setChip(chip: TextView, label: String) {
         val c = chip.context
         chip.text = "● $label"
         chip.visibility = if (label.isEmpty()) View.GONE else View.VISIBLE
-        chip.setTextColor(if (indigo) INDIGO_INK else INK)
-        chip.background = if (indigo) rounded(c, INDIGO_SOFT, 999) else rounded(c, CARD, 999, LINE)
+        chip.setTextColor(INK)
+        chip.background = rounded(c, CARD, 999, LINE)
     }
 
     /** Pindah antar tab utama. Kirim adalah dasar tumpukan; tab lain saling menggantikan. */

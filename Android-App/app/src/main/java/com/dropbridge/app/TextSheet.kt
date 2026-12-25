@@ -139,7 +139,7 @@ object TextSheet {
             }
             left.addView(body)
             val from = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val col = if (cl.fromPc) Ui.ACCENT else Ui.INDIGO
+            val col = Ui.ACCENT
             from.addView(IconView(c, if (cl.fromPc) Icon.LAPTOP else Icon.PHONE, col, 14, 2.2f))
             from.addView(Ui.text(c, cl.from, 12f, true, col).apply { setPadding(Ui.dp(c, 6), 0, Ui.dp(c, 6), 0); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
             from.addView(Ui.text(c, "· " + ago(cl.ts), 12f, false, Ui.MUTED))

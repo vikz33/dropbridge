@@ -64,6 +64,7 @@ class HostActivity : Activity() {
     private var searching = false
     private var lastSearch = 0L
     private var devKey = ""
+    private var showOld = false
 
     private val ticker = object : Runnable {
         override fun run() { refresh(); handler.postDelayed(this, 1000) }
@@ -140,35 +141,57 @@ class HostActivity : Activity() {
         val queued = Queue.all().size
         val mates = Recv.mates().filter { it.kind != "laptop" }
         val key = listOf(saved.joinToString { it.id + it.server + it.label }, found.joinToString { it.id + it.base }, searching, queued,
-            mates.joinToString { it.id + it.name }, viaTs.keys.joinToString(), Beat.alive(), Prefs.pcId).joinToString("|")
+            mates.joinToString { it.id + it.name }, viaTs.keys.joinToString(), Beat.alive(), Prefs.pcId, System.currentTimeMillis() / 60_000).joinToString("|")
         if (!force && key == devKey) return
         devKey = key
 
         // ---------- Tepercaya: laptop + HP ----------
-        val rows = ArrayList<View>()
+        // 4.2.4 (B): yang terjangkau di atas; yang tidak terjangkau dipudarkan + "terlihat … lalu";
+        // lebih dari 30 hari tidak terlihat dilipat ke "Lama tidak terlihat (N)".
+        class Item(val here: Boolean, val seen: Long, val view: View)
+        val items = ArrayList<Item>()
         for (e in saved) {
             val f = found.firstOrNull { (e.id.isNotEmpty() && it.id == e.id) || it.base == e.server }
             val active = Pcs.isActive(e)
             val here = f != null || (active && Beat.alive())
+            val sk = e.id.ifEmpty { e.server }
+            if (here) Seen.mark(sk)
+            val seen = Seen.at(sk)
             val sub = (if (active) "Tujuan utama · " else "") +
-                (if (active && Beat.alive() && Net.viaRemote) "Lewat internet (Tailscale) · siap" else if (here) "Wi-Fi ini · siap" else if (searching) "Mencari…" else "Tidak terjangkau") +
+                (if (active && Beat.alive() && Net.viaRemote) "Lewat internet (Tailscale) · siap" else if (here) "Wi-Fi ini · siap"
+                    else if (searching) "Mencari…" else "Tidak terjangkau${Seen.ago(seen)} · kiriman masuk antrean") +
                 (if (active && queued > 0) " · $queued antre" else "")
-            rows.add(DevRow.make(c, Icon.LAPTOP, here, (if (active) "★ " else "") + e.label + if (e.os.isNotEmpty()) " · ${e.os}" else "", sub, null,
-                dots(c) { laptopMenu(e, f) }) { sendLaptop(e, f) })
+            val v = DevRow.make(c, Icon.LAPTOP, here, (if (active) "★ " else "") + e.label + if (e.os.isNotEmpty()) " · ${e.os}" else "", sub, null,
+                dots(c) { laptopMenu(e, f) }) { sendLaptop(e, f) }
+            items.add(Item(here, seen, v))
         }
         for (m in mates) {
             val wifi = found.firstOrNull { it.kind == "phone" && it.id == m.id }
             val ts = viaTs[m.id]
             val f = wifi ?: ts
+            if (f != null) Seen.mark(m.id)
+            val seen = Seen.at(m.id)
             val sub = when {
                 wifi != null -> "Wi-Fi ini · siap"
                 ts != null -> "Lewat internet (Tailscale) · siap"
                 searching -> "Mencari…"
-                else -> "Tidak terlihat sekarang"
+                else -> "Tidak terjangkau${Seen.ago(seen)} · kirim saat satu Wi-Fi"
             }
-            rows.add(DevRow.make(c, Icon.PHONE, f != null, m.name, sub, null, dots(c) { phoneMenu(f, m) }) {
-                if (f != null) PeerSendActivity.open(this, f) else Toast.makeText(this, "${m.name} tidak terlihat. Pastikan satu Wi-Fi, atau Tailscale menyala.", Toast.LENGTH_LONG).show()
+            val v = DevRow.make(c, Icon.PHONE, f != null, m.name, sub, null, dots(c) { phoneMenu(f, m) }) {
+                if (f != null) PeerSendActivity.open(this, f) else Toast.makeText(this, "${m.name} tidak terjangkau. Pastikan satu Wi-Fi, atau Tailscale menyala.", Toast.LENGTH_LONG).show()
+            }
+            items.add(Item(f != null, seen, v))
+        }
+        items.sortWith(compareByDescending<Item> { it.here }.thenByDescending { it.seen })
+        for (it in items) if (!it.here) it.view.alpha = 0.6f
+        val now = System.currentTimeMillis()
+        val old = items.filter { !it.here && now - it.seen > 30L * 86_400_000L }
+        val rows = ArrayList<View>(items.filter { it !in old }.map { it.view })
+        if (old.isNotEmpty()) {
+            rows.add(Ui.settingRow(c, "Lama tidak terlihat (${old.size})", "Lebih dari 30 hari", IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) {
+                showOld = !showOld; renderDevices(true)
             })
+            if (showOld) rows.addAll(old.map { it.view })
         }
         trustedCap.text = "TEPERCAYA · kirim langsung"
         trustedBox.removeAllViews()
@@ -366,5 +389,40 @@ class HostActivity : Activity() {
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(ticker)
+    }
+}
+
+/** 4.2.4: kapan perangkat tepercaya terakhir terlihat (laptop: id atau alamat; HP: id). */
+object Seen {
+    private fun map(): org.json.JSONObject = try { org.json.JSONObject(Prefs.get("seenAt").ifEmpty { "{}" }) } catch (e: Exception) { org.json.JSONObject() }
+
+    fun mark(id: String) {
+        if (id.isEmpty()) return
+        val m = map()
+        val now = System.currentTimeMillis()
+        if (now - m.optLong(id) < 60_000) return  // cukup sekali semenit
+        Prefs.put("seenAt", m.put(id, now).toString())
+    }
+
+    /** Belum pernah tercatat: anggap terlihat sekarang (supaya tidak langsung dilipat). */
+    fun at(id: String): Long {
+        val m = map()
+        val t = m.optLong(id)
+        if (t > 0 || id.isEmpty()) return t
+        val now = System.currentTimeMillis()
+        Prefs.put("seenAt", m.put(id, now).toString())
+        return now
+    }
+
+    fun ago(t: Long): String {
+        if (t <= 0) return ""
+        val m = (System.currentTimeMillis() - t) / 60_000
+        return " · terlihat " + when {
+            m < 2 -> "baru saja"
+            m < 60 -> "$m menit lalu"
+            m < 24 * 60 -> "${m / 60} jam lalu"
+            m < 2 * 24 * 60 -> "kemarin"
+            else -> "${m / (24 * 60)} hari lalu"
+        }
     }
 }

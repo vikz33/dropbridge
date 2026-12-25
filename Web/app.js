@@ -494,7 +494,6 @@
       renderHome();
     } else if (route.type === 'more') {
       $('#qrOff').hidden = !!urls.length;
-      hubSig = '';
       loadHub(true).catch(() => {});
       loadInfo();
     } else if (route.type === 'send') {
@@ -1947,7 +1946,7 @@
       const name = p.name;
       const sel = tgt.t === 'peer' && tgt.id === p.id;
       const go = () => { setTgt({ t: 'peer', id: p.id, name, os: p.os || '', paired: !!p.paired }); $('#tgtDlg').close(); };
-      const sub = p.paired ? (p.here ? 'Tepercaya · Wi-Fi ini' : 'Tepercaya · tidak terjangkau, masuk antrean') + (p.queue ? ` · ${p.queue} antre` : '')
+      const sub = p.paired ? 'Tepercaya · ' + (p.here ? devStatus(true) : 'Tidak terjangkau · masuk antrean') + (p.queue ? ` · ${p.queue} antre` : '')
         : 'Belum dikenal · penerima ditanya Terima/Tolak';
       laps.push(tgtRow({ icon: p.kind === 'phone' ? HP_IC : LAP_IC, phone: p.kind === 'phone', app: true, title: name + (p.os ? ' · ' + osName(p.os) : ''), sub, warn: !p.paired, sel, onclick: go,
         action: p.paired ? '' : el('button', { type: 'button', class: 'btn small', text: 'Sambungkan', onclick: () => startPair(p) }) }));
@@ -1956,7 +1955,7 @@
     $('#tgtLaps').replaceChildren(...laps);
     const phones = tgtPhones.map((h) => tgtRow({
       icon: HP_IC, phone: true, app: !!h.app, title: h.name,
-      sub: (h.app ? 'Aplikasi' : 'Browser') + ' · ' + (h.online ? 'aktif' : 'terakhir aktif ' + ago(h.last_seen)) + ' · ' + (h.app ? (h.online ? 'langsung tersimpan di HP' : 'diambil saat aplikasi dibuka') : 'muncul kartu Unduh'),
+      sub: (h.app ? 'Aplikasi' : 'Browser') + ' · ' + devStatus(h.online, h.last_seen) + ' · ' + (h.app ? (h.online ? 'langsung tersimpan di HP' : 'diambil saat aplikasi dibuka') : 'muncul kartu Unduh'),
       sel: tgt.t === 'phone' && tgt.key === h.key,
       onclick: () => { setTgt({ t: 'phone', key: h.key, name: h.name, app: h.app }); $('#tgtDlg').close(); },
     }));
@@ -2013,7 +2012,7 @@
           $('#peerDlg').close();
           toast('Tersambung dengan ' + cur.name);
           if (cur.fromTgt) { setTgt({ t: 'peer', id: r.id, name: r.name, os: cur.os, paired: true }); if ($('#tgtDlg').open) $('#tgtDlg').close(); }
-          loadPeers(false).then(() => { if (route.type === 'more') { hubSig = ''; renderHub(); } }).catch(() => {});
+          loadPeers(false).then(() => { if (route.type === 'more') { renderHub(); } }).catch(() => {});
           return;
         }
         if (r.status !== 'pending') throw new Error(r.status === 'rejected' ? `${cur.name} menolak permintaan sambung.` : (r.message || 'Waktu sambung habis. Coba lagi.'));
@@ -2160,72 +2159,24 @@
   const rolePicker = (v, done) => el('div', { class: 'seg seg-text role-pick', role: 'group', 'aria-label': 'Hak laptop tamu' },
     ...GUEST_ROLES.map((r) => el('button', { type: 'button', text: roleName(r), 'aria-pressed': String(v.role === r), onclick: () => { if (v.role !== r) setRole(v, r, done); } })));
 
+  // 4.2.4: satu daftar Perangkat (Tepercaya lewat aplikasi + HP/browser lewat PIN). Ambil data lalu gambar ulang.
   async function renderDevices() {
-    const box = $('#devList');
-    try {
-      const d = await api('/api/devices');
-      box.replaceChildren(...d.devices.map((v) => {
-        const sub = v.pending
-          ? `Menunggu izin · ${v.kind} · ${v.ip}`
-          : `${v.app ? 'Aplikasi ' + v.app : v.kind} · ${v.ip} · ${v.online ? 'online' : ago(v.last_seen)}`;
-        const btns = el('div', { class: 'dev-btns' });
-        if (v.pending && myLocal) {
-          btns.append(
-            el('button', { class: 'btn small', type: 'button', text: 'Tolak', onclick: () => answer(v, false) }),
-            el('button', { class: 'btn small primary', type: 'button', text: 'Izinkan', onclick: () => openApprove(v) }));
-        } else if (!v.local) {
-          const chip = myLocal
-            ? el('button', {
-              class: 'role-chip ' + v.role, type: 'button', text: roleName(v.role),
-              title: 'Ketuk untuk mengubah hak', 'aria-label': 'Hak: ' + roleName(v.role) + '. Ketuk untuk mengubah.',
-              onclick: async () => {
-                if (v.guest) { setRole(v, GUEST_ROLES[(GUEST_ROLES.indexOf(v.role) + 1) % 3], renderDevices); return; }
-                const to = v.role === 'full' ? 'send' : 'full';
-                if (!confirm(`Ubah hak ${v.name} menjadi "${roleName(to)}"?`)) return;
-                setRole(v, to, renderDevices);
-              },
-            })
-            : el('span', { class: 'role-chip ' + v.role, text: roleName(v.role) });
-          btns.append(chip);
-          if (myLocal && !v.current) btns.append(el('button', {
-            class: 'btn ghost small danger', type: 'button', text: 'Putuskan',
-            onclick: async () => {
-              if (!confirm(`Putuskan ${v.name}? Untuk terhubung lagi, HP itu perlu PIN dan izin dari laptop ini.`)) return;
-              try { await api('/api/devices/' + v.id, { method: 'DELETE' }); toast('Perangkat diputuskan'); renderDevices(); updateDevCount(); }
-              catch (err) { toast(err.message, 'err'); }
-            },
-          }));
-        }
-        return el('div', { class: 'dev-row' + (v.pending ? ' pending' : '') + (appOld(v.app) ? ' dev-old' : '') },
-          el('span', { class: 'dev-dot' + (v.online ? ' on' : ''), title: v.online ? 'Online' : 'Tidak aktif' }),
-          el('div', { class: 'dev-info' },
-            el('div', { class: 'dev-name', text: v.name + (v.current ? ' (perangkat ini)' : '') }),
-            el('div', { class: 'dev-sub muted', text: sub }),
-            appOld(v.app) ? el('div', { class: 'dev-old-note', text: `Versi lama. Perbarui ke ${android.version} lewat kartu Aplikasi Android.` }) : ''),
-          btns);
-      }));
-    } catch (err) { box.textContent = err.message; }
+    try { const d = await api('/api/devices'); devInfo = d; hubDevs = d.devices || []; } catch (err) { toast(err.message, 'err'); }
+    peerSig = '';
+    renderPeers();
   }
 
-  // ---------- Hubungkan: peta tata surya ----------
-  // Matahari = laptop (server yang dipakai semua perangkat). Orbit dalam = aktif sekarang, tengah = pernah
-  // tersambung, luar = menunggu izin atau laptop lain di Wi-Fi ini, putus-putus = lewat Tailscale.
-  // Berputar pelan (60-200 dtk per putaran) dan berhenti saat halaman tidak terlihat, "kurangi gerak", atau baterai lemah.
+  /** Satu-satunya teks status perangkat (Perangkat, Kirim, Pilih tujuan). */
+  function devStatus(here, seen, ts) {
+    if (here) return (ts ? 'Lewat internet (Tailscale)' : 'Wi-Fi ini') + ' · siap';
+    return 'Tidak terjangkau' + (seen ? ' · terlihat ' + ago(seen) : '');
+  }
+
+  // ---------- Halaman Perangkat ----------
   let hubDevs = [];
   let hubPeers = [];
   let peersAt = 0;
-  let hubSel = '';
-  let hubSig = '';
   let addTab = 'hp';
-  const RING_T = [70, 110, 160, 200];
-  const IC_PLANET = {
-    lap: '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>',
-    app: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
-    web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
-  };
-  const planetIcon = (k, s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC_PLANET[k]}</svg>`;
-  const osBadge = (os) => (/windows/i.test(os) ? 'W' : /linux|mint|ubuntu/i.test(os) ? 'L' : /mac/i.test(os) ? 'M' : '');
-
   async function loadHub(force = false) {
     const d = await api('/api/devices');
     devInfo = d;
@@ -2235,119 +2186,21 @@
       try { await loadPeers(force); } catch { /* tanpa laptop lain */ }
     }
     renderHub();
-    renderDevices();
+    peerSig = '';
+    renderPeers();
   }
 
-  function hubPlanets() {
-    const out = [];
-    for (const v of hubDevs) {
-      if (v.local) continue; // laptop ini sendiri = matahari
-      const kind = v.pending ? 'pend' : v.pc ? 'lap' : v.app ? 'app' : 'web';
-      const ring = v.pending ? 2 : v.online && v.tailscale ? 3 : v.online ? 0 : 1;
-      const sub = v.pending ? 'Menunggu izin · ' + mmss(v.wait || 0)
-        : (v.app ? 'Aplikasi ' + v.app : 'Browser') + ' · ' + (v.current ? 'HP ini' : v.online ? (v.tailscale ? 'lewat internet' : 'aktif') : ago(v.last_seen));
-      out.push({ id: 'd' + v.id, dev: v, kind, ring, name: v.name, sub, ringRole: v.role === 'send' && !v.pending, dim: !v.online && !v.pending, badge: v.tailscale ? '↗' : '' });
-    }
-    for (const p of hubPeers) {
-      out.push({ id: 'p' + p.id, peer: p, kind: p.kind === 'phone' ? 'app' : 'lap', ring: p.paired ? (p.here ? 0 : 1) : 2, name: p.name, sub: (p.paired ? 'Tepercaya' : 'Belum dikenal') + (p.here ? ' · Wi-Fi ini' : ''), dim: p.paired && !p.here, badge: osBadge(p.os) });
-    }
-    return out;
-  }
-
+  // 4.2.4: peta tata surya dihapus (HP juga tanpa peta); di sini tinggal ringkasan + kartu izin
   function renderHub() {
-    const planets = hubPlanets();
-    const active = planets.filter((p) => p.ring === 0 || p.ring === 3).length;
-    const pend = planets.filter((p) => p.kind === 'pend').length;
+    const act = hubDevs.filter((v) => !v.local && !v.pending && v.online).length + hubPeers.filter((p) => p.paired && p.here).length;
+    const pend = hubDevs.filter((v) => v.pending).length;
     $('#hubSum').textContent = [
-      window.innerWidth < 520 ? 'Pusat: ' + (pcInfo.name || pcLabel()) + (isOnPc ? ' (laptop ini)' : ' (tujuan)') : '',
-      active ? `${active} perangkat aktif` : 'Belum ada perangkat aktif',
+      act ? `${act} perangkat terjangkau` : 'Belum ada perangkat terjangkau',
       pend ? `${pend} menunggu izin` : '',
-      hubPeers.length ? `${hubPeers.length} laptop/aplikasi lain` : '',
     ].filter(Boolean).join(' · ');
     renderPendingCards();
-    if (hubSel && !planets.some((p) => p.id === hubSel) && hubSel !== 'sun') { hubSel = ''; }
-    renderDetail(planets);
-    const box = $('#hubMap');
-    const W = box.clientWidth || 600;
-    const H = Math.round(Math.min(W, window.innerWidth >= 960 ? 440 : W * 1.02));
-    const sig = JSON.stringify([W, H, hubSel, planets.map((p) => [p.id, p.ring, p.name, p.sub.replace(/\d+:\d+/, ''), p.ringRole, p.dim, p.kind]), pcInfo.name]);
-    if (sig === hubSig) {
-      // Hanya hitung mundur izin yang berubah: perbarui teksnya tanpa menggambar ulang (animasi tidak terulang)
-      for (const p of planets) { const n = box.querySelector(`[data-pid="${CSS.escape(p.id)}"] small`); if (n) n.textContent = p.sub; }
-      return;
-    }
-    hubSig = sig;
-    box.style.height = H + 'px';
-    const big = W >= 520;
-    const sunPx = big ? 92 : 60;
-    // Orbit dimulai di luar matahari (dan labelnya), berakhir dekat tepi peta
-    const R = Math.min(W, H) / 2 - (big ? 64 : 30);
-    const inner = sunPx / 2 + (big ? 56 : 34);
-    const radius = (i) => inner + (R - inner) * [0, 0.38, 0.72, 1][i];
-    const used = new Set(planets.map((p) => p.ring));
-    used.add(0);
-    const nodes = [];
-    for (let i = 0; i < 4; i++) {
-      if (!used.has(i)) continue;
-      nodes.push(el('span', { class: 'orbit' + (i === 3 ? ' dash' : ''), style: `width:${2 * radius(i)}px;height:${2 * radius(i)}px` }));
-    }
-    const sun = el('button', { type: 'button', class: 'sun' + (hubSel === 'sun' ? ' sel' : ''), 'aria-label': (isOnPc ? 'Laptop ini' : 'Laptop tujuan') + ', tambah perangkat', onclick: () => selectPlanet('sun') });
-    sun.innerHTML = `<span class="core" style="width:${sunPx}px;height:${sunPx}px">${planetIcon('lap', big ? 40 : 28)}</span>`;
-    // Di layar kecil label matahari ada di atas peta (hubSum), supaya tidak tertimpa planet
-    if (big) sun.append(el('span', { class: 'lbl' }, pcInfo.name || pcLabel(), el('small', { text: (pcInfo.os ? pcInfo.os + ' · ' : '') + (isOnPc ? 'laptop ini' : 'tujuan') })));
-    nodes.push(sun);
-    for (let ring = 0; ring < 4; ring++) {
-      const list = planets.filter((p) => p.ring === ring).sort((a, b) => a.id.localeCompare(b.id));
-      list.forEach((p, i) => {
-        const ang = (360 / list.length) * i + ring * 47 + 20;
-        const size = Math.round((big ? 58 : 44) - ring * (big ? 4 : 3));
-        const r = radius(ring);
-        const ball = el('span', { class: `ball ${p.kind}` + (p.ringRole ? ' ring' : '') + (hubSel === p.id ? ' sel' : ''), style: `width:${size}px;height:${size}px` });
-        ball.innerHTML = planetIcon(p.kind === 'pend' ? 'app' : p.kind, Math.round(size * 0.46));
-        if (p.badge) ball.append(el('span', { class: 'badge ' + (p.badge === '↗' ? 'ts' : 'os'), text: p.badge }));
-        const pl = el('button', {
-          type: 'button', class: 'pl' + (p.dim ? ' dim' : ''), role: 'listitem', 'data-pid': p.id,
-          'aria-label': `${p.name}, ${p.sub}`, onclick: () => selectPlanet(p.id),
-        }, ball, el('span', { class: 'lbl' }, p.name, el('small', { text: p.sub })));
-        nodes.push(el('div', { class: 'spin', style: `--t:${RING_T[ring]}s;--a:${ang}deg` },
-          el('div', { class: 'arm', style: `left:${r}px` }, pl)));
-      });
-    }
-    if (!planets.length) {
-      nodes.push(el('p', { class: 'space-empty', text: 'Belum ada HP yang terhubung. Scan QR di "Tambah perangkat".' }));
-    }
-    box.replaceChildren(...nodes);
-    syncMotion();
   }
 
-  // Gerak berhenti saat halaman tak terlihat atau baterai lemah (kurangi gerak diatur CSS)
-  let lowBattery = false;
-  function syncMotion() { $('#hubMap').classList.toggle('still', document.hidden || lowBattery || route.type !== 'more'); }
-  document.addEventListener('visibilitychange', syncMotion);
-  try {
-    if (navigator.getBattery) navigator.getBattery().then((b) => {
-      const upd = () => { lowBattery = !b.charging && b.level < 0.2; syncMotion(); };
-      b.addEventListener('levelchange', upd); b.addEventListener('chargingchange', upd); upd();
-    }).catch(() => {});
-  } catch { /* tanpa info baterai */ }
-  window.addEventListener('resize', () => { if (route.type === 'more') { hubSig = ''; renderHub(); } });
-
-  function selectPlanet(id) {
-    hubSel = hubSel === id && window.innerWidth >= 960 ? '' : id;
-    hubSig = '';
-    renderHub();
-    if (window.innerWidth < 960 && hubSel) {
-      if (hubSel === 'sun') { hubSel = ''; $('.add-card').scrollIntoView({ behavior: 'smooth', block: 'start' }); renderHub(); return; }
-      $('#planetDlg').showModal();
-    }
-  }
-  $('#planetClose').addEventListener('click', () => $('#planetDlg').close());
-  $('#planetDlg').addEventListener('click', (e) => { if (e.target.id === 'planetDlg') e.target.close(); });
-  $('#planetDlg').addEventListener('close', () => { hubSel = ''; hubSig = ''; if (route.type === 'more') renderHub(); });
-  $('#legendBtn').addEventListener('click', () => {
-    const c = $('#legendCard'); c.hidden = !c.hidden;
-    $('#legendBtn').setAttribute('aria-expanded', String(!c.hidden));
-  });
   function setAddTab(t) {
     const ok = { hp: true, luar: !$('#tabLuar').hidden, apk: !$('#tabApk').hidden };
     addTab = ok[t] ? t : 'hp';
@@ -2400,7 +2253,12 @@
     });
     $('#recvList').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: 'Belum ada kiriman sejak DropBridge dinyalakan.' })]));
   }
-  async function lapPeers(fresh) { await loadPeers(fresh); if (hubPeers.length || lapMode()) lapPeersAt = Date.now(); }
+  async function lapPeers(fresh) {
+    await loadPeers(fresh);
+    if (hubPeers.length || lapMode()) lapPeersAt = Date.now();
+    // 4.2.4: HP lama / browser (jalur PIN) ikut tampil di Kirim; laptop memilih jalurnya sendiri
+    if (lapMode()) { try { tgtPhones = (await api('/api/outbox/phones')).phones || []; } catch { /* tanpa HP PIN */ } }
+  }
   function renderRecvMe() {
     $('#recvName').textContent = (peerData.me && peerData.me.name) || pcInfo.name || 'Laptop ini';
     $('#recvAddr').textContent = [pcInfo.os, pcInfo.url ? pcInfo.url.replace(/^https?:\/\//, '') : ''].filter(Boolean).join(' · ');
@@ -2450,42 +2308,70 @@
     $('#kStaged').classList.toggle('on', staged.length > 0);
     $('#kStagedTx').textContent = staged.length ? `${staged.length} file dipilih · ${fmtSize(total)} · ketuk perangkat tujuan` : 'Pilih file, tarik file ke halaman ini, atau Ctrl+V';
     $('#kClear').hidden = !staged.length;
-    // 4.2: HP beraplikasi ikut tampil bila bisa dikirimi langsung (HP 4.1 belum punya penerima)
-    const laps = hubPeers.filter((p) => p.kind !== 'phone' || p.here || p.reach).sort((a, b) => (b.paired - a.paired));
-    const rows = laps.map((p) => {
-      const ic = el('span', { class: 'tgt-ic' + (p.paired ? '' : ' unk') });
+    // 4.2.4: satu baris per perangkat. HP Tepercaya yang terjangkau dikirimi langsung; yang tidak terjangkau
+    // atau HP lama / browser lewat PIN dititipkan (diambil sendiri saat aplikasi / halaman dibuka).
+    const sameName = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+    const items = [];
+    const usedPins = new Set();
+    for (const p of hubPeers) {
       const phone = p.kind === 'phone';
-      ic.innerHTML = phone ? HP_IC : LAP_IC;
-      const sub = (p.paired ? [p.here ? 'Wi-Fi ini · siap' : 'Tidak terjangkau · masuk antrean', osName(p.os)] : [osName(p.os), 'belum dikenal · ditanya dulu'])
-        .concat(phone ? ['masuk Download › DropBridge'] : []).filter(Boolean).join(' · ');
-      const row = el('button', { type: 'button', class: 'dev-row kirim-dev' }, ic,
-        el('span', { class: 'hd-tx' }, el('b', { text: p.name }), el('small', { class: 'muted', text: sub })),
-        el('span', { class: 'kchip ' + (p.paired ? 'ok' : 'warn'), text: p.paired ? 'Tepercaya' : 'Ditanya dulu' }));
-      row.addEventListener('click', () => sendStaged(p));
+      const pin = phone ? tgtPhones.find((h) => !h.pc && sameName(h.name, p.name)) : null;
+      if (pin) usedPins.add(pin.key);
+      const direct = !phone || p.here || p.reach;
+      if (phone && !p.paired && !p.here) continue;
+      let sub, to, here = !!p.here;
+      if (!p.paired) { sub = [osName(p.os), 'belum dikenal · ditanya dulu'].filter(Boolean).join(' · '); to = { peer: p }; }
+      else if (direct) { sub = [here ? devStatus(true) : 'Tidak terjangkau · masuk antrean', phone ? 'masuk Download › DropBridge' : osName(p.os)].filter(Boolean).join(' · '); to = { peer: p }; }
+      else if (pin) { here = !!pin.online; sub = devStatus(here, pin.last_seen) + ' · diambil saat aplikasi HP dibuka'; to = { pin }; }
+      else { sub = devStatus(false, p.last_seen) + ' · kirim saat satu Wi-Fi'; to = null; }
+      items.push({ name: p.name, phone, here, seen: p.last_seen || 0, paired: !!p.paired, sub, to });
+    }
+    for (const h of tgtPhones) {
+      if (h.pc || usedPins.has(h.key)) continue;
+      items.push({ name: h.name, phone: true, here: !!h.online, seen: h.last_seen || 0, paired: true,
+        sub: devStatus(h.online, h.last_seen) + (h.app ? ' · Aplikasi ' + h.app + ' · diambil saat aplikasi dibuka' : ' · Browser · muncul kartu Unduh'), to: { pin: h } });
+    }
+    items.sort((a, b) => (b.paired - a.paired) || (b.here - a.here) || (b.seen - a.seen));
+    const rows = items.map((it) => {
+      const ic = el('span', { class: 'tgt-ic' + (it.phone ? ' phone' : '') + (it.paired ? '' : ' unk') });
+      ic.innerHTML = it.phone ? HP_IC : LAP_IC;
+      const row = el('button', { type: 'button', class: 'dev-row kirim-dev' + (it.paired && !it.here ? ' far' : '') }, ic,
+        el('span', { class: 'hd-tx' }, el('b', { text: it.name }), el('small', { class: 'muted', text: it.sub })),
+        el('span', { class: 'kchip ' + (it.paired ? 'ok' : 'warn'), text: it.paired ? 'Tepercaya' : 'Ditanya dulu' }));
+      const go = (files) => {
+        if (!it.to) { toast(`${it.name} tidak terjangkau. Kirim saat satu Wi-Fi, atau nyalakan Tailscale.`); return false; }
+        sendFilesTo(it.to, files);
+        return true;
+      };
+      row.addEventListener('click', () => {
+        if (!staged.length) { toast('Pilih file dulu, atau tarik file ke baris ' + it.name); return; }
+        if (go(staged)) { staged = []; renderKirim(); }
+      });
       row.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); row.classList.add('drop'); } });
       row.addEventListener('dragleave', () => row.classList.remove('drop'));
       row.addEventListener('drop', (e) => {
         if (!hasFiles(e)) return;
         e.preventDefault(); e.stopPropagation(); row.classList.remove('drop'); dragDepth = 0;
-        sendFilesTo(p, Array.from(e.dataTransfer.files));
+        go(Array.from(e.dataTransfer.files));
       });
       return row;
     });
     $('#kDevs').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: 'Tidak ada perangkat DropBridge lain di Wi-Fi ini. Tekan Cari lagi, atau sambungkan lewat tab Perangkat.' })]));
   }
-  function sendFilesTo(p, files) {
+  function sendFilesTo(to, files) {
     if (!files.length) return;
-    setTgt({ t: 'peer', id: p.id, name: p.name, os: p.os || '', paired: !!p.paired });
     const folder = cleanFolder($('#kFolder').value || '') || '';
+    if (to.pin) {
+      const h = to.pin;
+      setTgt({ t: 'phone', key: h.key, name: h.name, app: h.app });
+      enqueue(files, folder);
+      toast(`${files.length} file dititipkan untuk ${h.name}`);
+      return;
+    }
+    const p = to.peer;
+    setTgt({ t: 'peer', id: p.id, name: p.name, os: p.os || '', paired: !!p.paired });
     enqueue(files, folder);
     toast(`${files.length} file ke ${p.name}` + (p.paired ? '' : ' (penerima ditanya Terima/Tolak)'));
-  }
-  function sendStaged(p) {
-    if (!staged.length) { toast('Pilih file dulu, atau tarik file ke baris ' + p.name); return; }
-    const files = staged;
-    staged = [];
-    sendFilesTo(p, files);
-    renderKirim();
   }
   $('#kPickFile').addEventListener('click', () => pickInto(kInput, stage));
   $('#kPickText').addEventListener('click', () => {
@@ -2523,22 +2409,49 @@
     ['download', 'Unduh file'], ['mkdir', 'Buat folder'], ['manage', 'Kelola (pindah, ganti nama, hapus)']];
   const openGrants = new Set();
 
+  // HP lewat PIN yang sama dengan HP Tepercaya (nama sama, lewat aplikasi): satu baris saja
+  const pinFor = (p) => p.kind === 'phone' ? hubDevs.find((v) => !v.local && !v.pending && !v.pc && v.app && (v.name || '').trim().toLowerCase() === (p.name || '').trim().toLowerCase()) : null;
+
+  function roleChip(v) {
+    if (!myLocal) return el('span', { class: 'role-chip ' + v.role, text: roleName(v.role) });
+    return el('button', {
+      class: 'role-chip ' + v.role, type: 'button', text: roleName(v.role),
+      title: 'Ketuk untuk mengubah hak', 'aria-label': 'Hak: ' + roleName(v.role) + '. Ketuk untuk mengubah.',
+      onclick: async () => {
+        if (v.guest) { setRole(v, GUEST_ROLES[(GUEST_ROLES.indexOf(v.role) + 1) % 3], renderDevices); return; }
+        const to = v.role === 'full' ? 'send' : 'full';
+        if (!confirm(`Ubah hak ${v.name} menjadi "${roleName(to)}"?`)) return;
+        setRole(v, to, renderDevices);
+      },
+    });
+  }
+
+  async function dropPin(v, quiet) {
+    try { await api('/api/devices/' + v.id, { method: 'DELETE' }); if (!quiet) toast('Perangkat diputuskan'); updateDevCount(); }
+    catch (err) { toast(err.message, 'err'); }
+  }
+
+  /** Baris perangkat Tepercaya / Sekitar (lewat aplikasi), digabung dengan sesi PIN-nya bila ada. */
   function peerRow(p) {
-    const phone = p.kind === 'phone'; // 4.1: HP hanya mengirim ke laptop; menerima dan dijelajah menyusul di 4.2
-    const ic = el('span', { class: 'tgt-ic' + (p.kind === 'phone' ? ' phone' : '') + (p.paired ? '' : ' unk') });
-    ic.innerHTML = p.kind === 'phone' ? HP_IC : LAP_IC;
+    const phone = p.kind === 'phone';
+    const v = p.paired ? pinFor(p) : null;
+    const here = !!p.here || !!(v && v.online);
+    const seen = Math.max(p.last_seen || 0, v ? v.last_seen || 0 : 0);
+    const ic = el('span', { class: 'tgt-ic' + (phone ? ' phone' : '') + (p.paired ? '' : ' unk') });
+    ic.innerHTML = phone ? HP_IC : LAP_IC;
     const sub = p.paired
-      ? (phone ? ['Aplikasi HP · mengirim ke laptop ini', p.last_seen ? 'terakhir ' + ago(p.last_seen) : ''] : [p.here ? 'Wi-Fi ini · siap' : 'Tidak terjangkau' + (p.last_seen ? ' · terakhir ' + ago(p.last_seen) : ''), osName(p.os)]).filter(Boolean).join(' · ')
+      ? [devStatus(here, seen, v && v.tailscale), phone ? (v ? 'Aplikasi ' + v.app : 'Aplikasi HP') : osName(p.os)].filter(Boolean).join(' · ')
       : [osName(p.os), p.addr, p.app ? 'versi ' + p.app : ''].filter(Boolean).join(' · ');
     const acts = el('span', { class: 'peer-acts' },
       p.queue ? el('span', { class: 'q-chip', text: p.queue + ' antre' }) : '',
-      phone ? '' : el('button', { class: 'btn small primary', type: 'button', text: 'Kirim', onclick: () => sendToPeer(p, p.name) }),
+      v ? roleChip(v) : '',
+      el('button', { class: 'btn small primary', type: 'button', text: 'Kirim', onclick: () => sendToPeer(p, p.name) }),
       p.paired && !phone ? el('button', { class: 'btn small', type: 'button', text: 'Lihat isi', onclick: () => openPeerView(p) }) : '',
       p.paired
         ? el('button', { class: 'btn small ghost', type: 'button', text: 'Hak', 'aria-expanded': String(openGrants.has(p.id)), onclick: () => { if (openGrants.has(p.id)) openGrants.delete(p.id); else openGrants.add(p.id); peerSig = ''; renderPeers(); } })
         : el('button', { class: 'btn small', type: 'button', text: 'Sambung', onclick: () => startPair(p) }),
-      p.paired ? el('button', { class: 'btn small danger', type: 'button', text: 'Putus', onclick: () => forgetPeer(p) }) : '');
-    const row = el('div', { class: 'dev-row peer-row' }, ic,
+      p.paired ? el('button', { class: 'btn small danger', type: 'button', text: 'Putus', onclick: async () => { if (await forgetPeer(p) && v) await dropPin(v, true); } }) : '');
+    const row = el('div', { class: 'dev-row peer-row' + (p.paired && !here ? ' far' : '') }, ic,
       el('span', { class: 'hd-tx' }, el('b', { text: p.name }), el('small', { class: 'muted', text: sub })), acts);
     if (!p.paired || !openGrants.has(p.id)) return row;
     const box = el('div', { class: 'peer-grants' },
@@ -2547,15 +2460,44 @@
     return el('div', { class: 'peer-wrap' }, row, box);
   }
 
+  /** Baris HP / browser / laptop tamu yang masuk lewat PIN dan belum punya baris Tepercaya. */
+  function pinRow(v) {
+    const ic = el('span', { class: 'tgt-ic' + (v.pc ? '' : ' phone') });
+    ic.innerHTML = v.pc ? LAP_IC : HP_IC;
+    const sub = [devStatus(v.online, v.last_seen, v.tailscale), v.app ? 'Aplikasi ' + v.app + ' · lewat PIN' : v.pc ? 'Laptop tamu' : 'Browser · lewat PIN'].join(' · ');
+    const acts = el('span', { class: 'peer-acts' }, roleChip(v),
+      myLocal && !v.current ? el('button', { class: 'btn small danger', type: 'button', text: 'Putus', onclick: async () => {
+        if (!confirm(`Putuskan ${v.name}? Untuk terhubung lagi, HP itu perlu PIN dan izin dari laptop ini.`)) return;
+        await dropPin(v); renderDevices();
+      } }) : '');
+    return el('div', { class: 'dev-row peer-row' + (v.online ? '' : ' far') + (appOld(v.app) ? ' dev-old' : '') }, ic,
+      el('span', { class: 'hd-tx' }, el('b', { text: v.name + (v.current ? ' (perangkat ini)' : '') }), el('small', { class: 'muted', text: sub }),
+        appOld(v.app) ? el('small', { class: 'dev-old-note', text: `Versi lama. Perbarui ke ${android.version} lewat kartu Aplikasi Android.` }) : ''), acts);
+  }
+
+  let showOld = false;
   function renderPeers() {
-    const sig = JSON.stringify([peerData.me, peerData.trusted, peerData.nearby, [...openGrants]]);
+    const sig = JSON.stringify([peerData.me, peerData.trusted, peerData.nearby, [...openGrants], hubDevs.map((v) => [v.id, v.online, v.role, v.name]), showOld]);
     if (sig === peerSig) return;
     peerSig = sig;
-    $('#peerCard').hidden = !(isOnPc && myLocal);
+    $('#devNote').hidden = myLocal;
+    $('#devOthers').hidden = !myLocal;
     const tr = hubPeers.filter((p) => p.paired);
     const nb = hubPeers.filter((p) => !p.paired);
-    $('#peerTrusted').replaceChildren(...(tr.length ? tr.map(peerRow) : [el('p', { class: 'muted small', text: 'Belum ada. Sambungkan laptop atau HP di bawah supaya kiriman langsung diterima dan bisa saling melihat isi folder.' })]));
-    $('#peerNearby').replaceChildren(...(nb.length ? nb.map(peerRow) : [el('p', { class: 'muted small', text: 'Tidak ada DropBridge 4 lain di Wi-Fi ini. Tekan Cari lagi, atau isi alamatnya.' })]));
+    const used = new Set(tr.map(pinFor).filter(Boolean).map((v) => v.id));
+    // 4.2.4 (B): terjangkau di atas, tidak terjangkau dipudarkan, > 30 hari dilipat
+    const items = [
+      ...tr.map((p) => { const v = pinFor(p); return { here: !!p.here || !!(v && v.online), seen: Math.max(p.last_seen || 0, v ? v.last_seen || 0 : 0), node: peerRow(p) }; }),
+      ...hubDevs.filter((v) => !v.local && !v.pending && !used.has(v.id)).map((v) => ({ here: !!v.online, seen: v.last_seen || 0, node: pinRow(v) })),
+    ].sort((a, b) => (b.here - a.here) || (b.seen - a.seen));
+    const old = items.filter((x) => !x.here && x.seen && Date.now() / 1000 - x.seen > 30 * 86400);
+    const rows = items.filter((x) => !old.includes(x)).map((x) => x.node);
+    if (old.length) {
+      rows.push(el('button', { type: 'button', class: 'linkbtn old-toggle', 'aria-expanded': String(showOld), text: (showOld ? 'Sembunyikan' : 'Lama tidak terlihat') + ` (${old.length})`, onclick: () => { showOld = !showOld; renderPeers(); } }));
+      if (showOld) rows.push(...old.map((x) => x.node));
+    }
+    $('#peerTrusted').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: 'Belum ada. Sambungkan laptop atau HP di bawah supaya kiriman langsung diterima dan bisa saling melihat isi folder.' })]));
+    $('#peerNearby').replaceChildren(...(nb.length ? nb.map(peerRow) : [el('p', { class: 'muted small', text: isOnPc && myLocal ? 'Tidak ada DropBridge 4 lain di Wi-Fi ini. Tekan Cari lagi, atau isi alamatnya.' : 'Hanya terlihat di laptop itu sendiri.' })]));
   }
 
   async function setGrant(p, k, on) {
@@ -2568,20 +2510,20 @@
   }
 
   async function forgetPeer(p) {
-    if (!confirm(`Putus dengan ${p.name}? Antrean ke sana dibatalkan. Untuk tersambung lagi perlu kode sambung baru.`)) return;
+    if (!confirm(`Putus dengan ${p.name}? Antrean ke sana dibatalkan. Untuk tersambung lagi perlu kode sambung baru.`)) return false;
     try {
       const r = await api('/api/peers/' + enc(p.id), { method: 'DELETE' });
       toast(r.told ? 'Diputus di kedua sisi' : `Diputus di sini. ${p.name} sedang tidak terjangkau.`);
       if (tgt.t === 'peer' && tgt.id === p.id) setTgt({ t: 'self' });
       peerSig = '';
       await loadPeers(false);
-      hubSig = '';
       renderHub();
-    } catch (err) { toast(err.message, 'err'); }
+      return true;
+    } catch (err) { toast(err.message, 'err'); return false; }
   }
 
   $('#peerRefresh').addEventListener('click', async () => {
-    try { peerSig = ''; await loadPeers(true); hubSig = ''; renderHub(); toast('Daftar perangkat diperbarui'); } catch (err) { toast(err.message, 'err'); }
+    try { peerSig = ''; await loadPeers(true); renderHub(); toast('Daftar perangkat diperbarui'); } catch (err) { toast(err.message, 'err'); }
   });
   // 4.2.3: nama laptop hanya diganti di halaman Terima
   $('#recvRename').addEventListener('click', async () => {
@@ -2597,18 +2539,6 @@
     startPair({ manual: true, addr, name: addr });
   });
 
-  // Peta tata surya: hanya tampilan pilihan (4.0)
-  function renderMapToggle() {
-    const on = store.get('db_map') === '1';
-    $('#hubMap').hidden = !on;
-    $('#legendBtn').hidden = !on;
-    if (!on) $('#legendCard').hidden = true;
-    $('#mapBtn').setAttribute('aria-pressed', String(on));
-    $('#mapBtn').textContent = on ? 'Sembunyikan peta' : 'Tampilan peta';
-    if (on) { hubSig = ''; renderHub(); }
-  }
-  $('#mapBtn').addEventListener('click', () => { store.set('db_map', store.get('db_map') === '1' ? '0' : '1'); renderMapToggle(); });
-  renderMapToggle();
 
   // Lihat isi perangkat Tepercaya
   async function openPeerView(p, folder = '') {
@@ -2685,67 +2615,11 @@
   $('#askForm').addEventListener('submit', (e) => { e.preventDefault(); answerAsk(true); });
   $('#askNo').addEventListener('click', () => answerAsk(false));
 
-  async function changeRole(v) {
-    const to = v.role === 'full' ? 'send' : 'full';
-    if (!confirm(`Ubah hak ${v.name} menjadi "${roleName(to)}"?`)) return;
-    try { await api('/api/devices/' + v.id + '/role', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ role: to }) }); toast('Hak diubah: ' + roleName(to)); loadHub(); }
-    catch (err) { toast(err.message, 'err'); }
-  }
-  async function disconnect(v) {
-    if (!confirm(`Putuskan ${v.name}? Untuk terhubung lagi, HP itu perlu PIN dan izin dari laptop ini.`)) return;
-    try { await api('/api/devices/' + v.id, { method: 'DELETE' }); toast('Perangkat diputuskan'); hubSel = ''; if ($('#planetDlg').open) $('#planetDlg').close(); loadHub(); updateDevCount(); }
-    catch (err) { toast(err.message, 'err'); }
-  }
-
-  // Isi detail planet terpilih: panel kanan (laptop) atau lembar bawah (HP)
-  function detailNodes(p) {
-    const head = (kind, name, sub, chip) => el('div', { class: 'hd-head' },
-      (() => { const b = el('span', { class: 'ball ' + kind, style: 'width:48px;height:48px' }); b.innerHTML = planetIcon(kind === 'pend' ? 'app' : kind, 22); return b; })(),
-      el('span', { class: 'hd-tx' }, el('b', { text: name }), el('small', { class: 'muted', text: sub })),
-      chip || '');
-    if (p.peer) {
-      const x = p.peer;
-      return [head('lap', p.name, [x.os, x.addr, x.app ? 'versi ' + x.app : ''].filter(Boolean).join(' · ')),
-        el('p', { class: 'muted small', text: x.paired ? 'Tepercaya: kiriman langsung diterima, antrean jalan saat tidak terjangkau.' : 'Belum dikenal: penerima ditanya Terima/Tolak tiap kiriman. Sambungkan supaya otomatis.' }),
-        el('div', { class: 'hd-acts' + (isOnPc ? '' : ' one') },
-          isOnPc ? el('button', { class: 'btn primary', type: 'button', text: 'Kirim ke sini', onclick: () => sendToPeer(x, p.name) }) : '',
-          isOnPc && !x.paired ? el('button', { class: 'btn', type: 'button', text: 'Sambungkan', onclick: () => startPair(x) }) : '')];
-    }
-    const v = p.dev;
-    const sub = [v.app ? 'Aplikasi ' + v.app : v.kind, v.ip, v.pending ? 'menunggu izin' : v.online ? (v.tailscale ? 'lewat internet' : 'aktif sekarang') : ago(v.last_seen)].join(' · ');
-    const nodes = [head(p.kind, v.name + (v.current ? ' (HP ini)' : ''), sub, v.pending ? '' : el('span', { class: 'role-chip ' + v.role, text: roleName(v.role) }))];
-    if (appOld(v.app)) nodes.push(el('p', { class: 'dev-old-note', text: `Versi lama. Perbarui ke ${android.version} lewat kartu Aplikasi Android.` }));
-    if (myLocal && v.pending) {
-      nodes.push(el('div', { class: 'hd-acts' },
-        el('button', { class: 'btn', type: 'button', text: 'Tolak', onclick: () => answer(v, false) }),
-        el('button', { class: 'btn primary', type: 'button', text: 'Izinkan…', onclick: () => { if ($('#planetDlg').open) $('#planetDlg').close(); openApprove(v); } })));
-    } else if (myLocal) {
-      if (v.guest) nodes.push(el('p', { class: 'muted small', text: 'Laptop tamu. Ia bisa masuk lagi sendiri sampai kamu memutuskannya.' }), rolePicker(v, loadHub));
-      nodes.push(el('div', { class: 'hd-acts' + (v.guest ? ' one' : '') },
-        v.guest ? '' : el('button', { class: 'btn', type: 'button', text: v.role === 'full' ? 'Jadikan Hanya kirim' : 'Beri akses Penuh', onclick: () => changeRole(v) }),
-        el('button', { class: 'btn danger', type: 'button', text: 'Putuskan', onclick: () => disconnect(v) })));
-    } else if (!v.current) {
-      nodes.push(el('p', { class: 'muted small', text: 'Hak dan pemutusan perangkat diatur dari laptop.' }));
-    }
-    return nodes;
-  }
-
-  // Dari peta: jadikan laptop itu tujuan kirim (PIN dulu bila belum tersambung)
+  // Jadikan perangkat itu tujuan kirim, lalu ke halaman Kirim
   async function sendToPeer(x, name) {
-    if ($('#planetDlg').open) $('#planetDlg').close();
     setTgt({ t: 'peer', id: x.id, name, os: x.os || '', paired: !!x.paired });
-    location.hash = '#/';
+    location.hash = lapMode() ? '#/kirim' : '#/';
     toast('Tujuan: ' + name + (x.paired ? '' : ' (penerima akan ditanya Terima/Tolak)'));
-  }
-
-  function renderDetail(planets) {
-    const p = planets.find((x) => x.id === hubSel);
-    const box = $('#hubDetail');
-    box.hidden = !p;
-    if (!p) { if ($('#planetDlg').open && hubSel !== 'sun') $('#planetDlg').close(); return; }
-    box.replaceChildren(...detailNodes(p));
-    $('#planetTitle').textContent = p.peer ? 'Laptop' : p.dev.pending ? 'Menunggu izin' : 'Perangkat';
-    $('#planetBody').replaceChildren(...detailNodes(p));
   }
 
   // Kartu "ingin terhubung" di samping peta (hanya laptop ini yang bisa menjawab)
@@ -2753,7 +2627,7 @@
     const box = $('#hubPending');
     const list = myLocal ? hubDevs.filter((v) => v.pending) : [];
     box.replaceChildren(...list.map((v) => el('section', { class: 'card pend-card' },
-      (() => { const b = el('span', { class: 'ball pend', style: 'width:44px;height:44px' }); b.innerHTML = planetIcon('app', 20); return b; })(),
+      (() => { const b = el('span', { class: 'tgt-ic phone' }); b.innerHTML = HP_IC; return b; })(),
       el('span', { class: 'hd-tx' }, el('b', { text: v.name + ' ingin terhubung' }), el('small', { class: 'muted', text: 'PIN benar · otomatis ditolak ' + mmss(v.wait || 0) })),
       el('button', { class: 'btn small', type: 'button', text: 'Tolak', onclick: () => answer(v, false) }),
       el('button', { class: 'btn small primary', type: 'button', text: 'Izinkan…', onclick: () => openApprove(v) }))));

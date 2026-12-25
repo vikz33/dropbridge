@@ -65,7 +65,7 @@ pairs = [  # (teks, latar, jenis, min)
  ("text-muted","bg","teks redup",4.5),("text-muted","surface","teks redup",4.5),("text-muted","surface-2","teks redup",4.5),
  ("accent","surface","tautan/ikon teal",4.5),("accent","bg","tautan/ikon teal",4.5),("on-accent","accent","tombol utama",4.5),
  ("on-accent-soft","accent-soft","chip/tombol lunak",4.5),
- ("guest","surface","teks indigo",4.5),("on-guest","guest","tombol HP lain",4.5),("on-guest-soft","guest-soft","chip indigo",4.5),
+
  ("success","surface","status berhasil",4.5),("warning","warning-soft","peringatan",4.5),("warning","surface","teks peringatan",4.5),
  ("danger","surface","teks bahaya",4.5),("danger","danger-soft","kotak bahaya",4.5),
  ("border-input","surface","garis isian (non-teks)",3.0),("accent","surface","cincin fokus (non-teks)",3.0),
