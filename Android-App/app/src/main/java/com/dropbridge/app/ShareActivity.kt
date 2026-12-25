@@ -49,7 +49,6 @@ class ShareActivity : Activity() {
     private lateinit var sharedCount: TextView
     private lateinit var sharedList: LinearLayout
     private lateinit var recvCount: TextView
-    private lateinit var recvList: LinearLayout
     private lateinit var addBtn: View
     private lateinit var shareSub: TextView
     private lateinit var guestBox: LinearLayout
@@ -178,20 +177,13 @@ class ShareActivity : Activity() {
         shareCard.addView(addBtn, Ui.lp(c, t = 10))
         col.addView(shareCard, Ui.lp(c, t = 12))
 
-        // File yang diterima dari HP lain (semua jenis file)
+        // 4.2.3: yang masuk dari teman tercatat di daftar yang sama dengan tab Terima (tidak ada daftar kedua di sini)
         val recvCard = Ui.card(c, pad = 14)
-        val rh = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        rh.addView(Ui.text(c, "Diterima dari HP lain", 15f, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        recvCount = Ui.text(c, "", 13f, false, Ui.MUTED)
-        rh.addView(recvCount)
-        recvCard.addView(rh)
-        recvList = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        recvCard.addView(recvList, Ui.lp(c, t = 4))
-        recvCard.addView(Ui.text(c, "Foto dan video masuk ke Galeri › DropBridge. File lain (PDF, dokumen, ZIP, dll.) masuk ke Download › DropBridge.", 12f, false, Ui.MUTED), Ui.lp(c, t = 8))
-        val ob = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        ob.addView(Ui.iconButton(c, Icon.IMAGE, "Galeri", Ui.Kind.OUTLINE, 44, 14f) { openGallery() }, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))
-        ob.addView(Ui.iconButton(c, Icon.DOWN, "Download", Ui.Kind.OUTLINE, 44, 14f) { openDownloads() }, Ui.lp(c, 0, Ui.WRAP, l = 5, weight = 1f))
-        recvCard.addView(ob, Ui.lp(c, t = 10))
+        recvCount = Ui.text(c, "", 14f, true)
+        recvCard.addView(recvCount)
+        recvCard.addView(Ui.button(c, "Lihat yang masuk", Ui.Kind.OUTLINE, 44) {
+            startActivity(Intent(this, ReceivedActivity::class.java))
+        }, Ui.lp(c, t = 10))
         col.addView(recvCard, Ui.lp(c, t = 12))
 
 
@@ -249,14 +241,6 @@ class ShareActivity : Activity() {
         }
         @Suppress("DEPRECATION")
         startActivityForResult(i, code)
-    }
-
-    private fun openDownloads() {
-        try {
-            startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: Exception) {
-            Toast.makeText(this, "Buka aplikasi File, folder Download › DropBridge", Toast.LENGTH_LONG).show()
-        }
     }
 
     private fun ago(ms: Long): String {
@@ -340,24 +324,7 @@ class ShareActivity : Activity() {
         }
         if (shared.size > 6) sharedList.addView(Ui.text(c, "dan ${shared.size - 6} file lagi", 12f, false, Ui.MUTED), Ui.lp(c, t = 4))
 
-        recvList.removeAllViews()
-        recvCount.text = if (recv.isEmpty()) "" else "${recv.size} file"
-        if (recv.isEmpty()) {
-            recvList.addView(Ui.text(c, "Belum ada file dari HP lain.", 13f, false, Ui.MUTED), Ui.lp(c, t = 4))
-        }
-        for ((i, f) in recv.take(5).withIndex()) {
-            if (i > 0) recvList.addView(View(c).apply { setBackgroundColor(Ui.DIVIDER) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1)))
-            recvList.addView(fileLine(c, f.name, "${Xfer.size(f.size)} · ${f.where} · ${ago(f.time)}"), Ui.lp(c))
-        }
-        if (recv.size > 5) recvList.addView(Ui.text(c, "dan ${recv.size - 5} file lagi", 12f, false, Ui.MUTED), Ui.lp(c, t = 4))
-    }
-
-    private fun openGallery() {
-        try {
-            startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY))
-        } catch (e: Exception) {
-            Toast.makeText(this, "Buka aplikasi Galeri, album DropBridge", Toast.LENGTH_LONG).show()
-        }
+        recvCount.text = if (recv.isEmpty()) "Belum ada file masuk dari teman." else "${recv.size} file masuk dari teman · tersimpan di Galeri / Download › DropBridge"
     }
 
     @Suppress("DEPRECATION")

@@ -113,6 +113,20 @@ object Recv {
 
     fun clearLog() = Prefs.put("recvLog", "[]")
 
+    /** 4.2.3: ada yang belum dilihat di tab Terima (permintaan menunggu, atau file baru sejak terakhir dibuka). */
+    fun unseen(): Boolean {
+        if (asks().isNotEmpty()) return true
+        val seen = Prefs.get("recvSeen").toLongOrNull() ?: 0L
+        val newest = log().firstOrNull()?.ts ?: 0L
+        return newest > seen
+    }
+
+    fun markSeen() { Prefs.put("recvSeen", System.currentTimeMillis().toString()); Ui.syncDots() }
+
+    /** Kiriman yang sedang masuk (untuk tab Terima): dari siapa, file ke berapa dari berapa. */
+    class Live(val from: String, val i: Int, val n: Int, val at: Long)
+    @Volatile var live: Live? = null
+
     // ---------- Yang menunggu jawaban pengguna HP ini ----------
     class Ask(val id: String, val pair: Boolean, val from: JSONObject, val code: String, val count: Int, val total: Long,
               val names: List<Pair<String, Long>>, val text: String, val created: Long) {

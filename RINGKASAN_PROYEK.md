@@ -1,7 +1,7 @@
 # DropBridge — Ringkasan Proyek untuk Melanjutkan
 
 > Dokumen serah-terima untuk Claude di chat lain. Baca seluruhnya sebelum mengerjakan apa pun.
-> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.2.2 · Android 4.2.2** (4.0–4.2.2 selesai di kode; exe, deb, APK 4.2.2 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
+> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.2.3 · Android 4.2.3** (4.0–4.2.3 selesai di kode; exe, deb, APK 4.2.3 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
 > Android 3.3.1 ke atas belum diuji di HP sungguhan.
 > **Arah: DropBridge 4 "Semua perangkat setara" (bagian 8a, `design/protocol.md`). Berikutnya 4.2 (HP menerima, HP↔HP).**
 
@@ -149,6 +149,7 @@ File utama (paket `com.dropbridge.app`):
 | **3.4.1** | Alamat benar saat VPN aktif, rahasia per perangkat, "Keluarkan semua" mencabut yang offline — bagian 9e |
 | **4.2.0** | HP ikut menerima (juga saat aplikasi ditutup), antar-HP, HP tampil di Kirim laptop, riwayat Teks lewat kode — bagian 9i |
 | **4.2.2** | Tab Perangkat kembali di laptop; HP membaca ulang versi laptop + APK saat laptop kembali / tiap 5 menit — bagian 9j |
+| **4.2.3** | Tab Terima di HP (4 tab sama dengan laptop); setiap fungsi di satu tempat — bagian 9j, papan 26–30 |
 | **4.2.1** | Selamat datang laptop sekali saja, tab Perangkat HP dirapikan, HP tanpa aplikasi dari tab Kirim, Buat Wi-Fi, Tailscale antar-HP — bagian 9j |
 | **4.1.1** | Laptop ala LocalSend (Terima · Kirim · File), Pilih file di jendela laptop diperbaiki, kabar pembaruan di halaman utama + tunggu kiriman, HP diperbarui dari laptop, kunci APK tetap — bagian 9h |
 | **4.1.0** | HP ikut cara baru: naik kelas otomatis dari PIN, tab Perangkat di aplikasi, sambung kode dari HP, kirim sekali ke yang belum dikenal — bagian 9g |
@@ -315,6 +316,7 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 - **Tailscale antar-HP**: `hello` membawa `ts` (alamat 100.64/10); `Recv.Mate.ts` diingat saat bertemu di Wi-Fi; tab Perangkat mencoba `GET /dbp/1/info` ke alamat itu bila pasangan tak terlihat → "Lewat internet (Tailscale)". Antrean ke HP (bila HP tujuan mati) belum ada.
 - **Halaman HP teman** (`host.html`): langsung ke File bila ada kiriman, "Unduh semua (N file)", tautan `GET /app.apk` (APK HP ini, butuh kode) untuk Android.
 - **Uji**: test_dbp 54, test_security 26, test_updater lulus. Emulator: tab Perangkat (laptop asli terlihat di Sekitar), Cara lain, layar Terima dari HP tanpa aplikasi (izin lokasi ditolak → pesan + QR tetap), `/app.apk` 200 dengan kode benar / 401 salah, halaman teman terbuka, tujuan Kirim. Laptop: Selamat datang + "Tampilkan QR" + pesan Diperbarui (disimulasikan). **Belum**: Buat Wi-Fi dan Gabung di HP sungguhan, Tailscale antar-HP sungguhan.
+- **4.2.3** (papan 26–30): `ReceiveActivity` = tab Terima HP (`Ui.TAB_RECV`, urutan Terima · Kirim · File · Perangkat; titik merah `Recv.unseen()`/`Ui.syncDots()`; `Recv.live` untuk "Sedang masuk"). Semua yang masuk dicatat di `Recv.log` (dbp, cara lama `Inbox`, browser `HostServer /up`). Dipindah ke Terima: nama HP, Tolak/Tanya dulu, saklar latar, Terima dari HP tanpa aplikasi. Dihapus: kartu HP ini di Perangkat, baris Nama/Terima di Pengaturan, saklar "Terima file dari laptop" (kini ikut `Recv.on`), kartu kiriman masuk + "Tambah perangkat" di Kirim, daftar terima kedua di `ShareActivity`. Laptop: `#peerRename`/`#peerUnknown` dan "Atur perangkat" dihapus. Ganda yang sengaja tetap: notifikasi + tab Terima (aplikasi bisa tertutup); kirim dari Kirim + ketuk di Perangkat.
 - **4.2.2**: tab Perangkat kembali di menu laptop (`applyLapNav`). Bug: sejak 4.2 proses HP terus hidup (RecvService), jadi `Conn.connect` tidak terulang dan `Prefs.pcVersion`/`apkVersion` basi setelah laptop update → kartu update HP tidak muncul. Kini `Conn.applyInfo` dipanggil juga oleh `Beat.tick` saat laptop kembali atau info > 5 menit. HP 4.2.0/4.2.1 cukup ketuk Kirim › Muat ulang sekali.
 - Catatan build: di sesi Claude, `build_apk.bat` gagal karena variabel `NoDefaultCurrentDirectoryInExePath`; bila dijalankan biasa tidak masalah.
 

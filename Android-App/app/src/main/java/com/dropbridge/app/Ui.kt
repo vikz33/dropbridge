@@ -689,8 +689,10 @@ object Ui {
     const val TAB_SEND = 0
     const val TAB_FILES = 1
     const val TAB_HOST = 2
+    const val TAB_RECV = 3  // 4.2.3: Terima
 
     private fun tabClass(tab: Int): Class<out Activity> = when (tab) {
+        TAB_RECV -> ReceiveActivity::class.java
         TAB_HOST -> HostActivity::class.java
         TAB_FILES -> BrowseActivity::class.java
         else -> MainActivity::class.java
@@ -715,13 +717,22 @@ object Ui {
         a.overridePendingTransition(0, 0)
     }
 
-    /** Menu bawah: Kirim, File, Perangkat. Pengaturan lewat ikon di kepala layar. */
+    /** Titik merah di tab Terima (permintaan menunggu / file baru belum dilihat). Satu per layar yang terbuka. */
+    private val recvDots = java.util.WeakHashMap<View, Boolean>()
+
+    fun syncDots() {
+        val on = Recv.unseen()
+        for (v in recvDots.keys.toList()) v.post { v.visibility = if (on) View.VISIBLE else View.GONE }
+    }
+
+    /** Menu bawah: Terima, Kirim, File, Perangkat (sama dengan laptop). Pengaturan lewat ikon di kepala layar. */
     fun bottomNav(a: Activity, active: Int): View {
         val row = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(CARD)
         }
         val items = listOf(
+            Triple("Terima", Icon.DOWN, TAB_RECV),
             Triple("Kirim", Icon.SEND, TAB_SEND),
             Triple("File", Icon.FOLDER, TAB_FILES),
             Triple("Perangkat", Icon.LAPTOP, TAB_HOST),
@@ -742,6 +753,14 @@ object Ui {
             val pill = FrameLayout(a).apply {
                 if (on) background = rounded(a, SOFT, 999)
                 addView(IconView(a, icon, if (on) DEEP else MUTED, 24, if (on) 2.3f else 1.9f), FrameLayout.LayoutParams(dp(a, 24), dp(a, 24), Gravity.CENTER))
+                if (tab == TAB_RECV) {
+                    val dot = View(a).apply {
+                        background = rounded(a, Color.parseColor("#DC2626"), 99, CARD)
+                        visibility = if (Recv.unseen()) View.VISIBLE else View.GONE
+                    }
+                    recvDots[dot] = true
+                    addView(dot, FrameLayout.LayoutParams(dp(a, 11), dp(a, 11), Gravity.END or Gravity.TOP).apply { rightMargin = dp(a, 10) })
+                }
             }
             col.addView(pill, LinearLayout.LayoutParams(dp(a, 56), dp(a, 30)))
             col.addView(text(a, label, 12f, on, if (on) DEEP else MUTED), lp(a, WRAP, WRAP, t = 4))

@@ -20,7 +20,6 @@ import android.widget.Toast
  */
 class MoreActivity : Activity() {
     private var builtDark = false
-    private lateinit var nameVal: TextView
     private lateinit var bgVal: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,17 +36,13 @@ class MoreActivity : Activity() {
         }
 
         // ---------- Perangkat ini ----------
-        nameVal = Ui.text(c, Net.deviceName(), 14f, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; maxWidth = Ui.dp(c, 160) }
-        val nameRight = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        nameRight.addView(nameVal)
-        nameRight.addView(IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f), Ui.lp(c, Ui.WRAP, Ui.WRAP, l = 6))
-        val nameRow = Ui.settingRow(c, "Nama perangkat", "Terlihat di laptop saat minta izin", nameRight) { askName() }
+        // 4.2.3: nama HP diganti di tab Terima (satu tempat); di sini hanya Tampilan
 
         val lookRow = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 14))
         }
-        lookRow.addView(Ui.text(c, "Tampilan", 15f, true))
+        lookRow.addView(Ui.text(c, "Tema", 15f, true))
         val seg = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             background = Ui.rounded(c, Ui.FIELD, 12)
@@ -66,7 +61,7 @@ class MoreActivity : Activity() {
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         }
         lookRow.addView(seg, Ui.lp(c, t = 10))
-        section("Perangkat ini", Ui.group(c, listOf(nameRow, lookRow)), top = 4)
+        section("Tampilan", Ui.group(c, listOf(lookRow)), top = 4)
 
         // ---------- Pengiriman ----------
         val autoRow = Ui.settingRow(c, "Kirim otomatis", "Antrean dikirim sendiri saat laptop kembali terjangkau",
@@ -83,39 +78,9 @@ class MoreActivity : Activity() {
         bgVal = Ui.text(c, "", 13f, true, Ui.OK)
         val bgRow = Ui.settingRow(c, "Jalan di latar belakang", null, IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { openBatterySettings() }
         ((bgRow.getChildAt(0) as LinearLayout)).addView(bgVal)
-        val recvRow = Ui.settingRow(c, "Terima file dari laptop", "File yang dikirim laptop langsung tersimpan di Download/DropBridge",
-            Ui.switch(c, Prefs.receiveFromPc, "Terima file dari laptop") { on -> Prefs.receiveFromPc = on; Inbox.schedule(this) })
         val folderRow = Ui.settingRow(c, "Folder bawaan", defaultFolderText(), IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askDefaultFolder() }
         val nameModeRow = Ui.settingRow(c, "Nama file bawaan", nameModeText() + ". \"Sendiri\" dipilih per kiriman.", IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askNameMode() }
-        section("Pengiriman", Ui.group(c, listOf(folderRow, nameModeRow, autoRow, mobileRow, recvRow, bgRow)))
-
-        // ---------- Terima (4.2): HP ini menerima dari laptop dan HP lain ----------
-        val onRow = Ui.settingRow(c, "Terima juga saat aplikasi ditutup", "Ada notifikasi tetap \"siap menerima\". Mati: hanya menerima saat aplikasi dibuka.",
-            Ui.switch(c, Recv.on, "Terima juga saat aplikasi ditutup") { on ->
-                Recv.on = on
-                RecvService.ensure(this)
-            })
-        val unkRow = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 14)) }
-        unkRow.addView(Ui.text(c, "Kiriman dari yang belum dikenal", 15f, true))
-        unkRow.addView(Ui.text(c, "Tepercaya selalu langsung masuk.", 13f, false, Ui.MUTED))
-        val useg = LinearLayout(c).apply {
-            orientation = LinearLayout.HORIZONTAL; background = Ui.rounded(c, Ui.FIELD, 12)
-            setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4))
-        }
-        for ((ask, label) in listOf(false to "Tolak", true to "Tanya dulu")) {
-            val on = Recv.askUnknown == ask
-            useg.addView(Ui.text(c, label, 13f, true, if (on) Ui.INK else Ui.MUTED).apply {
-                gravity = Gravity.CENTER; minimumHeight = Ui.dp(c, 38); isClickable = true; isFocusable = true
-                contentDescription = "Kiriman dari yang belum dikenal: $label" + if (on) ", dipilih" else ""
-                background = if (on) Ui.rounded(c, Ui.CARD, 9, Ui.LINE) else null
-                setOnClickListener { if (!on) { Recv.askUnknown = ask; recreate() } }
-            }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        }
-        unkRow.addView(useg, Ui.lp(c, t = 10))
-        val gotRow = Ui.settingRow(c, "File yang masuk", "Dari laptop dan HP lain", IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) {
-            startActivity(android.content.Intent(this, ReceivedActivity::class.java))
-        }
-        section("Terima", Ui.group(c, listOf(onRow, unkRow, gotRow)))
+        section("Pengiriman", Ui.group(c, listOf(folderRow, nameModeRow, autoRow, mobileRow, bgRow)))
 
         // ---------- Tentang: versi tiap bagian ----------
         val appV = Ui.appVersion(c)
@@ -226,29 +191,6 @@ class MoreActivity : Activity() {
                     Prefs.namePattern = when (which) { 2 -> "folder"; 3 -> "tanggal"; else -> "foto" }
                 }
                 recreate()
-            }
-            .setNegativeButton("Batal", null).show()
-    }
-
-    private fun askName() {
-        val c: Context = this
-        val box = Ui.input(c, "Mis. HP Budi", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, Net.deviceName())
-        val wrap = LinearLayout(c).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(Ui.dp(c, 20), Ui.dp(c, 4), Ui.dp(c, 20), 0)
-            addView(box, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-        }
-        AlertDialog.Builder(this).setTitle("Nama perangkat").setView(wrap)
-            .setPositiveButton("Simpan") { _, _ ->
-                val name = box.text.toString().trim().take(40)
-                Prefs.devName = name
-                nameVal.text = Net.deviceName()
-                Thread {
-                    try {
-                        val base = Net.ensureServer() ?: return@Thread
-                        Net.rename(base, Net.ensureToken(base), Net.deviceName())
-                    } catch (e: Exception) { /* nama tetap tersimpan di HP; dikirim saat login berikutnya */ }
-                }.start()
             }
             .setNegativeButton("Batal", null).show()
     }

@@ -51,6 +51,12 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Tab Terima di HP (PC 4.2.3 · Android 4.2.3)
+
+- HP kini punya 4 tab seperti laptop: **Terima · Kirim · File · Perangkat** (aplikasi tetap terbuka di Kirim).
+- Tab Terima: nama HP ✎, status siap menerima, Tolak / Tanya dulu, saklar "Terima juga saat aplikasi ditutup", permintaan dijawab langsung, file yang sedang masuk, daftar **Baru masuk** (dari laptop, HP lain, dan browser), serta Terima dari HP tanpa aplikasi. Titik merah di tab saat ada yang baru.
+- Setiap fungsi di satu tempat: Pengaturan tinggal Tampilan, Pengiriman, Tentang; tombol "Tambah perangkat" di Kirim dihapus; saklar lama "Terima file dari laptop" ikut saklar Terima. Di laptop, nama dan "Dari yang belum dikenal" hanya di halaman Terima; tombol "Atur perangkat" di Kirim dihapus.
+
 ## Perbaikan (PC 4.2.2 · Android 4.2.2)
 
 - Laptop: tab Perangkat kembali di atas, sama dengan HP.

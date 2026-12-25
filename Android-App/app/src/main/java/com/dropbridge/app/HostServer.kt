@@ -343,7 +343,10 @@ class HostServer(private val ctx: Context, val code: String) {
                         return
                     }
                     val name = cleanName(q["name"] ?: "file")
-                    val saved = saveReceived(name, len, input)
+                    val (saved, uri) = FileSaver.saveUri(ctx, "DropBridge", name, len, input)
+                    // 4.2.3: satu daftar "Baru masuk" di tab Terima untuk semua sumber
+                    Recv.add(Recv.Got(saved, guest?.name ?: "HP tanpa aplikasi", uri?.toString() ?: "", len, System.currentTimeMillis(), "", "web-$ip-" + System.currentTimeMillis() / 300_000))
+                    Ui.syncDots()
                     received++
                     guest?.let { it.sent++ }
                     receivedList.add(0, Received(saved, len, System.currentTimeMillis()))
@@ -366,8 +369,6 @@ class HostServer(private val ctx: Context, val code: String) {
         return if (c.isEmpty()) "file" else c.take(150)
     }
 
-    private fun saveReceived(name: String, len: Long, input: InputStream): String =
-        FileSaver.save(ctx, "DropBridge", name, len, input)
 }
 
 /** Menulis ZIP (tanpa kompresi, foto sudah terkompresi) ke aliran keluaran. */

@@ -2422,7 +2422,6 @@
     });
     $('#recvAsks').replaceChildren(...cards);
   }
-  $('#recvRename').addEventListener('click', () => $('#peerRename').click());
   $('#recvOpen').addEventListener('click', () => openExplorer(''));
   for (const b of $$('.recv-unk button')) b.addEventListener('click', async () => {
     const on = b.dataset.unk === '1';
@@ -2472,7 +2471,7 @@
       });
       return row;
     });
-    $('#kDevs').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: 'Tidak ada perangkat DropBridge lain di Wi-Fi ini. Tekan Cari lagi, atau sambungkan lewat Atur perangkat.' })]));
+    $('#kDevs').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: 'Tidak ada perangkat DropBridge lain di Wi-Fi ini. Tekan Cari lagi, atau sambungkan lewat tab Perangkat.' })]));
   }
   function sendFilesTo(p, files) {
     if (!files.length) return;
@@ -2553,8 +2552,6 @@
     if (sig === peerSig) return;
     peerSig = sig;
     $('#peerCard').hidden = !(isOnPc && myLocal);
-    $('#peerMe').textContent = peerData.me.name || '';
-    $('#peerUnknown').checked = !!peerData.me.accept_unknown;
     const tr = hubPeers.filter((p) => p.paired);
     const nb = hubPeers.filter((p) => !p.paired);
     $('#peerTrusted').replaceChildren(...(tr.length ? tr.map(peerRow) : [el('p', { class: 'muted small', text: 'Belum ada. Sambungkan laptop atau HP di bawah supaya kiriman langsung diterima dan bisa saling melihat isi folder.' })]));
@@ -2586,14 +2583,11 @@
   $('#peerRefresh').addEventListener('click', async () => {
     try { peerSig = ''; await loadPeers(true); hubSig = ''; renderHub(); toast('Daftar perangkat diperbarui'); } catch (err) { toast(err.message, 'err'); }
   });
-  $('#peerUnknown').addEventListener('change', async (e) => {
-    try { await api('/api/peers/me', { method: 'PATCH', headers: JSON_HEADERS, body: JSON.stringify({ accept_unknown: e.target.checked }) }); toast(e.target.checked ? 'Kiriman dari yang belum dikenal akan ditanyakan' : 'Kiriman dari yang belum dikenal ditolak'); }
-    catch (err) { toast(err.message, 'err'); e.target.checked = !e.target.checked; }
-  });
-  $('#peerRename').addEventListener('click', async () => {
+  // 4.2.3: nama laptop hanya diganti di halaman Terima
+  $('#recvRename').addEventListener('click', async () => {
     const name = prompt('Nama laptop ini bagi perangkat lain:', peerData.me.name || '');
     if (name == null) return;
-    try { await api('/api/peers/me', { method: 'PATCH', headers: JSON_HEADERS, body: JSON.stringify({ name }) }); peerSig = ''; await loadPeers(false); }
+    try { await api('/api/peers/me', { method: 'PATCH', headers: JSON_HEADERS, body: JSON.stringify({ name }) }); peerSig = ''; await loadPeers(false); renderRecvMe(); }
     catch (err) { toast(err.message, 'err'); }
   });
   $('#peerAddrForm').addEventListener('submit', (e) => {

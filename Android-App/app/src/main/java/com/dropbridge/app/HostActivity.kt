@@ -55,9 +55,6 @@ class HostActivity : Activity() {
     private var builtDark = false
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var scr: Screen
-    private lateinit var meName: TextView
-    private lateinit var meState: TextView
-    private lateinit var segBox: LinearLayout
     private lateinit var trustedCap: TextView
     private lateinit var trustedBox: LinearLayout
     private lateinit var nearCap: TextView
@@ -80,34 +77,6 @@ class HostActivity : Activity() {
         builtDark = Ui.dark
         val col = scr.content
 
-        // ---------- 1. HP ini ----------
-        col.addView(cap(c, "HP ini"))
-        val me = Ui.card(c, pad = 14)
-        val top = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        top.addView(FrameLayout(c).apply {
-            background = Ui.rounded(c, Ui.ACCENT, 12)
-            addView(IconView(c, Icon.PHONE, Color.WHITE, 22, 2f), FrameLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22), Gravity.CENTER))
-        }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)).apply { rightMargin = Ui.dp(c, 12) })
-        val tc = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        meName = Ui.text(c, "", 17f, true).apply {
-            isClickable = true; isFocusable = true; minimumHeight = Ui.dp(c, 32); gravity = Gravity.CENTER_VERTICAL
-            setOnClickListener { askName() }
-        }
-        tc.addView(meName)
-        meState = Ui.text(c, "", 13f, true, Ui.OK)
-        tc.addView(meState)
-        top.addView(tc, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        me.addView(top)
-        val uRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        uRow.addView(Ui.text(c, "Dari yang belum dikenal", 13f, false, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        segBox = LinearLayout(c).apply {
-            orientation = LinearLayout.HORIZONTAL; background = Ui.rounded(c, Ui.FIELD, 12)
-            setPadding(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3))
-        }
-        uRow.addView(segBox)
-        me.addView(uRow, Ui.lp(c, t = 10))
-        col.addView(me, Ui.lp(c, b = 16))
-        renderSeg()
 
         // ---------- 2. Tepercaya ----------
         trustedCap = cap(c, "Tepercaya")
@@ -131,28 +100,12 @@ class HostActivity : Activity() {
         }, Ui.lp(c, b = 16))
 
         // ---------- Jarang dipakai ----------
-        col.addView(Ui.group(c, listOf(Ui.settingRow(c, "Cara lain menyambung…", "Buat Wi-Fi · gabung Wi-Fi HP lain · isi alamat · HP tanpa aplikasi",
+        col.addView(Ui.group(c, listOf(Ui.settingRow(c, "Cara lain menyambung…", "Buat Wi-Fi · gabung Wi-Fi HP lain · isi alamat",
             IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { otherWays() })), Ui.lp(c, b = 16))
         refresh()
     }
 
     private fun cap(c: Context, t: String): TextView = Ui.caption(c, t).apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) }
-
-    /** Tolak / Tanya dulu, sama dengan Pengaturan › Terima. */
-    private fun renderSeg() {
-        val c: Context = this
-        segBox.removeAllViews()
-        for ((ask, label) in listOf(false to "Tolak", true to "Tanya dulu")) {
-            val on = Recv.askUnknown == ask
-            segBox.addView(Ui.text(c, label, 13f, true, if (on) Color.WHITE else Ui.MUTED).apply {
-                gravity = Gravity.CENTER; minimumHeight = Ui.dp(c, 34); setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0)
-                isClickable = true; isFocusable = true
-                contentDescription = "Kiriman dari yang belum dikenal: $label" + if (on) ", dipilih" else ""
-                background = if (on) Ui.rounded(c, Ui.ACCENT, 9) else null
-                setOnClickListener { if (!on) { Recv.askUnknown = ask; renderSeg() } }
-            })
-        }
-    }
 
     private fun search() {
         if (searching) return
@@ -305,10 +258,7 @@ class HostActivity : Activity() {
         row(Icon.WIFI, "Buat Wi-Fi untuk HP lain", "Tidak ada Wi-Fi? HP lain scan 1 QR, lalu saling terlihat") { makeWifi() }
         row(Icon.CAMERA, "Gabung ke Wi-Fi HP lain", "Scan QR \"Buat Wi-Fi\" dari HP lain") { joinWifi() }
         row(Icon.LAPTOP, "Isi alamat manual", "Alamat laptop / Tailscale, atau PIN lama") { manual() }
-        row(Icon.QR, "Terima dari HP tanpa aplikasi", "Teman scan QR, kirim lewat browser") {
-            startActivity(Intent(this, ShareActivity::class.java).putExtra("recv", true))
-        }
-        box.addView(Ui.text(c, "Kirim ke HP tanpa aplikasi ada di tab Kirim: pilih tujuan \"HP lain tanpa aplikasi\".", 12f, false, Ui.MUTED).apply {
+        box.addView(Ui.text(c, "HP tanpa aplikasi: kirim dari tab Kirim (\"HP lain tanpa aplikasi\"), terima dari tab Terima.", 12f, false, Ui.MUTED).apply {
             setPadding(Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4), 0)
         })
         d.show()
@@ -396,43 +346,9 @@ class HostActivity : Activity() {
         d.show()
     }
 
-    /** Ganti nama HP ini (sama dengan Pengaturan › Nama perangkat). */
-    private fun askName() {
-        val c: Context = this
-        val box = Ui.input(c, "Mis. HP Gudang", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, Net.deviceName())
-        val wrap = LinearLayout(c).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(Ui.dp(c, 20), Ui.dp(c, 4), Ui.dp(c, 20), 0)
-            addView(box, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-        }
-        AlertDialog.Builder(this).setTitle("Nama HP ini").setMessage("Nama ini yang terlihat di laptop dan HP lain.").setView(wrap)
-            .setPositiveButton("Simpan") { _, _ ->
-                Prefs.devName = box.text.toString().trim().take(40)
-                refresh()
-                Thread {
-                    try {
-                        val base = Net.ensureServer() ?: return@Thread
-                        Net.rename(base, Net.ensureToken(base), Net.deviceName())
-                    } catch (e: Exception) { /* tersimpan di HP; dikirim saat login berikutnya */ }
-                }.start()
-            }.setNegativeButton("Batal", null).show()
-    }
 
     private fun refresh() {
         Beat.tick()
-        val nm = Net.deviceName() + "  ✎"
-        if (meName.text.toString() != nm) { meName.text = nm; meName.contentDescription = "Nama HP ini: ${Net.deviceName()}. Ketuk untuk mengganti" }
-        val ready = Recv.server != null
-        val st = when {
-            ready && Net.lanIps().isEmpty() && Net.tailscaleIp() != null -> "● Siap menerima · lewat Tailscale"
-            ready && Net.lanIps().isEmpty() -> "● Belum ada Wi-Fi"
-            ready -> "● Siap menerima di Wi-Fi ini"
-            else -> "● Menerima mati · nyalakan di Pengaturan › Terima"
-        }
-        if (meState.text.toString() != st) {
-            meState.text = st
-            meState.setTextColor(if (ready && Net.lanIps().isNotEmpty() || st.contains("Tailscale")) Ui.OK else Ui.PENDING)
-        }
         scr.subtitle.visibility = View.GONE
         Ui.setChip(scr.chip, "")
         renderDevices()
@@ -443,7 +359,6 @@ class HostActivity : Activity() {
         if (Ui.themeStale(this, builtDark)) { recreate(); return }
         RecvService.ensure(this)
         Beat.kick()
-        renderSeg()
         handler.post(ticker)
         if (System.currentTimeMillis() - lastSearch > 20_000) search() else renderDevices(true)
     }

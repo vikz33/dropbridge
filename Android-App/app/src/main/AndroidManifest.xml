@@ -83,6 +83,11 @@
             android:name=".HostActivity"
             android:exported="false" />
 
+        <!-- 4.2.3: tab Terima -->
+        <activity
+            android:name=".ReceiveActivity"
+            android:exported="false" />
+
         <!-- 4.2.1: ke / dari HP tanpa aplikasi (browser), dan kirim langsung ke satu perangkat -->
         <activity
             android:name=".ShareActivity"

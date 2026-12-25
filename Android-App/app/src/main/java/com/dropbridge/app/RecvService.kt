@@ -178,7 +178,12 @@ object RecvNote {
         if (watching) return
         watching = true
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityResumed(a: Activity) { visible++; if (a !is PromptActivity && Recv.asks().isNotEmpty()) PromptActivity.show(a) }
+            override fun onActivityResumed(a: Activity) {
+                visible++
+                // Di tab Terima permintaan dijawab langsung di halaman: tanpa lembar
+                if (a !is PromptActivity && a !is ReceiveActivity && Recv.asks().isNotEmpty()) PromptActivity.show(a)
+                Ui.syncDots()
+            }
             override fun onActivityPaused(a: Activity) {
                 visible = maxOf(0, visible - 1)
                 if (visible == 0 && RecvService.light) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
@@ -209,16 +214,19 @@ object RecvNote {
             .addAction(Notification.Action.Builder(0, if (a.pair) "Sambung" else "Terima", act(c, a.id, true, 11)).build())
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(120_000)
         try { nm(c).notify(ASK_ID, b.build()) } catch (e: Exception) { /* izin notifikasi belum ada */ }
-        if (visible > 0) try {
+        Ui.syncDots()
+        if (visible > 0 && !ReceiveActivity.shown) try {
             c.startActivity(Intent(c, PromptActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) { /* abaikan */ }
     }
 
     fun askDone(c: Context, id: String) {
+        Ui.syncDots()
         if (Recv.asks().isEmpty()) nm(c).cancel(ASK_ID) else ask(c)
     }
 
     fun progress(c: Context, from: String, i: Int, n: Int) {
+        Recv.live = Recv.Live(from, i, n, System.currentTimeMillis())
         if (!RecvService.running || RecvService.light) return
         try { nm(c).notify(RecvService.NOTIF_ID, base(c, "Menerima dari $from", if (n > 1) "$i dari $n file" else "1 file")) } catch (e: Exception) { /* abaikan */ }
     }
@@ -227,19 +235,22 @@ object RecvNote {
         val what = if (n == 1) "1 ${if (photos) "foto" else "file"}" else "$n ${if (photos) "foto" else "file"}"
         Inbox.lastNote = "$what dari $from"
         Inbox.lastNoteAt = System.currentTimeMillis()
+        Recv.live = null
+        Ui.syncDots()
         if (RecvService.running && !RecvService.light) try { nm(c).notify(RecvService.NOTIF_ID, base(c, "DropBridge siap menerima", "Terakhir: $what dari $from")) } catch (e: Exception) { /* abaikan */ }
         val b = builder(c, CH_DONE).setContentTitle("$what dari $from").setContentText("Tersimpan di ${if (photos) "Galeri · Pictures" else "Download"} › DropBridge")
-            .setSmallIcon(android.R.drawable.stat_sys_download_done).setContentIntent(open(c, ReceivedActivity::class.java, 3)).setAutoCancel(true)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done).setContentIntent(open(c, ReceiveActivity::class.java, 3)).setAutoCancel(true)
         try { nm(c).notify(DONE_ID, b.build()) } catch (e: Exception) { /* abaikan */ }
     }
 
     fun text(c: Context, from: String, text: String) {
         Recv.add(Recv.Got("", from, "", 0, System.currentTimeMillis(), text, ""))
+        Ui.syncDots()
         val copy = PendingIntent.getBroadcast(c, 12, Intent(c, RecvActionReceiver::class.java).putExtra("copy", text),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = builder(c, CH_DONE).setContentTitle("Teks dari $from").setContentText(text.take(120))
             .setStyle(Notification.BigTextStyle().bigText(text.take(1000))).setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentIntent(open(c, ReceivedActivity::class.java, 4)).setAutoCancel(true)
+            .setContentIntent(open(c, ReceiveActivity::class.java, 4)).setAutoCancel(true)
             .addAction(Notification.Action.Builder(0, "Salin", copy).build())
         try { nm(c).notify(TEXT_ID, b.build()) } catch (e: Exception) { /* abaikan */ }
     }

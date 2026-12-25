@@ -853,8 +853,6 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 /* ---------- 4.0: Laptop & aplikasi (Tepercaya / Sekitar), Sambung, Terima/Tolak ---------- */
 .peer-card { display: flex; flex-direction: column; gap: 10px; }
 .peer-card h3.cap { margin-top: 6px; }
-.peer-me { display: flex; flex-direction: column; gap: 6px; }
-.peer-unk { display: flex; align-items: center; gap: 8px; }
 .peer-row { flex-wrap: wrap; }
 .peer-row .hd-tx { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; }
 .peer-row .hd-tx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -875,7 +873,6 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .ask-files li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ask-text { white-space: pre-wrap; word-break: break-word; }
 .peer-card input[type="checkbox"], .ask-grants input[type="checkbox"], .peer-grants input[type="checkbox"] { width: 20px; height: 20px; flex: none; padding: 0; margin: 0; accent-color: var(--accent); }
-.peer-unk { cursor: pointer; }
 
 /* ---------- Selamat datang (4.2.1) + kabar "Diperbarui ke" ---------- */
 .wel-code { display: flex; gap: 8px; justify-content: center; margin: 6px 0; }

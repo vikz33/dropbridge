@@ -150,6 +150,7 @@ object Prefs {
     }
 
     /** Terima file yang dikirim laptop ke HP ini (laptop → HP). Bawaan: hidup. */
+    /** 4.2.3: tidak ada saklar sendiri lagi; ambil kiriman cara lama (laptop PIN) ikut saklar Terima. */
     var receiveFromPc: Boolean
         get() = get("recvPc") != "0"
         set(v) = put("recvPc", if (v) "1" else "0")

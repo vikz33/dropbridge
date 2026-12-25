@@ -52,6 +52,7 @@ object Inbox {
             var from = ""
             var oneName = ""
             var oneUri: android.net.Uri? = null
+            val batch = "pc-" + System.currentTimeMillis()
             for (i in 0 until items.length()) {
                 val o = items.getJSONObject(i)
                 val id = o.getString("id")
@@ -64,6 +65,8 @@ object Inbox {
                 try {
                     if (conn.responseCode != 200) continue
                     val (saved, uri) = FileSaver.saveUri(c, "DropBridge", name, conn.contentLengthLong, conn.inputStream)
+                    // 4.2.3: cara lama juga masuk daftar "Baru masuk" di tab Terima
+                    Recv.add(Recv.Got(saved, from, uri?.toString() ?: "", conn.contentLengthLong, System.currentTimeMillis(), "", batch))
                     oneName = saved
                     oneUri = uri
                     got++
@@ -75,6 +78,7 @@ object Inbox {
                 lastNote = if (got == 1) "$oneName dari $from" else "$got file dari $from"
                 lastNoteAt = System.currentTimeMillis()
                 notify(c, lastNote, if (got == 1) oneUri else null, oneName)
+                Ui.syncDots()
             }
             return got
         } finally { busy = false }
@@ -87,7 +91,7 @@ object Inbox {
         val open = if (uri != null) Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, if (name.lowercase().endsWith(".apk")) "application/vnd.android.package-archive" else FileSaver.mimeOf(name))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        } else Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        } else Intent(c, ReceiveActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)  // beberapa file: tab Terima
         val pi = PendingIntent.getActivity(c, 7, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, "dropbridge_inbox") else Notification.Builder(c)
         b.setContentTitle(text).setContentText("Tersimpan di Download/DropBridge · ketuk untuk membuka")
@@ -102,7 +106,7 @@ object Inbox {
     fun schedule(ctx: Context) {
         val app = ctx.applicationContext
         val js = app.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
-        if (!Prefs.receiveFromPc) { js.cancel(JOB_ID); return }
+        if (!Prefs.receiveFromPc || !Recv.on) { js.cancel(JOB_ID); return }  // di latar ikut saklar Terima
         if (js.allPendingJobs.any { it.id == JOB_ID }) return
         val info = JobInfo.Builder(JOB_ID, ComponentName(app, InboxJob::class.java))
             .setRequiredNetworkType(if (Prefs.allowMobile && Prefs.remoteServer.isNotEmpty()) JobInfo.NETWORK_TYPE_ANY else JobInfo.NETWORK_TYPE_UNMETERED)

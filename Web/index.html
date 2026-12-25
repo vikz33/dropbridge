@@ -150,7 +150,7 @@
           <div class="dev-head"><h2>Baru masuk</h2><a href="#/folders" class="small">Semua di File</a></div>
           <div id="recvList" class="dev-list"></div>
         </div>
-        <a class="card recv-qr" href="#/perangkat"><span class="recv-qr-ic" aria-hidden="true"></span><span class="small"><b>HP tanpa aplikasi?</b> Scan QR untuk kirim lewat browser, atau pasang aplikasinya. Atur perangkat di sini.</span></a>
+        <a class="card recv-qr" href="#/perangkat"><span class="recv-qr-ic" aria-hidden="true"></span><span class="small"><b>HP tanpa aplikasi?</b> Scan QR untuk kirim lewat browser, atau pasang aplikasinya. Ada di halaman Perangkat.</span></a>
       </section>
     </main>
 
@@ -166,7 +166,7 @@
         <input id="kFolder" type="text" placeholder="Folder tujuan (opsional)" aria-label="Folder tujuan di perangkat penerima" autocomplete="off">
         <button id="kClear" class="linkbtn" type="button" hidden>Hapus pilihan</button>
       </div>
-      <div class="dev-head"><span class="cap">PERANGKAT DI SEKITAR</span><span class="dev-acts"><a href="#/perangkat" class="btn ghost small">Atur perangkat</a><button id="kRefresh" class="btn ghost small" type="button">Cari lagi</button></span></div>
+      <div class="dev-head"><span class="cap">PERANGKAT DI SEKITAR</span><span class="dev-acts"><button id="kRefresh" class="btn ghost small" type="button">Cari lagi</button></span></div>
       <div id="kDevs" class="card dev-list kirim-devs"></div>
       <p class="muted small">Tarik file langsung ke baris perangkat untuk langsung mengirim ke sana. HP dengan aplikasi DropBridge 4.2 ikut tampil; kiriman ke HP masuk Download › DropBridge (foto ke Galeri). Simpan ke folder laptop ini sendiri: tab File.</p>
       <div id="kUpSlot"></div>
@@ -269,10 +269,7 @@
               <h2>Laptop &amp; aplikasi</h2>
               <span class="dev-acts"><button id="peerRefresh" class="btn ghost small" type="button">Cari lagi</button></span>
             </div>
-            <div class="peer-me">
-              <span class="muted small">Laptop ini terlihat sebagai <b id="peerMe"></b> · <button id="peerRename" class="linkbtn" type="button">Ganti nama</button></span>
-              <label class="peer-unk small"><input id="peerUnknown" type="checkbox"> Terima kiriman dari perangkat yang belum dikenal (tetap ditanya)</label>
-            </div>
+            <p class="muted small">Nama laptop ini dan "Dari yang belum dikenal" diatur di halaman Terima.</p>
             <h3 class="cap">TEPERCAYA</h3>
             <div id="peerTrusted" class="dev-list"></div>
             <h3 class="cap">SEKITAR · BELUM DIKENAL</h3>
