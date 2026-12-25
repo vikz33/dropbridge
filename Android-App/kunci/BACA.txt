@@ -1,0 +1,2 @@
+Kunci tanda tangan APK DropBridge. JANGAN dihapus, JANGAN masuk Git.
+Simpan cadangan di flashdisk/drive pribadi. Hilang = HP harus hapus aplikasi dulu sebelum bisa update.

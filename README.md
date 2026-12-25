@@ -51,6 +51,25 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Laptop ala LocalSend, pembaruan HP dari laptop (PC 4.1.1 · Android 4.1.1)
+
+- **Laptop dibuka di Terima**. Tab di jendela laptop: **Terima · Kirim · File** (Pengaturan di ikon kanan atas).
+  - Terima: nama laptop (✎ untuk ganti), "Siap menerima" atau kemajuan kiriman masuk, pilihan kiriman dari yang
+    belum dikenal (**Tolak / Tanya dulu**), permintaan Terima/Tolak sebagai kartu, folder simpan, Baru masuk.
+  - Kirim: pilih File / Teks / Tempel (atau tarik file, Ctrl+V), lalu ketuk laptop tujuan; file juga bisa ditarik
+    langsung ke baris laptop tujuan. Tab Perangkat lama lewat tombol **Atur perangkat**.
+  - File: seperti sebelumnya; tarik file ke sini = simpan di folder laptop ini.
+  - Browser di HP dan aplikasi Android tidak berubah.
+- **Pilih file** di jendela laptop memakai pemilih file milik DropBridge (pemilih bawaan WebView2 kadang terbuka
+  diperkecil di pojok layar, sehingga tombol terasa tidak bekerja).
+- **Pembaruan laptop**: dicek 30 detik setelah menyala, lalu tiap 6 jam, dan saat Pengaturan dibuka. Bila ada versi
+  baru: kartu di halaman utama + titik oranye di Pengaturan. Pemasangan menunggu kiriman yang sedang masuk selesai.
+- **Pembaruan HP dari laptop**: aplikasi melihat APK di laptop yang tersambung; bila lebih baru, muncul kartu
+  "Versi baru tersedia" di tab Kirim (juga di Lainnya › Tentang). Satu ketukan **Update** di layar Android tetap perlu.
+  Izin "Instal aplikasi tak dikenal" diminta sekali.
+- **Kunci tanda tangan APK tetap**: `Android-App/kunci/dropbridge.keystore` (tidak ikut Git). Simpan cadangannya;
+  hilang = HP harus hapus aplikasi dulu sebelum bisa memasang versi baru.
+
 ## HP ikut cara baru (PC 4.1.0 · Android 4.1.0)
 
 - **Tanpa sambung ulang**: HP yang sudah masuk dengan PIN otomatis jadi **Tepercaya** di laptop (4.1) saat aplikasi

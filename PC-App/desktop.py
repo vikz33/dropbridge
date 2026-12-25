@@ -531,9 +531,22 @@ class Desktop:
             webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
         except Exception:
             pass
+        desk = self
+
+        class PickApi:
+            """Untuk halaman web (window.pywebview.api): pemilih file milik jendela ini, bukan bawaan WebView2."""
+            def pick_files(self):
+                from app import localpick
+                try:
+                    paths = desk.window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True) or []
+                except Exception:
+                    traceback.print_exc()
+                    return None  # halaman memakai pemilih bawaan
+                return localpick.register(paths)
+
         self.window = webview.create_window(
             "DropBridge", self.start_url(), width=1240, height=820, min_size=(400, 560),
-            hidden=START_HIDDEN, text_select=True, background_color="#F7F8F7",
+            hidden=START_HIDDEN, text_select=True, background_color="#F7F8F7", js_api=PickApi(),
         )
         self.window.events.closing += self.on_closing
         storage = str(USER_DIR / "webview")

@@ -52,6 +52,7 @@ object Conn {
                     info.optString("pc_id", "").let { if (it.isNotEmpty()) Prefs.pcId = it }
                     info.optString("os", "").let { if (it.isNotEmpty()) Prefs.pcOs = it }
                     Net.learnRemote(info)
+                    AppUpdate.learn(info)
                 } catch (e: Exception) { /* server lama: tanpa nama PC */ }
                 Pcs.saveActive()
                 Beat.ok()

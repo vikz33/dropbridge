@@ -1,7 +1,7 @@
 """Pembaruan DropBridge dari GitHub Releases. Hanya dari laptop/PC ini (bukan dari HP)."""
 from fastapi import APIRouter, Depends, HTTPException
 
-from .. import events
+from .. import activity, events
 from ..config import FROZEN, settings
 from ..updater import UpdateError, Updater
 from ..version import VERSION
@@ -9,6 +9,7 @@ from .system import _pc_only
 
 router = APIRouter(prefix="/api/update", dependencies=[Depends(_pc_only)])
 updater = Updater(VERSION, settings.data_dir, frozen=FROZEN)
+updater.busy = activity.busy
 
 
 def start() -> None:
@@ -23,8 +24,8 @@ def status():
 
 
 @router.post("/check")
-def check():
-    return updater.check()
+def check(quiet: int = 0):
+    return updater.check(quiet=bool(quiet))
 
 
 @router.post("/install")

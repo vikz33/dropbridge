@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, discovery
+from . import activity, auth, discovery
 from .config import os_label, settings
 from .version import VERSION
 from .netinfo import is_tailscale, lan_urls, remote_urls, tailscale_name
@@ -69,7 +69,14 @@ async def guard(request: Request, call_next):
                 {"detail": f"File terlalu besar (maks {settings.max_upload_mb} MB)."}, status_code=413
             )
 
-    response = await call_next(request)
+    if request.method in ("POST", "PUT") and request.url.path in activity.UPLOADS:
+        activity.begin()
+        try:
+            response = await call_next(request)
+        finally:
+            activity.end()
+    else:
+        response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     if not request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-cache"

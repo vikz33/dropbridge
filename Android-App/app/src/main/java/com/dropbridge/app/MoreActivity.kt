@@ -126,6 +126,12 @@ class MoreActivity : Activity() {
                 addView(pill)
             })
         }
+        AppUpdate.available(c).takeIf { it.isNotEmpty() }?.let { nv ->
+            rows.add(LinearLayout(c).apply {
+                setPadding(Ui.dp(c, 14), Ui.dp(c, 4), Ui.dp(c, 14), Ui.dp(c, 12))
+                addView(Ui.button(c, "Perbarui aplikasi ke $nv (dari laptop)", Ui.Kind.PRIMARY, 48) { AppUpdate.open(this@MoreActivity) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+            })
+        }
         section("Tentang", Ui.group(c, rows))
 
         // ---------- Keluar ----------

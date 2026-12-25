@@ -32,14 +32,14 @@ from typing import Callable, Optional
 
 REPO = "vikz33/dropbridge"
 API_BASE = "https://api.github.com"
-CHECK_EVERY = 12 * 3600  # detik
+CHECK_EVERY = 6 * 3600  # detik (laptop kantor sering menyala berhari-hari)
 FIRST_CHECK_AFTER = 30  # detik setelah DropBridge jalan
 MAX_DOWNLOAD = 600 * 1024 * 1024
 INSTALL_WAIT = 240  # detik menunggu installer menutup DropBridge; lewat ini dianggap gagal
 
 _VER_RE = re.compile(r"^[vV]?(\d+(?:\.\d+){1,3})$")
 _SHA_RE = re.compile(r"\b([0-9a-fA-F]{64})\b")
-_BUSY = ("downloading", "verifying", "installing")
+_BUSY = ("downloading", "verifying", "waiting", "installing")
 
 
 class UpdateError(Exception):
@@ -123,6 +123,7 @@ class Updater:
         self._cancel = threading.Event()
         self._thread: Optional[threading.Thread] = None  # thread pemasangan
         self._loop: Optional[threading.Thread] = None  # thread cek berkala
+        self.busy: Callable[[], bool] = lambda: False  # ada kiriman masuk? (diisi routes/update.py)
         self.s = self._blank()
 
     # ---------- keadaan ----------
@@ -279,7 +280,7 @@ class Updater:
 
     def cancel(self) -> None:
         with self.lock:
-            if self.s["state"] == "downloading":
+            if self.s["state"] in ("downloading", "waiting"):
                 self._cancel.set()
 
     def _set(self, **kw) -> None:
@@ -295,6 +296,10 @@ class Updater:
             shutil.rmtree(upd, ignore_errors=True)
             upd.mkdir(parents=True, exist_ok=True)
             path = self._download(url, upd / name, want, size)
+            while self.busy():  # ada kiriman masuk: tunggu selesai supaya tidak terputus
+                self._set(state="waiting")
+                if self._cancel.wait(2):
+                    raise _Cancelled()
             self._set(state="installing")
             self._launch(path, want)
             end = time.time() + INSTALL_WAIT

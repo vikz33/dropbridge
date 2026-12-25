@@ -1,7 +1,7 @@
 # DropBridge — Ringkasan Proyek untuk Melanjutkan
 
 > Dokumen serah-terima untuk Claude di chat lain. Baca seluruhnya sebelum mengerjakan apa pun.
-> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.1.0 · Android 4.1.0** (4.0 + 4.1 selesai di kode; APK 4.1.0 sudah dibangun, belum diuji di HP sungguhan; bagian 9f, 9g).
+> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.1.1 · Android 4.1.1** (4.0 + 4.1 + 4.1.1 selesai di kode; exe, deb, APK 4.1.1 sudah dibangun di `Rilis`, belum diuji di HP sungguhan; bagian 9f–9h).
 > Android 3.3.1 ke atas belum diuji di HP sungguhan.
 > **Arah: DropBridge 4 "Semua perangkat setara" (bagian 8a, `design/protocol.md`). Berikutnya 4.2 (HP menerima, HP↔HP).**
 
@@ -112,6 +112,7 @@ File utama (paket `com.dropbridge.app`):
 | `Ui`, `Tokens` | komponen UI, warna dari tokens.json, font Plus Jakarta Sans + IBM Plex Mono (offline) |
 | `Peer` (4.1) | protokol 4 dari HP: identitas (`dbpId`), laptop Tepercaya (`dbpLinks` per pc_id), naik kelas dari PIN, sambung kode, kirim (offer + upload lanjut), penerjemah `/api/*` → `/dbp/1/*` untuk laptop sambung-kode (token `dbp:<pc_id>` di `Net`) |
 | `PairSheet` (4.1) | lembar Sambung (kode 4 angka, Kode cocok, Pakai PIN) + `DevRow` baris daftar perangkat |
+| `AppUpdate` (4.1.1) | pembaruan aplikasi dari laptop: versi APK dari `/api/info` (`android`), kartu di tab Kirim, unduh `/api/app/android` ke cache, layar pasang Android |
 | `Prefs` | penyimpanan; `sendTo` = "pc"/"qr", `hubList`, `receiveFromPc`, dll |
 
 - Warna: **teal = laptop/utama, indigo = HP lain/berbagi**. Mode gelap/terang/ikuti HP.
@@ -142,6 +143,7 @@ File utama (paket `com.dropbridge.app`):
 | **3.3.3** | Jalur lokal didahulukan, **Jeda/Lanjut**, banyak file kecil lebih cepat; `.deb` dibangun dari Windows; satu rilis berisi exe + deb + apk — bagian 9c |
 | **3.4.0** | Ekosistem dirapikan, tab **Home** (pilih mode laptop), **mode laptop tamu** (kode tamu, hak Lihat/Unduh) — bagian 9d. Susulan: pesan galat pembaruan menyebut penyebab (sertifikat, DNS, waktu habis, firewall) |
 | **3.4.1** | Alamat benar saat VPN aktif, rahasia per perangkat, "Keluarkan semua" mencabut yang offline — bagian 9e |
+| **4.1.1** | Laptop ala LocalSend (Terima · Kirim · File), Pilih file di jendela laptop diperbaiki, kabar pembaruan di halaman utama + tunggu kiriman, HP diperbarui dari laptop, kunci APK tetap — bagian 9h |
 | **4.1.0** | HP ikut cara baru: naik kelas otomatis dari PIN, tab Perangkat di aplikasi, sambung kode dari HP, kirim sekali ke yang belum dikenal — bagian 9g |
 | **4.0.0** | Semua perangkat setara (PC): dbp/1, Tepercaya/Sekitar, kode 4 angka, Terima/Tolak, antrean laptop; mode tamu & relay dihapus — bagian 9f |
 
@@ -283,6 +285,13 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 - **Uji**: `test_dbp.py` 53 lulus (termasuk naik kelas dan simulasi persis permintaan `Peer.kt`: rumus kode, foto bernomor ke folder bertingkat, teks, jelajah, buat folder, putus), `test_security.py` 26 lulus, Kotlin dan APK release berhasil dibangun. **Belum diuji di HP sungguhan.**
 - **Uji pengguna yang perlu**: (1) update laptop ke 4.1 dan HP gudang ke APK 4.1 → kirim foto seperti biasa (harus tetap jalan) dan HP muncul di Tepercaya laptop. (2) Di HP tab Perangkat › Sekitar › Sambung ke laptop lain → kode sama → kirim + Lihat isi. (3) Kirim file sekali ke laptop yang belum disambung → Terima di laptop → masuk folder Masuk.
 - **Catatan alat**: di lingkungan Claude `build_apk.bat` gagal memanggil `gradlew.bat` (cmd tidak mencari di folder kerja); pakai `.\gradlew.bat assembleRelease` dari PowerShell lalu salin APK ke `Rilis`.
+
+## 9h. Laptop ala LocalSend + pembaruan (PC 4.1.1 · Android 4.1.1, 25 Des 2026)
+- **Web, hanya laptop ini** (`lapMode()` = `isOnPc && myLocal`): nav Terima · Kirim · File; Perangkat disembunyikan dari nav (tetap di `#/perangkat`, tombol "Atur perangkat"). Rute: kosong/`#/` → `recv`, `#/terima`, `#/kirim`. `pageRecv`: status dari `GET /api/receiving` (sibuk = `activity.busy(4)`, kiriman terakhir dari `inbox`), kartu permintaan (`recvAsks`, dialog askDlg tidak muncul selama di Terima), Tolak/Tanya dulu = `accept_unknown`. `pageKirim`: `staged` (pilih/tarik/tempel), baris laptop dari `hubPeers` (HP disembunyikan sampai 4.2), ketuk/tarik ke baris → `setTgt(peer)` + `enqueue`; kartu unggahan dipindah ke `#kUpSlot`. Tab File: tarik file = simpan di laptop ini.
+- **Pilih file** (`desktop.py` `PickApi.pick_files` → `app/localpick.py` → `GET /api/localpick/<kode>`): pemilih bawaan WebView2 terbuka diperkecil (bilah "Open" di pojok kiri bawah). Web memakai `nativePick()` bila `window.pywebview.api` ada, lalu file dibaca lewat server lokal dan dikirim seperti biasa.
+- **Pembaruan laptop**: `CHECK_EVERY` 6 jam; cek diam saat Pengaturan dibuka (`/api/update/check?quiet=1`); kartu `#updBanner` + titik di `#setBtn`; "Nanti" disimpan (`db_updLater`). Status baru `waiting`: setelah unduh, tunggu `activity.busy()` (middleware menghitung unggahan `/api/files/upload*`, `/dbp/1/upload`), bisa dibatalkan.
+- **Android**: `AppUpdate` (lihat bagian 4). Rilis ditandatangani `Android-App/kunci/dropbridge.keystore` (salinan kunci debug laptop Windows yang dipakai sejak awal; sidik SHA-256 sama dengan APK 4.1.0). Tanpa berkas itu jatuh ke kunci debug.
+- **Uji**: test_dbp 53, test_security 26, test_updater lulus. Dicoba di browser dengan dua server: Terima, Kirim (pilih → ketuk Laptop B), kartu Terima di B, Baru masuk; kartu pembaruan dan "Menunggu kiriman selesai" (data tiruan). Pilih file dicoba di jendela desktop uji (pemilih penuh, file tersimpan). **Belum**: HP sungguhan, pemasangan pembaruan sungguhan.
 
 ## 10. Bug yang pernah terjadi (agar tidak terulang)
 - Kelas CSS `.lg` dipakai dua kali (legenda vs tombol besar) → "Pilih file" di HP rusak. Legenda kini `.lgd`.

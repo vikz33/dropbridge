@@ -42,6 +42,7 @@ class MainActivity : Activity() {
     private lateinit var folderHint: TextView
     private lateinit var warnCard: LinearLayout
     private lateinit var inCard: LinearLayout
+    private lateinit var updCard: LinearLayout
     private lateinit var inText: TextView
     private lateinit var warnText: TextView
     private lateinit var xferCard: LinearLayout
@@ -146,6 +147,10 @@ class MainActivity : Activity() {
         scr = Ui.screen(this, "Kirim", " ", back = false, nav = Ui.TAB_SEND)
         builtDark = Ui.dark
         val col = scr.content
+
+        // ---------- Muncul saat perlu: versi baru aplikasi di laptop (4.1.1) ----------
+        updCard = AppUpdate.card(this) {}
+        col.addView(updCard, Ui.lp(c, b = 12))
 
         // ---------- Muncul saat perlu: file dari laptop sudah tersimpan ----------
         inCard = LinearLayout(c).apply {
@@ -506,6 +511,7 @@ class MainActivity : Activity() {
         shareBtn.visibility = if (qr) View.VISIBLE else View.GONE
         guestCard.visibility = if (qr) View.VISIBLE else View.GONE
         if (qr) refreshQr(guests) else refreshRoute(ok, line)
+        AppUpdate.bind(updCard)
         refreshFolders()
         // Menunggu izin dari laptop: cek lagi tiap 4 detik sampai diizinkan atau ditolak
         val now0 = System.currentTimeMillis()

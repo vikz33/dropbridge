@@ -49,6 +49,25 @@ def _pc_only(request: Request) -> None:
         raise HTTPException(status_code=403, detail="Hanya bisa dari PC tempat DropBridge berjalan.")
 
 
+# ---------- Halaman Terima di laptop (4.1.1) ----------
+@router.get("/receiving", dependencies=[Depends(_pc_only)])
+def receiving():
+    """Sedang menerima? + kiriman terakhir (dari kabar file masuk)."""
+    from .. import activity, inbox
+    b = inbox.since(0)["batches"]
+    return {"busy": activity.busy(quiet=4), "last": b[-1] if b else None, "recent": list(reversed(b[-6:]))}
+
+
+# ---------- File dari pemilih jendela DropBridge (4.1.1) ----------
+@router.get("/localpick/{tok}", dependencies=[Depends(_pc_only)])
+def localpick_file(tok: str):
+    from .. import localpick
+    p = localpick.take(tok)
+    if not p:
+        raise HTTPException(status_code=404, detail="File pilihan sudah kedaluwarsa. Pilih lagi.")
+    return FileResponse(p, media_type="application/octet-stream")
+
+
 # ---------- Aplikasi Android ----------
 @router.get("/app/android")
 def download_android():
