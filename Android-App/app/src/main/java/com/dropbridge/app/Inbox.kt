@@ -45,6 +45,7 @@ object Inbox {
         try {
             val base = Net.ensureServer() ?: return 0
             val token = Net.ensureToken(base)
+            if (Net.codeMode(token)) return 0  // laptop→HP lewat sambungan kode menyusul di 4.2
             val items = Net.getJson(base, token, "/api/outbox").optJSONArray("items") ?: return 0
             if (items.length() == 0) return 0
             var got = 0

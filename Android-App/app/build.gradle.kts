@@ -11,8 +11,8 @@ android {
         applicationId = "com.dropbridge.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 40000
-        versionName = "4.0.0"
+        versionCode = 40100
+        versionName = "4.1.0"
     }
 
     buildTypes {

@@ -39,7 +39,8 @@ def my_name() -> str:
 
 def me() -> dict:
     return {"dbp": DBP, "id": settings.device_id, "name": my_name(), "kind": "laptop",
-            "os": os_label().lower(), "app": VERSION, "port": settings.port, "tls": False}
+            "os": os_label().lower(), "app": VERSION, "port": settings.port, "tls": False,
+            "pc_id": settings.pc_id}
 
 
 # ---------- Tepercaya ----------

@@ -715,7 +715,7 @@ object Ui {
         a.overridePendingTransition(0, 0)
     }
 
-    /** Menu bawah: Kirim, File, Ekosistem. Pengaturan lewat ikon di kepala layar. */
+    /** Menu bawah: Kirim, File, Perangkat. Pengaturan lewat ikon di kepala layar. */
     fun bottomNav(a: Activity, active: Int): View {
         val row = LinearLayout(a).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -724,7 +724,7 @@ object Ui {
         val items = listOf(
             Triple("Kirim", Icon.SEND, TAB_SEND),
             Triple("File", Icon.FOLDER, TAB_FILES),
-            Triple("Ekosistem", Icon.ORBIT, TAB_HOST),
+            Triple("Perangkat", Icon.LAPTOP, TAB_HOST),
         )
         for ((label, icon, tab) in items) {
             if (tab == TAB_FILES && Prefs.role == "send" && active != TAB_FILES) continue  // HP "hanya kirim": tanpa menu File

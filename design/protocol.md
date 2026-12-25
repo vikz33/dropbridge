@@ -142,12 +142,20 @@ Kode: `not_paired`, `forbidden` (hak kurang), `rejected`, `expired`, `too_many`,
 | Lama | Jadi |
 |---|---|
 | HP di `trusted.json` dengan hak `full` | Tepercaya, semua hak kecuali `manage` |
-| HP dengan hak `send` | Tepercaya, hanya `auto_accept` |
+| HP dengan hak `send` | Tepercaya: `auto_accept`, `choose_folder`, `mkdir` (sama dengan yang boleh dilakukan sekarang) |
+| HP dengan hak `view` / `get` | seperti `send` + `view` (`get` juga `download`) |
 | Mode tamu, kode tamu, `/api/guest/*`, `/api/mode`, `guard` | dihapus di 4.0 |
 | Relay laptop→laptop `/api/remote/*`, `data/peers.json` lama | dihapus di 4.0 (laptop lain disambung ulang lewat 5.2) |
 | Outbox `/api/outbox/*` (laptop→HP model tarik) | diganti antrean kirim laptop (4.2, setelah HP bisa menerima) |
 | `/api/files/*`, `/api/folders/*`, login PIN | tetap untuk **browser** dan HP 3.x; untuk HP aplikasi dihapus di 4.2 |
 | `HostServer` (tamu browser di HP) | tetap, digabung ke `PeerServer` yang juga melayani `/dbp/1/` |
+
+### 7.1 Naik kelas (4.1)
+
+`POST /dbp/1/pair/upgrade` dengan `Authorization: Bearer <token sesi PIN lama>` dan isi `{"from": {id, name, kind, os, port}}`.
+Bila sesi masih berlaku dan sudah diizinkan, laptop langsung menyimpan HP itu sebagai Tepercaya (hak dari tabel di atas)
+dan menjawab `{"status":"accepted","secret","grants","me"}`. Tanpa kode, karena PIN dan izin sudah pernah diberikan.
+Sesi ditolak/kedaluwarsa → 401 `not_paired` (HP lalu memakai Sambung biasa).
 
 ## 8. Tahapan
 

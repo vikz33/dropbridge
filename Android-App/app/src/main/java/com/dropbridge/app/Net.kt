@@ -59,6 +59,13 @@ object Net {
     }
 
     private fun request(method: String, url: String, token: String?, body: String?, timeoutMs: Int): Pair<Int, String> {
+        if (token != null && token.startsWith(Peer.TOKEN)) {
+            val l = Peer.link(token.removePrefix(Peer.TOKEN))
+                ?: return Pair(401, JSONObject().put("detail", "Sambungan diputus. Sambungkan lagi di tab Perangkat.").toString())
+            val r = Peer.request(method, url, body, l, timeoutMs)
+            if (r.first == 401) Peer.forget(l.pcId)  // laptop memutus HP ini
+            return r
+        }
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.requestMethod = method
@@ -318,8 +325,29 @@ object Net {
     @Volatile private var tokenBase = ""
     @Volatile private var tokenAt = 0L
 
+    /** Koneksi mentah (gambar kecil, unduhan) dengan izin yang benar: token PIN, atau jalur baru untuk laptop sambung-kode. */
+    fun open(url: String, token: String): HttpURLConnection {
+        if (token.startsWith(Peer.TOKEN)) {
+            val l = Peer.link(token.removePrefix(Peer.TOKEN)) ?: throw NetError(401, "Sambungan diputus. Sambungkan lagi di tab Perangkat.")
+            val u = Peer.mapUrl(url) ?: throw NetError(403, "Fitur ini butuh sambungan PIN.")
+            val c = URL(u).openConnection() as HttpURLConnection
+            c.setRequestProperty("User-Agent", UA)
+            Peer.auth(c, l)
+            return c
+        }
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.setRequestProperty("User-Agent", UA)
+        c.setRequestProperty("Authorization", "Bearer $token")
+        return c
+    }
+
+    /** Laptop aktif disambung dengan kode (tanpa PIN): fitur yang hanya ada di jalur PIN disembunyikan/dilewati. */
+    fun codeMode(token: String): Boolean = token.startsWith(Peer.TOKEN)
+
     @Synchronized
     fun ensureToken(base: String, force: Boolean = false): String {
+        // Laptop yang disambung dengan kode 4 angka: tanpa PIN, semua lewat jalur baru (dbp/1)
+        Peer.codeOnly(Prefs.pcId)?.let { if (Prefs.pin.isEmpty()) { Prefs.role = it.role; return Peer.TOKEN + it.pcId } }
         if (!force) {
             val t = Prefs.token
             if (t.isNotEmpty()) {
@@ -330,6 +358,7 @@ object Net {
                     val j = try { JSONObject(r.second) } catch (e: Exception) { JSONObject() }
                     Prefs.role = j.optString("role", "full")
                     if (j.optBoolean("pending")) throw NetError(403, PENDING)
+                    Peer.upgradeLater(base, Prefs.pcId, t)
                     return t
                 }
                 if (r.first == 401 && detail(r.second, "").startsWith("Ditolak")) {
@@ -339,7 +368,7 @@ object Net {
             }
         }
         val pin = Prefs.pin
-        if (pin.isEmpty()) throw NetError(401, "Belum ada PIN. Isi PIN dari layar PC.")
+        if (pin.isEmpty()) throw NetError(401, "Belum tersambung. Sambungkan laptop di tab Perangkat.")
         // Rahasia perangkat disimpan per PC (dikenali dari pc_id), supaya kode perangkat saja tidak cukup untuk ditiru.
         val info = request("GET", "$base/api/info", null, null, 4000)
         val pcId = try { JSONObject(info.second).optString("pc_id") } catch (e: Exception) { "" }
@@ -356,6 +385,7 @@ object Net {
                 Prefs.token = t
                 Prefs.role = j.optString("role", "full")
                 if (j.optBoolean("pending")) throw NetError(403, PENDING)
+                Peer.upgradeLater(base, Prefs.pcId, t)
                 return t
             }
         }
@@ -468,6 +498,11 @@ object Net {
      * yang sudah sampai (bukan dari nol). Server melewati file yang isinya sudah ada (duplicate).
      */
     fun upload(base: String, token: String, item: Item, onProgress: (Long) -> Unit): UploadResult {
+        if (codeMode(token)) {
+            val l = Peer.link(token.removePrefix(Peer.TOKEN)) ?: throw NetError(401, "Sambungan diputus. Sambungkan lagi di tab Perangkat.")
+            try { return Peer.upload(base, l, item, onProgress) }
+            catch (e: NetError) { if (e.code == 401) Peer.forget(l.pcId); throw e }
+        }
         val f = File(item.path)
         val total = f.length()
         var offset = if (total <= SMALL && item.id !in tried) 0L else uploadOffset(base, token, item)

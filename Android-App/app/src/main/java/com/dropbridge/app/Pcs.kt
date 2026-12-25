@@ -47,7 +47,7 @@ object Pcs {
     @Synchronized
     fun saveActive() {
         val cur = active()
-        if (cur.server.isEmpty() || cur.pin.isEmpty()) return
+        if (cur.server.isEmpty() || (cur.pin.isEmpty() && Peer.codeOnly(cur.id) == null)) return
         val rest = all().filter { !same(it, cur) }
         write(listOf(cur) + rest)
     }
@@ -97,7 +97,16 @@ object Pcs {
         Beat.reset()
     }
 
-    fun forget(e: PcEntry) = write(all().filter { !same(it, e) })
+    fun forget(e: PcEntry) {
+        write(all().filter { !same(it, e) })
+        if (Peer.link(e.id) != null) Thread { Peer.unpair(e.server, e.id) }.start()
+    }
+
+    /** Laptop baru yang disambung dengan kode 4 angka (tanpa PIN): jadikan tujuan aktif dan simpan. */
+    fun startPaired(base: String, pcId: String, name: String, os: String, version: String) {
+        startNew(Net.Found(base, pcId, name, os, version), "")
+        saveActive()
+    }
 
     fun isActive(e: PcEntry): Boolean = same(e, active())
 }

@@ -72,7 +72,7 @@ object PcPicker {
         val btns = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         val again = Ui.button(c, "Cari ulang", Ui.Kind.OUTLINE, 50) {}
         val manual = Ui.button(c, "Isi manual", Ui.Kind.OUTLINE, 50) {
-            d.dismiss(); Ui.goTab(act, Ui.TAB_HOST)  // PIN + alamat manual ada di Ekosistem › Laptop
+            d.dismiss(); Ui.goTab(act, Ui.TAB_HOST)  // alamat manual ada di tab Perangkat
         }
         btns.addView(again, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))
         btns.addView(manual, Ui.lp(c, 0, Ui.WRAP, l = 5, weight = 1f))
@@ -139,7 +139,7 @@ object PcPicker {
                     d.dismiss()
                 }, long = {
                     AlertDialog.Builder(act).setTitle("Lupakan ${e.label}?")
-                        .setMessage("PIN dan alamatnya dihapus dari HP ini. Untuk memakai lagi, masukkan PIN-nya.")
+                        .setMessage("Sambungannya dihapus dari HP ini. Untuk memakai lagi, sambungkan dengan kode atau PIN.")
                         .setPositiveButton("Lupakan") { _, _ -> if (!sel) { Pcs.forget(e); render() } }
                         .setNegativeButton("Batal", null).show()
                 }), Ui.lp(c, b = 4))
@@ -148,8 +148,8 @@ object PcPicker {
             val known = saved.map { it.id }.filter { it.isNotEmpty() }.toSet()
             for (f in found.filter { it.id.isEmpty() || it.id !in known }) {
                 if (saved.any { it.server == f.base && it.id.isEmpty() }) continue
-                list.addView(row(f.host.ifEmpty { f.base.removePrefix("http://") }, f.os, "PC baru di Wi-Fi ini · ketuk lalu masukkan PIN", true, false, click = {
-                    askPin(act, f) { if (onQr != null) Prefs.sendTo = "pc"; d.dismiss(); onChanged() }
+                list.addView(row(f.host.ifEmpty { f.base.removePrefix("http://") }, f.os, "Laptop baru di Wi-Fi ini · ketuk untuk menyambung", true, false, click = {
+                    PairSheet.open(act, f) { if (onQr != null) Prefs.sendTo = "pc"; d.dismiss(); onChanged() }
                 }), Ui.lp(c, b = 4))
             }
             if (list.childCount == 0) {

@@ -18,7 +18,7 @@ object Beat {
 
     /** Laptop tujuan sedang terjangkau (bukti baru dari denyut atau sambungan terakhir berhasil). */
     fun alive(): Boolean {
-        if (Prefs.pin.isEmpty() || Status.line == Net.PENDING || fails >= 2) return false
+        if (!Peer.hasLogin() || Status.line == Net.PENDING || fails >= 2) return false
         return System.currentTimeMillis() - lastOk < 25_000 || Status.line.startsWith("Tersambung")
     }
 
@@ -34,7 +34,7 @@ object Beat {
 
     /** Dipanggil tiap detik oleh layar yang terlihat. */
     fun tick() {
-        if (busy || Conn.busy || Prefs.pin.isEmpty() || Status.line == Net.PENDING) return
+        if (busy || Conn.busy || !Peer.hasLogin() || Status.line == Net.PENDING) return
         val now = System.currentTimeMillis()
         // Saat terputus, cari ulang (termasuk alamat baru / Tailscale) lebih jarang: tiap 20 detik
         if (now - lastTry < if (fails >= 2) 20_000 else 10_000) return

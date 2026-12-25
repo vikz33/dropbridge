@@ -180,6 +180,78 @@ try:
     st, d = call(B, "POST", "/dbp/1/offer", {"from": who, "files": [{"fid": "f1", "name": "q", "size": 1}]})
     check("accept_unknown mati → 403 forbidden", st == 403 and d.get("error") == "forbidden")
     check("nama baru tampil di info", call(B, "GET", "/dbp/1/info")[1]["name"] == "Laptop Bee")
+
+    print("HP 3.x naik kelas (PIN lama → Tepercaya tanpa kode)")
+    def hp_login(dev, key):
+        h = {"x-forwarded-for": "192.168.1.77"}
+        return call(A, "POST", "/api/login", {"pin": "111222", "device": dev, "key": key}, headers=h)[1]
+    def approve(role):
+        pend = call(A, "GET", "/api/devices/pending", token=ta)[1]["pending"][0]
+        call(A, "POST", f"/api/devices/{pend['id']}/approve", {"role": role}, token=ta)
+    phone = {"id": "hp-gudang-0000000001", "name": "HONOR Gudang", "kind": "phone", "os": "android"}
+    st, d = call(A, "POST", "/dbp/1/pair/upgrade", {"from": phone}, token="token-palsu")
+    check("tanpa sesi sah: 401 not_paired", st == 401 and d.get("error") == "not_paired")
+    x = hp_login("a5551", "")
+    st, d = call(A, "POST", "/dbp/1/pair/upgrade", {"from": phone}, token=x["token"])
+    check("sesi yang masih menunggu izin tidak bisa naik kelas", st == 401)
+    approve("send")
+    k = hp_login("a5551", x["key"])
+    st, d = call(A, "POST", "/dbp/1/pair/upgrade", {"from": phone}, token=k["token"])
+    g = d.get("grants", {})
+    check("HP 'Hanya kirim' naik kelas: kirim, pilih folder, buat folder; tanpa lihat/kelola",
+          st == 200 and d["status"] == "accepted" and d.get("secret") and g.get("auto_accept") and g.get("choose_folder")
+          and g.get("mkdir") and not g.get("view") and not g.get("manage") and d["me"]["id"] == ia["id"])
+    hsec = {"X-DBP-From": phone["id"], "Authorization": "Bearer " + d["secret"]}
+    st, o = call(A, "POST", "/dbp/1/offer", {"from": phone, "folder": "TCKU 1234567", "files": [{"fid": "f1", "name": "Foto 01.jpg", "size": 3}]}, headers=hsec)
+    check("HP langsung kirim ke folder pilihan tanpa ditanya", st == 200 and o["status"] == "accepted" and o["folder"] == "TCKU 1234567")
+    st, _ = call(A, "PUT", f"/dbp/1/upload?offer={o['offer']}&fid=f1&offset=0", raw=b"jpg", headers=hsec)
+    check("foto tersimpan di laptop", st == 200 and (A_dir / "TCKU 1234567" / "Foto 01.jpg").exists())
+    check("HP tanpa hak lihat: folder ditolak", call(A, "GET", "/dbp/1/folders", headers=hsec)[0] == 403)
+    big = {"fid": "vid-77", "name": "Video.mp4", "size": 6}
+    _, o1 = call(A, "POST", "/dbp/1/offer", {"from": phone, "folder": "TCKU 1234567", "files": [big]}, headers=hsec)
+    call(A, "PUT", f"/dbp/1/upload?offer={o1['offer']}&fid=vid-77&offset=0", raw=b"abc", headers=hsec)
+    _, o2 = call(A, "POST", "/dbp/1/offer", {"from": phone, "folder": "TCKU 1234567", "files": [big]}, headers=hsec)
+    _, pos = call(A, "GET", f"/dbp/1/upload?offer={o2['offer']}&fid=vid-77", headers=hsec)
+    st, d3 = call(A, "PUT", f"/dbp/1/upload?offer={o2['offer']}&fid=vid-77&offset=3", raw=b"def", headers=hsec)
+    check("putus di tengah, tawaran baru: lanjut dari byte ke-3",
+          pos.get("received") == 3 and st == 200 and (A_dir / "TCKU 1234567" / "Video.mp4").read_bytes() == b"abcdef")
+    check("info laptop menyebut pc_id lama", bool(call(A, "GET", "/dbp/1/info")[1].get("pc_id")))
+    call(A, "PATCH", f"/api/peers/{phone['id']}", {"grants": {"view": True}}, token=ta)
+    k2 = hp_login("a5551", x["key"])
+    st, d2 = call(A, "POST", "/dbp/1/pair/upgrade", {"from": phone}, token=k2["token"])
+    check("naik kelas ulang: hak yang diatur di laptop tetap", st == 200 and d2["grants"].get("view") is True)
+    _, ova = call(A, "GET", "/api/peers", token=ta)
+    check("HP tampil di Tepercaya laptop", any(t["id"] == phone["id"] and t["kind"] == "phone" for t in ova["trusted"]))
+
+    print("HP 4.1 sambung dengan kode (meniru Peer.kt)")
+    import hashlib, secrets as _s
+    hp2 = {"id": "Zx9_kQ2mVb7LpR4tYw1nAa", "name": "HP Gudang 2", "kind": "phone", "os": "android", "port": 0}
+    nonce = _s.token_hex(16)
+    st, ps = call(A, "POST", "/dbp/1/pair/start", {"from": hp2, "nonce": nonce})
+    x1, x2 = sorted([hp2["id"], ps["id"]])
+    kode = "%04d" % (int(hashlib.sha256((x1 + x2 + nonce + ps["nonce"]).encode()).hexdigest()[:8], 16) % 10000)
+    pr = [q for q in call(A, "GET", "/api/peers/prompts", token=ta)[1]["prompts"] if q["kind"] == "pair" and q["from"]["id"] == hp2["id"]]
+    check("kode di HP (rumus Kotlin) = kode di laptop", st == 200 and pr and pr[0]["code"] == kode)
+    call(A, "POST", f"/api/peers/prompts/{pr[0]['id']}", {"accept": True, "grants": {"auto_accept": True, "choose_folder": True, "view": True, "mkdir": True}}, token=ta)
+    st, cf = call(A, "POST", "/dbp/1/pair/confirm", {"pair": ps["pair"]})
+    h2 = {"X-DBP-From": hp2["id"], "Authorization": "Bearer " + cf.get("secret", "")}
+    check("HP tersambung dengan kode, info punya pc_id untuk dicocokkan", st == 200 and cf["status"] == "accepted"
+          and call(A, "GET", "/dbp/1/info")[1]["pc_id"])
+    st, o = call(A, "POST", "/dbp/1/offer", {"from": hp2, "folder": "Gudang/30-23", "name_mode": "otomatis", "seq": "Foto",
+                 "files": [{"fid": "q-1", "name": "IMG_9.jpg", "size": 4, "mtime": None}]}, headers=h2)
+    st2, up = call(A, "PUT", f"/dbp/1/upload?offer={o['offer']}&fid=q-1&offset=0", raw=b"abcd", headers=h2)
+    check("foto antrean: folder bertingkat + nama otomatis Foto 01", st == 200 and st2 == 200 and up["saved"] == "Foto 01.jpg"
+          and (A_dir / "Gudang" / "30-23" / "Foto 01.jpg").exists())
+    st, o = call(A, "POST", "/dbp/1/offer", {"from": hp2, "text": "TCKU 6177329 segel 55"}, headers=h2)
+    check("kirim teks lewat tawaran", st == 200 and o["status"] == "accepted")
+    st, fl = call(A, "GET", "/dbp/1/files?folder=Gudang%2F30-23", headers=h2)
+    check("tab File: daftar isi folder", st == 200 and any(f["name"] == "Foto 01.jpg" for f in fl["files"]))
+    st, fo = call(A, "POST", "/dbp/1/folders", {"path": "Gudang/31-01"}, headers=h2)
+    check("buat folder dari HP", st == 200 and fo["folder"] == "Gudang/31-01")
+    st, _ = call(A, "DELETE", "/dbp/1/pair", headers=h2)
+    st2, o = call(A, "POST", "/dbp/1/offer", {"from": hp2, "files": [{"fid": "z", "name": "z.jpg", "size": 1}]}, headers=h2)
+    check("HP memutus: laptop lupa, kiriman berikutnya ditanya Terima/Tolak (202)", st == 200 and st2 == 202)
+
 except Exception:
     import traceback
     traceback.print_exc()

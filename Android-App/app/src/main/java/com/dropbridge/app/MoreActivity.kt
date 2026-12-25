@@ -129,7 +129,7 @@ class MoreActivity : Activity() {
         section("Tentang", Ui.group(c, rows))
 
         // ---------- Keluar ----------
-        if (Prefs.pin.isNotEmpty() || Prefs.token.isNotEmpty()) {
+        if (Peer.hasLogin() || Prefs.token.isNotEmpty()) {
             col.addView(Ui.button(c, "Keluar dari ${Prefs.pcName.ifEmpty { "laptop" }}", Ui.Kind.OUTLINE, 52) { askLogout() }.apply {
                 setTextColor(Ui.DANGER)
                 background = Ui.ripple(c, Ui.CARD, 12, Tokens.DANGER_SOFT)
@@ -223,11 +223,15 @@ class MoreActivity : Activity() {
         val pc = Prefs.pcName.ifEmpty { "laptop" }
         AlertDialog.Builder(this)
             .setTitle("Keluar dari $pc?")
-            .setMessage("Untuk mengirim lagi, perlu PIN dari laptop (dan izin bila diminta). Antrean di HP tetap tersimpan.")
+            .setMessage("Untuk mengirim lagi, sambungkan lagi dengan kode atau PIN dari laptop. Antrean di HP tetap tersimpan.")
             .setPositiveButton("Keluar") { _, _ ->
                 val base = Net.current.ifEmpty { Prefs.server }
                 val token = Prefs.token
-                Thread { if (base.isNotEmpty() && token.isNotEmpty()) Net.logout(base, token) }.start()
+                val pcId = Prefs.pcId
+                Thread {
+                    if (base.isNotEmpty() && token.isNotEmpty()) Net.logout(base, token)
+                    if (base.isNotEmpty()) Peer.unpair(base, pcId)  // juga hilang dari Tepercaya di laptop
+                }.start()
                 Pcs.forgetLogin()  // PIN juga dilupakan di daftar PC, jadi masuk lagi perlu PIN
                 Prefs.token = ""
                 Prefs.pin = ""

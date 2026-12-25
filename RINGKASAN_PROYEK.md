@@ -1,9 +1,9 @@
 # DropBridge — Ringkasan Proyek untuk Melanjutkan
 
 > Dokumen serah-terima untuk Claude di chat lain. Baca seluruhnya sebelum mengerjakan apa pun.
-> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.0.0 · Android 4.0.0** (4.0 PC selesai di kode, belum di-build/diuji pengguna; bagian 9f).
-> Android 3.3.1 ke atas belum diuji di HP sungguhan; Android 3.4.1 dan 4.0.0 (hanya naik versi) belum dikompilasi.
-> **Arah: DropBridge 4.0 "Semua perangkat setara" (bagian 8a, `design/protocol.md`). Berikutnya 4.1 Android.**
+> Kondisi per **25 Desember 2026**, versi terakhir **PC 4.1.0 · Android 4.1.0** (4.0 + 4.1 selesai di kode; APK 4.1.0 sudah dibangun, belum diuji di HP sungguhan; bagian 9f, 9g).
+> Android 3.3.1 ke atas belum diuji di HP sungguhan.
+> **Arah: DropBridge 4 "Semua perangkat setara" (bagian 8a, `design/protocol.md`). Berikutnya 4.2 (HP menerima, HP↔HP).**
 
 ---
 
@@ -100,7 +100,7 @@ File utama (paket `com.dropbridge.app`):
 |---|---|
 | `MainActivity` | Tab **Kirim**: kartu tujuan (laptop+folder ATAU HP tanpa aplikasi/QR), Foto langsung, Pilih file, baris ikon (Semua folder, Muat ulang, Teks, Antrean, Foto kecil, Tambah perangkat) |
 | `BrowseActivity` | Tab **File**: daftar/ikon, isi folder, unduh + penanda "sudah di HP" (Downloaded.kt) |
-| `HostActivity` | Tab **Ekosistem**: peta tata surya (OrbitMap), kartu Laptop (Ganti, isi alamat manual), bagian HP lain (Berbagi dengan HP lain + tamu) |
+| `HostActivity` | Tab **Perangkat** (4.1; dulu Ekosistem): daftar Tepercaya / Sekitar (`renderDevices`), Kirim file sekali ke yang belum dikenal, peta hanya lewat "Tampilan peta". Sisa lama: peta tata surya (OrbitMap), kartu Laptop (Ganti, isi alamat manual), bagian HP lain (Berbagi dengan HP lain + tamu) |
 | `MoreActivity` | Pengaturan: Perangkat ini, Pengiriman, Tentang (versi cocok?), Keluar |
 | `OrbitMap` | peta planet; ketuk planet → detail → **Kirim ke sini** |
 | `Beat` | cek denyut laptop tiap 10 dtk saat layar terlihat; gagal 2× = tidak terjangkau |
@@ -109,6 +109,8 @@ File utama (paket `com.dropbridge.app`):
 | `Queue`, `Uploader`, `UploadService`, `AutoSend` | antrean + kirim lanjut + kirim otomatis (JobScheduler) |
 | `Inbox` (+`InboxJob`) | ambil kiriman laptop→HP (tiap 10 dtk saat terbuka, tiap 15 mnt di latar) |
 | `Ui`, `Tokens` | komponen UI, warna dari tokens.json, font Plus Jakarta Sans + IBM Plex Mono (offline) |
+| `Peer` (4.1) | protokol 4 dari HP: identitas (`dbpId`), laptop Tepercaya (`dbpLinks` per pc_id), naik kelas dari PIN, sambung kode, kirim (offer + upload lanjut), penerjemah `/api/*` → `/dbp/1/*` untuk laptop sambung-kode (token `dbp:<pc_id>` di `Net`) |
+| `PairSheet` (4.1) | lembar Sambung (kode 4 angka, Kode cocok, Pakai PIN) + `DevRow` baris daftar perangkat |
 | `Prefs` | penyimpanan; `sendTo` = "pc"/"qr", `hubList`, `receiveFromPc`, dll |
 
 - Warna: **teal = laptop/utama, indigo = HP lain/berbagi**. Mode gelap/terang/ikuti HP.
@@ -139,6 +141,7 @@ File utama (paket `com.dropbridge.app`):
 | **3.3.3** | Jalur lokal didahulukan, **Jeda/Lanjut**, banyak file kecil lebih cepat; `.deb` dibangun dari Windows; satu rilis berisi exe + deb + apk — bagian 9c |
 | **3.4.0** | Ekosistem dirapikan, tab **Home** (pilih mode laptop), **mode laptop tamu** (kode tamu, hak Lihat/Unduh) — bagian 9d. Susulan: pesan galat pembaruan menyebut penyebab (sertifikat, DNS, waktu habis, firewall) |
 | **3.4.1** | Alamat benar saat VPN aktif, rahasia per perangkat, "Keluarkan semua" mencabut yang offline — bagian 9e |
+| **4.1.0** | HP ikut cara baru: naik kelas otomatis dari PIN, tab Perangkat di aplikasi, sambung kode dari HP, kirim sekali ke yang belum dikenal — bagian 9g |
 | **4.0.0** | Semua perangkat setara (PC): dbp/1, Tepercaya/Sekitar, kode 4 angka, Terima/Tolak, antrean laptop; mode tamu & relay dihapus — bagian 9f |
 
 Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di HP sungguhan; 3.3.3 dan 3.4.1 bahkan belum dikompilasi (lihat bagian 9).
@@ -194,7 +197,7 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 ### Untuk dikerjakan (urut)
 1. **Tunggu hasil uji pengguna** (daftar cek di bawah + uji 3.3.2–3.4.1 di 9b–9e). Perbaiki bug yang dilaporkan dulu.
 2. ~~Pertanyaan terbuka~~ sudah diputuskan 25 Des (`design/protocol.md` bagian 9): nama bawaan = nama komputer/model HP; terima dari yang belum dikenal **menyala** (Terima/Tolak, bisa dimatikan); batas **2 GB** per tawaran dari yang belum dikenal.
-3. ~~4.0 — PC~~ selesai di kode 25 Des (bagian 9f). Sisa: build + uji pengguna Windows ↔ Mint. Lalu **4.1 Android** (kirim + jelajah lewat dbp/1), 4.2, 4.3 (lihat 8a).
+3. ~~4.0 — PC~~ dan ~~4.1 — Android~~ selesai di kode 25 Des (bagian 9f, 9g). Sisa: build PC + uji pengguna (dua laptop, dan HP gudang setelah update). Lalu **4.2** (HP menerima: HP↔HP, laptop→HP lewat dbp, Teks lewat dbp, jalur lama untuk aplikasi dihapus), 4.3 TLS.
 4. Dibatalkan oleh 8a: lanjutan mode tamu, "Keluarkan tamu" (task #89). HP↔HP (task #92) kini masuk 4.2 dengan model Tepercaya (menggantikan rencana kode 6 angka dan ilustrasi KH_*). Mode menerima HP "Saat aplikasi terbuka / Selalu menyala" tetap berlaku di 4.2.
 
 ### Usulan yang belum diputuskan pengguna
@@ -271,6 +274,14 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 - **Uji otomatis**: `tools/test_dbp.py` 36 lulus, `tools/test_security.py` 26 lulus, `tools/test_updater.py` lulus. Dicoba juga di browser dengan dua server: sambung (kode sama di dua layar), lihat isi, kirim, Terima/Tolak.
 - **Uji pengguna yang perlu**: dua laptop (Windows ↔ Mint) di Wi-Fi sama, keduanya 4.0: muncul di Sekitar, Sambung, kirim foto ke folder, matikan satu lalu kirim (antrean), nyalakan lagi. Firewall harus mengizinkan UDP 47800 dan port server.
 - **Catatan**: kuki login per alamat (bukan per port), jadi dua server di satu mesin harus dibuka lewat `127.0.0.1` dan `localhost` saat uji.
+
+## 9g. HP ikut cara baru (PC 4.1.0 · Android 4.1.0, 25 Des 2026)
+- **PC**: `POST /dbp/1/pair/upgrade` (protokol 7.1) — sesi PIN yang sah + diizinkan → Tepercaya tanpa kode. Peta hak: `send` → auto_accept + choose_folder + mkdir (beda dari tabel awal, supaya HP "hanya kirim" tetap bisa pilih/buat folder); `view`/`get` menambah view/download; `full` → bawaan (tanpa manage). Naik kelas ulang tidak mengubah hak yang sudah diatur di laptop. `/dbp/1/info` kini menyebut `pc_id`. File setengah jadi dari Tepercaya memakai kunci tetap (pengirim + fid), jadi lanjut walau tawarannya baru.
+- **Android**: lihat `Peer`, `PairSheet` di bagian 4. Laptop dengan PIN tetap memakai jalur lama untuk semuanya (Teks, laptop→HP, hak dari "HP & browser (PIN)"); naik kelas hanya membuat HP tampil di Tepercaya laptop. Laptop yang disambung dengan kode memakai jalur baru; Teks (riwayat) dan laptop→HP belum ada di jalur itu (4.2). `Peer.hasLogin()` menggantikan cek `Prefs.pin` di Beat/Main/Host/More. Keluar/Putus juga memutus di Tepercaya laptop.
+- **Web**: HP di Tepercaya tanpa tombol Kirim/Lihat isi; tidak tampil di "Kirim ke mana?".
+- **Uji**: `test_dbp.py` 53 lulus (termasuk naik kelas dan simulasi persis permintaan `Peer.kt`: rumus kode, foto bernomor ke folder bertingkat, teks, jelajah, buat folder, putus), `test_security.py` 26 lulus, Kotlin dan APK release berhasil dibangun. **Belum diuji di HP sungguhan.**
+- **Uji pengguna yang perlu**: (1) update laptop ke 4.1 dan HP gudang ke APK 4.1 → kirim foto seperti biasa (harus tetap jalan) dan HP muncul di Tepercaya laptop. (2) Di HP tab Perangkat › Sekitar › Sambung ke laptop lain → kode sama → kirim + Lihat isi. (3) Kirim file sekali ke laptop yang belum disambung → Terima di laptop → masuk folder Masuk.
+- **Catatan alat**: di lingkungan Claude `build_apk.bat` gagal memanggil `gradlew.bat` (cmd tidak mencari di folder kerja); pakai `.\gradlew.bat assembleRelease` dari PowerShell lalu salin APK ke `Rilis`.
 
 ## 10. Bug yang pernah terjadi (agar tidak terulang)
 - Kelas CSS `.lg` dipakai dua kali (legenda vs tombol besar) → "Pilih file" di HP rusak. Legenda kini `.lgd`.

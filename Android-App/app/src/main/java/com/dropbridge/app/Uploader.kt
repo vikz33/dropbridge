@@ -121,7 +121,8 @@ object Uploader {
                 try {
                     token = Net.ensureToken(base)
                 } catch (e: NetError) {
-                    Status.line = if (e.code == 401) "PIN salah atau berubah. Buka aplikasi dan isi PIN dari layar PC." else (e.message ?: "Gagal masuk")
+                    Status.line = if (e.code == 401 && (e.message ?: "").contains("ambung")) (e.message ?: "")
+                        else if (e.code == 401) "PIN salah atau berubah. Buka aplikasi dan isi PIN dari layar PC." else (e.message ?: "Gagal masuk")
                     report(Status.line, -1)
                     return false
                 } catch (e: IOException) {

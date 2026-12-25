@@ -109,16 +109,43 @@ class HostActivity : Activity() {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         val c: Context = this
-        scr = Ui.screen(this, "Ekosistem", null, back = false, nav = Ui.TAB_HOST)
+        scr = Ui.screen(this, "Perangkat", null, back = false, nav = Ui.TAB_HOST)
         builtDark = Ui.dark
         val col = scr.content
 
-        // ---------- Peta tata surya: HP ini di tengah, laptop sebagai planet ----------
+        // ---------- 4.1: daftar berkelompok (Tepercaya / Sekitar), peta tata surya hanya pilihan ----------
+        val meRow = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = Ui.rounded(c, Ui.FIELD, 12)
+            setPadding(Ui.dp(c, 14), Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6))
+        }
+        meRow.addView(IconView(c, Icon.WIFI, Ui.ACCENT, 18, 2f), LinearLayout.LayoutParams(Ui.dp(c, 18), Ui.dp(c, 18)).apply { rightMargin = Ui.dp(c, 8) })
+        meRow.addView(Ui.text(c, "HP ini terlihat sebagai ${Net.deviceName()}", 14f, false, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        mapBtn = Ui.text(c, "", 14f, true, Ui.ACCENT).apply {
+            minimumHeight = Ui.dp(c, 44); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 10), 0)
+            isClickable = true; isFocusable = true
+            setOnClickListener { Prefs.put("showMap", if (Prefs.get("showMap") == "1") "0" else "1"); applyMap() }
+        }
+        meRow.addView(mapBtn)
+        col.addView(meRow, Ui.lp(c, b = 12))
         orbit = OrbitMap(this) { refresh() }
         col.addView(orbit.root, Ui.lp(c, b = 16))
+        trustedCap = Ui.caption(c, "Tepercaya").apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) }
+        col.addView(trustedCap)
+        trustedBox = Ui.group(c, emptyList())
+        col.addView(trustedBox, Ui.lp(c, b = 16))
+        val nearHead = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        nearHead.addView(Ui.caption(c, "Sekitar · belum dikenal").apply { setPadding(Ui.dp(c, 6), 0, 0, 0) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        nearHead.addView(Ui.text(c, "Cari lagi", 14f, true, Ui.ACCENT).apply {
+            minimumHeight = Ui.dp(c, 40); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 6), 0)
+            isClickable = true; isFocusable = true; setOnClickListener { search() }
+        })
+        col.addView(nearHead, Ui.lp(c, b = 4))
+        nearBox = Ui.group(c, emptyList())
+        col.addView(nearBox, Ui.lp(c, b = 16))
 
-        // ---------- Laptop tujuan (dulu di Pengaturan): status, Ganti, isi manual ----------
-        col.addView(Ui.caption(c, "Laptop").apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) })
+        // ---------- Isi alamat manual (bila laptop tidak ketemu otomatis) ----------
         pcRow = Ui.card(c, pad = 0)
         val top = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -134,8 +161,8 @@ class HostActivity : Activity() {
         top.addView(Ui.button(c, "Ganti", Ui.Kind.OUTLINE, 40) {
             PcPicker.open(this) { Conn.connect(this); refresh() }
         }.apply { textSize = 14f }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = Ui.dp(c, 8) })
+        top.visibility = View.GONE  // 4.1: laptop tujuan dipilih di daftar Tepercaya di atas
         pcRow.addView(top)
-        pcRow.addView(View(c).apply { setBackgroundColor(Ui.LINE) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1)))
         // Isi manual dilipat: hanya bila laptop tidak ketemu otomatis
         val manual = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
@@ -177,7 +204,7 @@ class HostActivity : Activity() {
         col.addView(pcRow, Ui.lp(c, b = 16))
 
         // ---------- HP lain ----------
-        col.addView(Ui.caption(c, "HP lain").apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) })
+        col.addView(Ui.caption(c, "Browser tanpa aplikasi").apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) })
         val sw = Ui.card(c)
         val swRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val swText = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
@@ -344,14 +371,142 @@ class HostActivity : Activity() {
         refresh()
     }
 
-    private fun pickFiles() {
+    // ---------- Daftar perangkat ----------
+    private lateinit var mapBtn: TextView
+    private lateinit var trustedCap: TextView
+    private lateinit var trustedBox: LinearLayout
+    private lateinit var nearBox: LinearLayout
+    private var found: List<Net.Found> = emptyList()
+    private var searching = false
+    private var lastSearch = 0L
+    private var devKey = ""
+    private var unknownTarget: Net.Found? = null
+
+    private fun applyMap() {
+        val on = Prefs.get("showMap") == "1"
+        orbit.root.visibility = if (on) View.VISIBLE else View.GONE
+        mapBtn.text = if (on) "Sembunyikan peta" else "Tampilan peta"
+    }
+
+    private fun search() {
+        if (searching) return
+        searching = true
+        lastSearch = System.currentTimeMillis()
+        renderDevices(true)
+        Thread {
+            val r = try { Net.discoverAll(2) } catch (e: Exception) { emptyList() }
+            runOnUiThread { found = r; searching = false; renderDevices(true) }
+        }.start()
+    }
+
+    private fun renderDevices(force: Boolean = false) {
+        val c: Context = this
+        val saved = Pcs.all().let { all -> if (Pcs.active().server.isNotEmpty() && Peer.hasLogin() && all.none { Pcs.isActive(it) }) listOf(Pcs.active()) + all else all }
+        val queued = Queue.all().size
+        val key = listOf(saved.joinToString { it.id + it.server + it.label }, found.joinToString { it.id + it.base }, searching, queued,
+            Beat.alive(), Prefs.pcId, Prefs.sendTo).joinToString("|")
+        if (!force && key == devKey) return
+        devKey = key
+        trustedCap.text = "TEPERCAYA · ${saved.size}"
+        val rows = ArrayList<View>()
+        for (e in saved) {
+            val f = found.firstOrNull { (e.id.isNotEmpty() && it.id == e.id) || it.base == e.server }
+            val active = Pcs.isActive(e)
+            val here = f != null || (active && Beat.alive())
+            val how = if (Peer.codeOnly(e.id) != null) "kode" else "PIN"
+            val sub = (if (active && Prefs.sendTo != "qr") "Tujuan kirim · " else "") +
+                (if (here) "Wi-Fi · siap" else if (searching) "Mencari…" else "Tidak terjangkau") + " · disambung dengan $how"
+            rows.add(DevRow.make(c, Icon.LAPTOP, here, e.label + if (e.os.isNotEmpty()) " · ${e.os}" else "", sub,
+                if (active && queued > 0) "$queued antre" else null, null) { trustedMenu(e, f) })
+        }
+        if (rows.isEmpty()) rows.add(DevRow.empty(c, "Belum ada laptop. Sambungkan laptop di Sekitar supaya kiriman langsung diterima."))
+        trustedBox.removeAllViews()
+        rows.forEachIndexed { i, v -> if (i > 0) trustedBox.addView(DevRow.line(c), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1))); trustedBox.addView(v) }
+
+        val known = saved.map { it.id }.filter { it.isNotEmpty() }.toSet()
+        val near = found.filter { (it.id.isEmpty() || it.id !in known) && saved.none { s -> s.server == it.base && s.id.isEmpty() } }
+        nearBox.removeAllViews()
+        if (near.isEmpty()) {
+            nearBox.addView(DevRow.empty(c, if (searching) "Mencari DropBridge di Wi-Fi ini…" else "Tidak ada laptop lain dengan DropBridge di Wi-Fi ini."))
+        }
+        near.forEachIndexed { i, f ->
+            if (i > 0) nearBox.addView(DevRow.line(c), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1)))
+            val name = f.host.ifEmpty { f.base.removePrefix("http://") }
+            val sambung = Ui.button(c, "Sambung", Ui.Kind.SOFT, 40) { PairSheet.open(this, f) { Conn.connect(this); search() } }.apply { textSize = 14f }
+            nearBox.addView(DevRow.make(c, Icon.LAPTOP, true, name + if (f.os.isNotEmpty()) " · ${f.os}" else "",
+                "Wi-Fi" + (if (f.version.isNotEmpty()) " · DropBridge ${f.version}" else ""), null, sambung) { nearMenu(f) })
+        }
+    }
+
+    private fun trustedMenu(e: PcEntry, f: Net.Found?) {
+        val opts = ArrayList<Pair<String, () -> Unit>>()
+        val pick = { if (!Pcs.isActive(e)) Pcs.switchTo(if (f != null) e.copy(server = f.base) else e); Prefs.sendTo = "pc"; Conn.connect(this) }
+        opts.add("Kirim ke sini" to { pick(); Ui.goTab(this, Ui.TAB_SEND) })
+        opts.add("Lihat isi" to { pick(); Ui.goTab(this, Ui.TAB_FILES) })
+        opts.add("Putus" to {
+            android.app.AlertDialog.Builder(this).setTitle("Putus dengan ${e.label}?")
+                .setMessage("HP ini hilang dari daftar Tepercaya ${e.label}. Untuk tersambung lagi perlu kode sambung atau PIN.")
+                .setPositiveButton("Putus") { _, _ ->
+                    if (Pcs.isActive(e)) {
+                        val base = Net.current.ifEmpty { Prefs.server }; val token = Prefs.token; val id = e.id
+                        Thread { if (token.isNotEmpty()) Net.logout(base, token); Peer.unpair(base, id) }.start()
+                        Pcs.forgetLogin(); Prefs.token = ""; Prefs.pin = ""
+                    }
+                    Pcs.forget(e)
+                    renderDevices(true)
+                }.setNegativeButton("Batal", null).show()
+        })
+        android.app.AlertDialog.Builder(this).setTitle(e.label).setItems(opts.map { it.first }.toTypedArray()) { _, w -> opts[w].second() }.show()
+    }
+
+    private fun nearMenu(f: Net.Found) {
+        val name = f.host.ifEmpty { f.base.removePrefix("http://") }
+        val opts = listOf<Pair<String, () -> Unit>>(
+            "Sambung (sekali, lalu kirim tanpa ditanya)" to { PairSheet.open(this, f) { Conn.connect(this); search() } },
+            "Kirim file sekali (laptop ditanya Terima/Tolak)" to { unknownTarget = f; pickFiles(10) },
+        )
+        android.app.AlertDialog.Builder(this).setTitle(name).setItems(opts.map { it.first }.toTypedArray()) { _, w -> opts[w].second() }.show()
+    }
+
+    /** Kirim sekali ke laptop belum dikenal: salin ke cache, tawarkan, tunggu Terima, kirim. */
+    private fun sendUnknown(f: Net.Found, uris: List<Uri>) {
+        val name = f.host.ifEmpty { f.base.removePrefix("http://") }
+        val msg = Ui.text(this, "Menyiapkan file…", 15f, false, Ui.INK).apply { setPadding(Ui.dp(this@HostActivity, 24), Ui.dp(this@HostActivity, 12), Ui.dp(this@HostActivity, 24), 0) }
+        var stop = false
+        val dlg = android.app.AlertDialog.Builder(this).setTitle("Kirim ke $name").setView(msg)
+            .setNegativeButton("Tutup") { _, _ -> stop = true }.setCancelable(false).show()
+        Thread {
+            val dir = java.io.File(cacheDir, "kirim-sekali").apply { deleteRecursively(); mkdirs() }
+            try {
+                val files = uris.mapIndexedNotNull { i, u ->
+                    var nm = "file"
+                    try {
+                        contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cur ->
+                            if (cur.moveToFirst() && !cur.isNull(0)) nm = cur.getString(0)
+                        }
+                    } catch (e: Exception) { /* pakai nama awal */ }
+                    val dst = java.io.File(dir, "$i")
+                    val ok = try { contentResolver.openInputStream(u)?.use { ins -> dst.outputStream().use { ins.copyTo(it) } } != null } catch (e: Exception) { false }
+                    if (ok) dst to nm else null
+                }
+                if (files.isEmpty()) throw java.io.IOException("File tidak bisa dibaca.")
+                val n = Peer.sendUnknown(f.base, files) { t -> if (!stop) runOnUiThread { msg.text = t } }
+                runOnUiThread { msg.text = "$n file terkirim ke $name, masuk folder Masuk." }
+            } catch (e: Exception) {
+                runOnUiThread { msg.text = e.message ?: "Gagal mengirim." }
+            } finally { dir.deleteRecursively() }
+            runOnUiThread { dlg.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.text = "Selesai" }
+        }.start()
+    }
+
+    private fun pickFiles(code: Int = 9) {
         val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
         @Suppress("DEPRECATION")
-        startActivityForResult(i, 9)
+        startActivityForResult(i, code)
     }
 
     private fun openDownloads() {
@@ -466,7 +621,7 @@ class HostActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != 9 || resultCode != RESULT_OK || data == null) return
+        if ((requestCode != 9 && requestCode != 10) || resultCode != RESULT_OK || data == null) return
         val uris = ArrayList<Uri>()
         val clip = data.clipData
         if (clip != null) {
@@ -474,6 +629,7 @@ class HostActivity : Activity() {
         } else {
             data.data?.let { uris.add(it) }
         }
+        if (requestCode == 10) { unknownTarget?.let { sendUnknown(it, uris) }; unknownTarget = null; return }
         for (u in uris) {
             try { contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (e: Exception) { /* izin sementara cukup */ }
         }
@@ -490,6 +646,7 @@ class HostActivity : Activity() {
 
     private fun refresh() {
         if (::orbit.isInitialized) orbit.tick()
+        if (::nearBox.isInitialized) renderDevices()
         val srv = Host.server
         updating = true
         toggle.isChecked = srv != null
@@ -503,14 +660,14 @@ class HostActivity : Activity() {
         when {
             alive -> setSub(pcn + if (Net.viaRemote) " · lewat internet" else " · Wi-Fi", Ui.OK)
             line == Net.PENDING -> setSub("Menunggu izin dari $pcn", Ui.PENDING)
-            Prefs.pin.isEmpty() -> setSub("Belum tersambung ke laptop", Ui.PENDING)
+            !Peer.hasLogin() -> setSub("Belum tersambung ke laptop", Ui.PENDING)
             line.startsWith("Mencari") -> setSub("Mencari laptop...", Ui.MUTED)
             else -> setSub("$pcn tidak terjangkau${Beat.lastSeen()}", Ui.PENDING)
         }
         val pcText = when {
             alive -> "$pcn${if (Prefs.pcOs.isNotEmpty()) " · " + Prefs.pcOs else ""}\n" + (if (Net.viaRemote) "Lewat internet (Tailscale)" else "Wi-Fi yang sama") + (if (Prefs.role == "send") " · hanya kirim" else " · akses penuh")
             line == Net.PENDING -> "$pcn\nMenunggu izin. Tekan Izinkan di laptop."
-            Prefs.pin.isEmpty() -> "Belum tersambung\nKetuk Ganti untuk memilih laptop"
+            !Peer.hasLogin() -> "Belum tersambung\nKetuk Ganti untuk memilih laptop"
             else -> "$pcn\nTidak terjangkau${Beat.lastSeen()}"
         }
         if (pcView.text.toString() != pcText) {
@@ -614,7 +771,9 @@ class HostActivity : Activity() {
         if (Ui.themeStale(this, builtDark)) { recreate(); return }
         Beat.kick()
         handler.post(ticker)
+        applyMap()
         orbit.start()
+        if (System.currentTimeMillis() - lastSearch > 20_000) search() else renderDevices(true)
     }
 
     override fun onPause() {

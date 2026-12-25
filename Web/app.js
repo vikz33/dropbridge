@@ -1844,7 +1844,7 @@
 
   function renderTargets() {
     const laps = [tgtRow({ icon: LAP_IC, title: 'Laptop ini' + (pcInfo.os ? ' · ' + pcInfo.os : ''), sub: 'Simpan di ' + (shortPath(storageDir || '') || 'Documents › DropBridge'), sel: tgt.t === 'self', onclick: () => { setTgt({ t: 'self' }); $('#tgtDlg').close(); } })];
-    for (const p of hubPeers) {
+    for (const p of hubPeers.filter((x) => x.kind !== 'phone')) {
       const name = p.name;
       const sel = tgt.t === 'peer' && tgt.id === p.id;
       const go = () => { setTgt({ t: 'peer', id: p.id, name, os: p.os || '', paired: !!p.paired }); $('#tgtDlg').close(); };
@@ -1853,7 +1853,7 @@
       laps.push(tgtRow({ icon: p.kind === 'phone' ? HP_IC : LAP_IC, phone: p.kind === 'phone', app: true, title: name + (p.os ? ' · ' + osName(p.os) : ''), sub, warn: !p.paired, sel, onclick: go,
         action: p.paired ? '' : el('button', { type: 'button', class: 'btn small', text: 'Sambungkan', onclick: () => startPair(p) }) }));
     }
-    if (!hubPeers.length) laps.push(el('li', { class: 'muted small tgt-empty', text: 'Belum ada laptop lain dengan DropBridge 4 di Wi-Fi ini.' }));
+    if (!hubPeers.some((x) => x.kind !== 'phone')) laps.push(el('li', { class: 'muted small tgt-empty', text: 'Belum ada laptop lain dengan DropBridge 4 di Wi-Fi ini.' }));
     $('#tgtLaps').replaceChildren(...laps);
     const phones = tgtPhones.map((h) => tgtRow({
       icon: HP_IC, phone: true, app: !!h.app, title: h.name,
@@ -2272,15 +2272,16 @@
   const openGrants = new Set();
 
   function peerRow(p) {
+    const phone = p.kind === 'phone'; // 4.1: HP hanya mengirim ke laptop; menerima dan dijelajah menyusul di 4.2
     const ic = el('span', { class: 'tgt-ic' + (p.kind === 'phone' ? ' phone' : '') + (p.paired ? '' : ' unk') });
     ic.innerHTML = p.kind === 'phone' ? HP_IC : LAP_IC;
     const sub = p.paired
-      ? [p.here ? 'Wi-Fi ini · siap' : 'Tidak terjangkau' + (p.last_seen ? ' · terakhir ' + ago(p.last_seen) : ''), osName(p.os)].filter(Boolean).join(' · ')
+      ? (phone ? ['Aplikasi HP · mengirim ke laptop ini', p.last_seen ? 'terakhir ' + ago(p.last_seen) : ''] : [p.here ? 'Wi-Fi ini · siap' : 'Tidak terjangkau' + (p.last_seen ? ' · terakhir ' + ago(p.last_seen) : ''), osName(p.os)]).filter(Boolean).join(' · ')
       : [osName(p.os), p.addr, p.app ? 'versi ' + p.app : ''].filter(Boolean).join(' · ');
     const acts = el('span', { class: 'peer-acts' },
       p.queue ? el('span', { class: 'q-chip', text: p.queue + ' antre' }) : '',
-      el('button', { class: 'btn small primary', type: 'button', text: 'Kirim', onclick: () => sendToPeer(p, p.name) }),
-      p.paired ? el('button', { class: 'btn small', type: 'button', text: 'Lihat isi', onclick: () => openPeerView(p) }) : '',
+      phone ? '' : el('button', { class: 'btn small primary', type: 'button', text: 'Kirim', onclick: () => sendToPeer(p, p.name) }),
+      p.paired && !phone ? el('button', { class: 'btn small', type: 'button', text: 'Lihat isi', onclick: () => openPeerView(p) }) : '',
       p.paired
         ? el('button', { class: 'btn small ghost', type: 'button', text: 'Hak', 'aria-expanded': String(openGrants.has(p.id)), onclick: () => { if (openGrants.has(p.id)) openGrants.delete(p.id); else openGrants.add(p.id); peerSig = ''; renderPeers(); } })
         : el('button', { class: 'btn small', type: 'button', text: 'Sambung', onclick: () => startPair(p) }),

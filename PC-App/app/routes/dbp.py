@@ -143,6 +143,42 @@ def pair_confirm(body: PairConfirmIn, request: Request):
     err(410, "expired", "Permintaan sambung sudah habis waktunya.")
 
 
+ROLE_GRANTS = {  # hak sesi PIN lama (3.x) -> hak Tepercaya; yang boleh dilakukan HP tidak berubah
+    "send": {"auto_accept": True, "choose_folder": True, "mkdir": True},
+    "view": {"auto_accept": True, "choose_folder": True, "mkdir": True, "view": True},
+    "get": {"auto_accept": True, "choose_folder": True, "mkdir": True, "view": True, "download": True},
+    "full": dict(core.DEFAULT_GRANTS),
+}
+
+
+class UpgradeIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    sender: Who = Field(alias="from")
+
+
+@router.post("/pair/upgrade")
+def pair_upgrade(body: UpgradeIn, request: Request):
+    """HP yang sudah masuk dengan PIN (3.x) langsung jadi Tepercaya tanpa kode (protokol 7.1)."""
+    from .. import auth
+    try:
+        s = auth._session_or_401(request)
+    except HTTPException:
+        err(401, "not_paired", "Sesi lama tidak berlaku. Sambungkan dengan kode.")
+    pid = (body.sender.id or "").strip()
+    if s.get("status") != "ok" or s.get("local") or not pid or pid == settings.device_id or len(pid) > 64:
+        err(401, "not_paired", "Sesi lama tidak bisa dinaikkan. Sambungkan dengan kode.")
+    grants = {k: False for k in core.GRANT_KEYS} | ROLE_GRANTS.get(s.get("role") or "send", ROLE_GRANTS["send"])
+    old = core.trusted(pid)
+    if old:  # sudah pernah naik kelas: hak yang diatur pengguna tetap
+        grants = old["grants"]
+    secret = secrets.token_urlsafe(32)
+    ip = _ip(request)
+    rec = core.put_trusted(pid, body.sender.name or s.get("name") or "HP", body.sender.kind or "phone", body.sender.os,
+                           secret, grants, f"{ip}:{body.sender.port}" if body.sender.port else "")
+    events.emit("prompt")
+    return {"ok": True, "status": "accepted", "secret": secret, "grants": rec["grants"], "me": core.me()}
+
+
 @router.delete("/pair")
 def unpair(request: Request):
     t = core.caller(request)
@@ -346,12 +382,17 @@ def _accepted(oid: str, fid: str) -> tuple[dict, dict]:
     return o, f
 
 
+def _rkey(o: dict, oid: str, fid: str) -> str:
+    """Kunci file setengah jadi. Dari Tepercaya tetap sama walau tawarannya baru, jadi kiriman yang putus bisa dilanjutkan."""
+    return ("t" + core.sha(o["from"]["id"] + "/" + fid)[:24]) if o["trusted"] else oid + fid
+
+
 @router.get("/upload")
 def upload_pos(offer: str, fid: str):
     o, f = _accepted(offer, fid)
     if f["done"]:
         return {"received": f["size"], "saved": f["saved"], "duplicate": f["dup"]}
-    tmp = storage.resume_tmp(o["folder"], offer + fid)
+    tmp = storage.resume_tmp(o["folder"], _rkey(o, offer, fid))
     try:
         return {"received": tmp.stat().st_size}
     except OSError:
@@ -363,7 +404,7 @@ async def upload(request: Request, offer: str, fid: str, offset: int = 0):
     o, f = _accepted(offer, fid)
     if f["done"]:
         return {"saved": f["saved"], "duplicate": f["dup"]}
-    tmp = storage.resume_tmp(o["folder"], offer + fid)
+    tmp = storage.resume_tmp(o["folder"], _rkey(o, offer, fid))
     have = tmp.stat().st_size if tmp.exists() else 0
     if offset != have:
         return JSONResponse({"error": "offset", "message": "Posisi kiriman tidak cocok.", "received": have}, status_code=409)

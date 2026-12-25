@@ -777,10 +777,9 @@ class BrowseActivity : Activity() {
     }
 
     private fun fetch(url: String): ByteArray {
-        val conn = URL(url).openConnection() as HttpURLConnection
+        val conn = Net.open(url, token)
         conn.connectTimeout = 5000
         conn.readTimeout = 20000
-        conn.setRequestProperty("Authorization", "Bearer $token")
         try {
             if (conn.responseCode != 200) throw java.io.IOException("HTTP ${conn.responseCode}")
             val out = ByteArrayOutputStream()
@@ -908,10 +907,9 @@ class BrowseActivity : Activity() {
         if (dkey != null) { Downloaded.running[dkey] = 0; updateSlot(srcFolder!!, name, srcSize) }
         worker.execute {
             try {
-                val conn = URL(url).openConnection() as HttpURLConnection
+                val conn = Net.open(url, token)
                 conn.connectTimeout = 5000
                 conn.readTimeout = 60000
-                conn.setRequestProperty("Authorization", "Bearer $token")
                 try {
                     val code = conn.responseCode
                     if (code == 401) {

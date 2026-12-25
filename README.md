@@ -51,6 +51,21 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## HP ikut cara baru (PC 4.1.0 · Android 4.1.0)
+
+- **Tanpa sambung ulang**: HP yang sudah masuk dengan PIN otomatis jadi **Tepercaya** di laptop (4.1) saat aplikasi
+  diperbarui. Hak ikut yang lama: Penuh → semua kecuali Kelola; Hanya kirim → kirim, pilih folder, buat folder.
+  Alur foto gudang tidak berubah. Laptop yang masih 3.x tetap dipakai dengan PIN seperti biasa.
+- Tab **Ekosistem** di aplikasi jadi **Perangkat**: kelompok **Tepercaya** dan **Sekitar · belum dikenal**,
+  lalu **Browser tanpa aplikasi** (QR). Peta tata surya lewat **Tampilan peta**.
+- **Sambung dari HP** dengan kode 4 angka yang sama di dua layar (laptop menekan Sambung dan memilih hak).
+  Tombol **Pakai PIN** tetap ada. Laptop yang disambung dengan kode bisa dikirimi (antrean, Foto kecil, nama Foto ##,
+  folder) dan dijelajah tanpa PIN.
+- **Kirim file sekali** ke laptop belum dikenal: laptop itu ditanya Terima/Tolak, file masuk folder **Masuk**.
+- Kiriman yang putus di tengah lanjut dari byte terakhir walau HP membuat tawaran baru.
+- Belum lewat sambungan kode (menyusul 4.2): riwayat Teks, kiriman laptop→HP. Laptop dengan PIN tetap punya keduanya.
+- Di web laptop, HP Tepercaya tampil di daftar tanpa tombol Kirim/Lihat isi (HP menerima mulai 4.2).
+
 ## DropBridge 4.0: semua perangkat setara (PC 4.0.0 · Android 4.0.0)
 
 Mirip LocalSend, tapi kelebihan DropBridge tetap ada (pilih folder tujuan, lihat isi, buat folder, antrean).

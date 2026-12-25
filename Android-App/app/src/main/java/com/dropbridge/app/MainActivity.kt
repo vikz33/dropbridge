@@ -337,7 +337,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
         }
-        if (Prefs.pin.isEmpty()) {
+        if (!Peer.hasLogin()) {
             Status.line = "Belum ada PIN. Ketuk Ganti untuk menyambungkan ke laptop."
         } else if (Status.line.isEmpty()) {
             Conn.connect(this)
@@ -489,7 +489,7 @@ class MainActivity : Activity() {
             ok -> Ui.OK to (pcn + if (Net.viaRemote) " · lewat internet" else " · Wi-Fi")
             line == Net.PENDING -> Ui.PENDING to "Menunggu izin dari $pcn"
             line.startsWith("Mencari") -> Ui.MUTED to "Mencari PC..."
-            Prefs.pin.isEmpty() -> Ui.PENDING to "Belum tersambung ke PC"
+            !Peer.hasLogin() -> Ui.PENDING to "Belum tersambung ke PC"
             else -> Ui.PENDING to "$pcn tidak terjangkau${Beat.lastSeen()}"
         }
         if (sub != shownSub) {
@@ -557,7 +557,7 @@ class MainActivity : Activity() {
 
     /** Laptop tujuan tidak terjangkau: beri tahu dulu, file tetap bisa masuk antrean. */
     private fun checkReach(go: () -> Unit) {
-        if (Prefs.pin.isEmpty() || Beat.alive() || Status.line == Net.PENDING || Conn.busy) { go(); return }
+        if (!Peer.hasLogin() || Beat.alive() || Status.line == Net.PENDING || Conn.busy) { go(); return }
         val pc = Prefs.pcName.ifEmpty { "Laptop" }
         val seen = Beat.lastSeen().removePrefix(" · ")
         AlertDialog.Builder(this)
@@ -614,7 +614,7 @@ class MainActivity : Activity() {
             qrView.matrix = if (link.isNotEmpty()) QrCode.encode(link) else null
             qrCode.text = srv?.code ?: "······"
             qrAddr.text = if (srv != null && ip != null) "$ip:${srv.port}" else if (srv == null) "Menyalakan..." else "Belum ada jaringan"
-            qrHint.text = if (hot) "Scan dari kamera HP mana pun. Hotspot dan langkah lengkap ada di Ekosistem."
+            qrHint.text = if (hot) "Scan dari kamera HP mana pun. Hotspot dan langkah lengkap ada di Perangkat."
                 else "Scan dari kamera HP mana pun. Lewat Wi-Fi kantor sering diblokir: ketuk di sini untuk menyalakan hotspot."
         }
         // Dibagikan + tamu
@@ -654,7 +654,7 @@ class MainActivity : Activity() {
             line == Net.PENDING -> "pending"
             ok && Net.viaRemote -> "net"
             ok -> "lan"
-            Prefs.pin.isEmpty() -> "nopin"
+            !Peer.hasLogin() -> "nopin"
             else -> "fail"
         }
         val appV = Ui.appVersion(c)
