@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 
 from .. import auth
+from ..peer.core import my_name
 from ..auth import require_auth
 from ..config import settings
 from ..services.storage import storage
@@ -97,7 +98,7 @@ async def upload(request: Request, dev: str, name: str):
         raise HTTPException(status_code=400, detail="HP tujuan tidak dikenal.")
     clean = storage.sanitize_file(name or "file")
     it = {"id": secrets.token_hex(6), "dev": key, "name": clean, "size": 0, "ts": time.time(),
-          "status": "waiting", "from": socket.gethostname() or "Laptop"}
+          "status": "waiting", "from": my_name() or "Laptop"}
     path = _path(it)
     path.parent.mkdir(parents=True, exist_ok=True)
     size = 0

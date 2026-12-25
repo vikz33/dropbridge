@@ -149,7 +149,7 @@
     } catch { /* lanjut ke cara lama */ }
     const ta = el('textarea', { readonly: true, style: 'position:fixed;top:0;left:0;opacity:0' });
     ta.value = text;
-    document.body.append(ta);
+    (document.querySelector('dialog[open]') || document.body).append(ta); // di dalam dialog terbuka: di luar itu tidak bisa difokus
     ta.focus();
     ta.select();
     ta.setSelectionRange(0, text.length);
@@ -1707,6 +1707,7 @@
     $('#verSub').textContent = [pcInfo.os, addr].filter(Boolean).join(' · ');
     $('#verNum').textContent = pcInfo.version;
     $('#dataRow').hidden = !myLocal;
+    $('#diagRow').hidden = !myLocal;
     renderUpdate();
     if (myLocal) loadUpdate(false);
     $('#logout').hidden = onPc;
@@ -1715,6 +1716,10 @@
   $('#setBtn').addEventListener('click', () => { renderSettings(); $('#setDlg').showModal(); if (myLocal && !updBusy()) loadUpdate('quiet'); });
   $('#setClose').addEventListener('click', () => $('#setDlg').close());
   $('#setDlg').addEventListener('click', (e) => { if (e.target.id === 'setDlg') e.target.close(); });
+  $('#diagBtn').addEventListener('click', async () => { // 4.2.6
+    try { const d = await api('/api/diag'); if (await copyText(d.text)) toast('Info masalah tersalin. Tempel di WhatsApp atau email.'); else toast('Gagal menyalin', 'err'); }
+    catch (err) { toast(err.message, 'err'); }
+  });
   $('#dataBtn').addEventListener('click', async () => {
     try { await api('/api/storage/open-data', { method: 'POST' }); toast('Folder data dibuka di laptop'); }
     catch (err) { toast(err.message, 'err'); }

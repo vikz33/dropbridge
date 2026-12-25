@@ -172,3 +172,32 @@ def welcome_due() -> bool:
 def just_updated() -> bool:
     """Versi terpasang baru saja diperbarui (pernah dipakai, versi berubah): tampilkan 'Diperbarui ke …' sekali."""
     return FROZEN and bool(settings.welcomed) and settings.welcomed != VERSION
+
+
+@router.get("/diag", dependencies=[Depends(_pc_only)])
+def diag():
+    """4.2.6: "Salin info masalah" — teks pendek untuk laporan bug. Tanpa PIN, token, rahasia, atau isi file."""
+    import time as _t
+    from .. import inbox
+    from ..config import os_label
+    from ..peer import core, sendq
+    now = _t.time()
+    near = {n["id"] for n in core.nearby()}
+    tr = core.all_trusted()
+    with auth._lock:
+        pins = sum(1 for s in auth._sessions.values() if auth._alive(s, now) and not s.get("local"))
+    q = [x for x in sendq.items() if x["status"] in ("waiting", "offline", "sending", "asking")]
+    hm = lambda ts: _t.strftime("%d/%m %H.%M", _t.localtime(ts))
+    lines = [
+        f"DropBridge PC {VERSION} · {os_label()}",
+        f"Laptop: {core.my_name()} · terima dari yang belum dikenal: {'nyala' if settings.accept_unknown else 'mati'}",
+        f"Tepercaya: {len(tr)} ({sum(1 for p in tr if p.get('id') in near)} terjangkau) · di sekitar: {len(near)} · HP lewat PIN aktif: {pins}",
+        f"Antrean kirim: {len(q)}",
+        "Kejadian terakhir:",
+    ]
+    ev = [(b["ts"], f"terima {b['count']} file dari {b['from'] or 'perangkat'} → {b['folder'] or '(utama)'}") for b in inbox.since(0)["batches"]]
+    ev += [(x.get("done_at") or x.get("created", 0), f"kirim ke {x.get('peer_name') or 'perangkat'} → {x['folder'] or '(utama)'}: {x['status']}{(' · ' + x['note']) if x.get('note') else ''}")
+           for x in sendq.items()]
+    ev = sorted(ev, key=lambda e: e[0])[-10:]
+    lines += [f" {hm(ts)} {t}" for ts, t in reversed(ev)] or [" (belum ada)"]
+    return {"text": "\n".join(lines)}

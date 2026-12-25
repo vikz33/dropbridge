@@ -176,6 +176,7 @@ object PcPicker {
             render()
             Thread {
                 val r = try { Net.discoverAll(3) } catch (e: Exception) { emptyList() }
+                Pcs.learnNames(r)
                 act.runOnUiThread { found = r; searching = false; if (d.isShowing) render() }
             }.start()
         }

@@ -125,6 +125,13 @@ class MoreActivity : Activity() {
                 addView(Ui.button(c, "Perbarui aplikasi ke $nv (dari laptop)", Ui.Kind.PRIMARY, 48) { AppUpdate.open(this@MoreActivity) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
             })
         }
+        // 4.2.6: Salin info masalah (papan 37)
+        rows.add(Ui.settingRow(c, "Salin info masalah", "Versi, status, kejadian terakhir. Tanpa isi file atau PIN.",
+            IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Info masalah DropBridge", Diag.text(this)))
+            android.widget.Toast.makeText(this, "Info masalah tersalin. Tempel di WhatsApp atau email.", android.widget.Toast.LENGTH_LONG).show()
+        })
         section("Tentang", Ui.group(c, rows))
 
         // ---------- Keluar ----------

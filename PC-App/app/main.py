@@ -11,7 +11,7 @@ from . import activity, auth, discovery
 from .config import os_label, settings
 from .version import VERSION
 from .netinfo import is_tailscale, lan_urls, remote_urls, tailscale_name
-from .peer import sendq
+from .peer import core as peer_core, sendq
 from .routes import clipboard, dbp, files, folders, outbox, peers, update
 from .services import thumbs
 from .services.storage import StorageError, storage
@@ -88,7 +88,7 @@ def info(request: Request):
     return {
         "this_pc": _from_this_pc(request),
         "name": "DropBridge",
-        "pc_name": socket.gethostname(),
+        "pc_name": peer_core.my_name(),  # 4.2.6: nama yang diatur di Terima, bukan nama komputer
         "pc_id": settings.pc_id,
         "device_id": settings.device_id,
         "os": os_label(),

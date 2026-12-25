@@ -32,15 +32,16 @@ def _serve(http_port: int) -> None:
     from .config import os_label, settings
     from .version import VERSION
     from .peer import core
-    reply = json.dumps({"name": "DropBridge", "port": http_port, "host": socket.gethostname(),
-                        "id": settings.pc_id, "os": os_label(), "version": VERSION}).encode()
+    def reply() -> bytes:  # 4.2.6: dibuat tiap kali, supaya nama baru (ganti nama di Terima) langsung terlihat
+        return json.dumps({"name": "DropBridge", "port": http_port, "host": core.my_name(),
+                           "id": settings.pc_id, "os": os_label(), "version": VERSION}).encode()
     while True:
         try:
             data, addr = sock.recvfrom(2048)
             if not _is_local(addr[0]):
                 continue
             if data.strip() == b"DROPBRIDGE?":
-                sock.sendto(reply, addr)
+                sock.sendto(reply(), addr)
                 continue
             msg = _parse(data)
             if not msg:

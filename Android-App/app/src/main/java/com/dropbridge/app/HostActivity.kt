@@ -138,6 +138,7 @@ class HostActivity : Activity() {
                 val j = Peer.info(base)
                 if (j != null && j.optString("id") == m.id) ts[m.id] = Net.Found(base, m.id, m.name, "Android", j.optString("app"), "phone")
             }
+            Pcs.learnNames(r)
             runOnUiThread { found = r; viaTs.clear(); viaTs.putAll(ts); searching = false; renderDevices(true) }
         }.start()
     }

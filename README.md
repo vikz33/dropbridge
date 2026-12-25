@@ -51,6 +51,11 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Nama laptop + Salin info masalah (PC 4.2.6 · Android 4.2.6)
+
+- Nama laptop yang diatur di Terima kini dipakai di `/api/info` (`pc_name`) dan jawaban pencarian lama; HP ikut menyimpan nama baru saat mencari.
+- Pengaturan › Tentang › **Salin info masalah** (HP dan laptop): versi, status, antrean, 10 kejadian terakhir, tanpa PIN/token/isi file. Laptop: `GET /api/diag` (hanya dari laptop itu).
+
 ## Perangkat jadi halaman pertama (PC 4.2.5 · Android 4.2.5)
 
 - Urutan menu HP dan laptop: **Perangkat · Kirim · Terima · File**; keduanya terbuka di Perangkat.

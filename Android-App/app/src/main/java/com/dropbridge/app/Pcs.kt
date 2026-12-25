@@ -52,6 +52,18 @@ object Pcs {
         write(listOf(cur) + rest)
     }
 
+    /** 4.2.6: laptop ganti nama → nama baru dari hasil pencarian ikut disimpan (dicocokkan lewat kode tetap). */
+    @Synchronized
+    fun learnNames(found: List<Net.Found>) {
+        for (f in found) {
+            if (f.id.isEmpty() || f.host.isEmpty()) continue
+            if (Prefs.pcId == f.id && Prefs.pcName != f.host) Prefs.pcName = f.host
+        }
+        val list = all()
+        val upd = list.map { e -> found.firstOrNull { it.id.isNotEmpty() && it.id == e.id && it.host.isNotEmpty() && it.host != e.name }?.let { e.copy(name = it.host) } ?: e }
+        if (upd != list) write(upd)
+    }
+
     /** Keluar dari PC yang sedang dipakai: PIN dan token dilupakan juga di daftar. */
     @Synchronized
     fun forgetLogin() {

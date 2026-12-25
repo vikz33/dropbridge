@@ -171,7 +171,50 @@ object Prefs {
         set(v) = put("folders", v.joinToString("\n"))
 }
 
-/** Teks status yang dibaca layar utama. */
+/** Teks status yang dibaca layar utama. 4.2.6: pesan penting juga dicatat untuk "Salin info masalah". */
 object Status {
     @Volatile var line: String = ""
+        set(v) { field = v; Diag.note(v) }
+}
+
+/** 4.2.6: catatan kejadian singkat (20 terakhir) + teks "Salin info masalah". Tanpa PIN, token, atau isi file. */
+object Diag {
+    private var last = ""
+
+    @Synchronized
+    fun note(msg: String) {
+        val m = msg.trim()
+        if (m.isEmpty() || m == last || m.startsWith("Mengirim ") || m.startsWith("Mencari") || m.startsWith("Melanjutkan")) return
+        last = m
+        val a = try { org.json.JSONArray(Prefs.get("diagLog").ifEmpty { "[]" }) } catch (e: Exception) { org.json.JSONArray() }
+        a.put(org.json.JSONObject().put("ts", System.currentTimeMillis()).put("m", m.take(160)))
+        val out = org.json.JSONArray()
+        for (i in maxOf(0, a.length() - 20) until a.length()) out.put(a.get(i))
+        Prefs.put("diagLog", out.toString())
+    }
+
+    fun text(c: android.content.Context): String {
+        val fmt = java.text.SimpleDateFormat("dd/MM HH.mm", java.util.Locale.getDefault())
+        val ev = ArrayList<Pair<Long, String>>()
+        try {
+            val a = org.json.JSONArray(Prefs.get("diagLog").ifEmpty { "[]" })
+            for (i in 0 until a.length()) a.getJSONObject(i).let { ev.add(it.optLong("ts") to it.optString("m")) }
+        } catch (e: Exception) {}
+        Recv.log().groupBy { it.batch.ifEmpty { it.ts.toString() } }.values.forEach { g ->
+            ev.add(g.maxOf { it.ts } to "terima ${g.size} file dari ${g.first().from.ifEmpty { "perangkat" }}")
+        }
+        val pc = Prefs.pcName.ifEmpty { "belum tersambung" }
+        val link = if (Beat.alive()) (if (Net.viaRemote) "lewat internet (Tailscale) · siap" else "Wi-Fi · siap") else "tidak terjangkau"
+        val lines = arrayListOf(
+            "DropBridge Android ${Ui.appVersion(c)} · Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MODEL}",
+            "HP: ${Net.deviceName()} · menerima: ${if (Recv.on) "nyala" else "mati"}",
+            "Laptop: $pc ${Prefs.pcVersion} · $link",
+            "HP tepercaya: ${Recv.mates().size} · antrean kirim: ${Queue.all().size}",
+            "Status: ${Status.line.ifEmpty { "-" }}",
+            "Kejadian terakhir:",
+        )
+        val last10 = ev.sortedBy { it.first }.takeLast(10).reversed()
+        if (last10.isEmpty()) lines.add(" (belum ada)") else last10.forEach { lines.add(" ${fmt.format(java.util.Date(it.first))} ${it.second}") }
+        return lines.joinToString("\n")
+    }
 }
