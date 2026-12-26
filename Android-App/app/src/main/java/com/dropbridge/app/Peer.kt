@@ -343,7 +343,11 @@ object Peer {
     fun sendUnknown(base: String, files: List<Pair<File, String>>, onStep: (String) -> Unit): Int = sendTo(base, null, "laptop", files, onStep)
 
     /** 4.2: kirim langsung ke perangkat mana pun (HP lain atau laptop); Tepercaya langsung diterima. */
-    fun sendTo(base: String, l: Link?, name: String, files: List<Pair<File, String>>, onStep: (String) -> Unit): Int {
+    fun sendTo(base: String, l: Link?, name: String, files: List<Pair<File, String>>, onStep: (String) -> Unit): Int =
+        sendEach(base, l, name, files, onStep) {}
+
+    /** 4.2.8: sama dengan sendTo, plus onSent(i) setiap file ke-i selesai (untuk titipan dan sisa yang gagal). */
+    fun sendEach(base: String, l: Link?, name: String, files: List<Pair<File, String>>, onStep: (String) -> Unit, onSent: (Int) -> Unit): Int {
         val arr = JSONArray()
         files.forEachIndexed { i, (f, nm) -> arr.put(JSONObject().put("fid", "f${i + 1}").put("name", nm).put("size", f.length())) }
         onStep(if (l == null) "Menunggu $name menekan Terima…" else "Menghubungi $name…")
@@ -352,9 +356,10 @@ object Peer {
         var n = 0
         files.forEachIndexed { i, (f, name) ->
             val fid = "f${i + 1}"
-            if (fid in skip) return@forEachIndexed
+            if (fid in skip) { onSent(i); return@forEachIndexed }
             onStep("Mengirim ${i + 1} dari ${files.size}: $name")
             put(base, l, o.optString("offer"), fid, f) {}
+            onSent(i)
             n++
         }
         return n

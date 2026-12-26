@@ -20,6 +20,7 @@ object Notify {
     private const val ID_PROGRESS = 2
     private const val ID_DONE = 3
     private const val ID_PAUSED = 4
+    private const val ID_TITIP = 5
     const val ACT_PAUSE = "com.dropbridge.app.PAUSE"
     const val ACT_RESUME = "com.dropbridge.app.RESUME"
     const val ACT_ROUTE = "com.dropbridge.app.ROUTE"
@@ -82,6 +83,15 @@ object Notify {
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
             .setAutoCancel(true)
         nm(c).notify(ID_DONE, b.build())
+    }
+
+    /** 4.2.8: titipan ke HP lain terkirim. */
+    fun titip(c: Context, text: String) {
+        val b = builder(c, CH_DONE, "Hasil pengiriman")
+            .setContentText(text)
+            .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+            .setAutoCancel(true)
+        nm(c).notify(ID_TITIP, b.build())
     }
 }
 

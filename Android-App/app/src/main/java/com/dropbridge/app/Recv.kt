@@ -78,7 +78,10 @@ object Recv {
         val addr = "$ip:${j.optInt("port", 8000)}"
         near[id] = Near(id, j.optString("name").take(60).ifEmpty { ip }, j.optString("kind", "laptop"), j.optString("os"), j.optString("app"), addr, System.currentTimeMillis())
         val ts = j.optString("ts").takeIf { Net.isTailscale(it) }?.let { "$it:${j.optInt("port", 8000)}" } ?: ""
-        if (Peer.link(id) != null) putMate(id, j.optString("name").take(60), j.optString("kind", "phone"), j.optString("os"), addr, ts)
+        if (Peer.link(id) != null) {
+            putMate(id, j.optString("name").take(60), j.optString("kind", "phone"), j.optString("os"), addr, ts)
+            if (Titip.count(id) > 0) Titip.wake() // 4.2.8: titipan untuk perangkat ini
+        }
     }
 
     fun nearby(): List<Near> {

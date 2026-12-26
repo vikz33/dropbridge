@@ -51,6 +51,13 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Titip kiriman HP ke HP (PC 4.2.8 · Android 4.2.8)
+
+- Kirim ke HP tepercaya yang sedang tidak terjangkau → ditawari **Titipkan**: file disalin ke HP pengirim dan terkirim sendiri saat HP tujuan terlihat lagi (juga saat aplikasi ditutup), lalu muncul notifikasi dan salinannya dihapus.
+- Kiriman yang terputus di tengah jalan: sisa file bisa dititipkan.
+- Perangkat › Kelola perangkat: baris HP menampilkan "⏳ Titip N file"; ketuk untuk melihat daftar, hapus satu, Batalkan semua, atau Coba sekarang.
+- Hanya untuk perangkat tepercaya; kirim sekali (ditanya Terima/Tolak) tetap langsung.
+
 ## Terima = pintu bagi pengirim, Perangkat = yang beraplikasi (PC 4.2.7 · Android 4.2.7)
 
 - Aturan: "ada yang mau kirim ke saya" → **Terima**; "saya mau menyambung perangkat" → **Perangkat**.

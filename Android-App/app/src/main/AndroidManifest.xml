@@ -144,6 +144,12 @@
             android:name=".QueueActionReceiver"
             android:exported="false" />
 
+        <!-- 4.2.8: titipan ke HP lain, dicoba lagi saat ada jaringan -->
+        <service
+            android:name=".TitipJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <service
             android:name=".AutoSendJob"
             android:exported="false"

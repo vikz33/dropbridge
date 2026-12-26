@@ -139,6 +139,7 @@ class HostActivity : Activity() {
                 if (j != null && j.optString("id") == m.id) ts[m.id] = Net.Found(base, m.id, m.name, "Android", j.optString("app"), "phone")
             }
             Pcs.learnNames(r)
+            Titip.kick(this) { runOnUiThread { renderDevices(true) } }
             runOnUiThread { found = r; viaTs.clear(); viaTs.putAll(ts); searching = false; renderDevices(true) }
         }.start()
     }
@@ -157,7 +158,7 @@ class HostActivity : Activity() {
         val queued = Queue.all().size
         val mates = Recv.mates().filter { it.kind != "laptop" }
         val key = listOf(saved.joinToString { it.id + it.server + it.label }, found.joinToString { it.id + it.base }, searching, queued,
-            mates.joinToString { it.id + it.name }, viaTs.keys.joinToString(), Beat.alive(), Prefs.pcId, System.currentTimeMillis() / 60_000).joinToString("|")
+            mates.joinToString { it.id + it.name + Titip.count(it.id) }, viaTs.keys.joinToString(), Beat.alive(), Prefs.pcId, System.currentTimeMillis() / 60_000).joinToString("|")
         if (!force && key == devKey) return
         devKey = key
 
@@ -187,14 +188,18 @@ class HostActivity : Activity() {
             val f = wifi ?: ts
             if (f != null) Seen.mark(m.id)
             val seen = Seen.at(m.id)
+            val nt = Titip.count(m.id)
             val sub = when {
                 wifi != null -> "Wi-Fi ini · siap"
                 ts != null -> "Lewat internet (Tailscale) · siap"
                 searching -> "Mencari…"
-                else -> "Tidak terjangkau${Seen.ago(seen)} · kirim saat satu Wi-Fi"
+                nt > 0 -> "Tidak terjangkau · ⏳ Titip $nt file, terkirim saat tersambung"
+                else -> "Tidak terjangkau${Seen.ago(seen)} · bisa dititipi"
             }
             val v = DevRow.make(c, Icon.PHONE, f != null, m.name, sub, null, dots(c) { phoneMenu(f, m) }) {
-                if (f != null) PeerSendActivity.open(this, f) else Toast.makeText(this, "${m.name} tidak terjangkau. Pastikan satu Wi-Fi, atau Tailscale menyala.", Toast.LENGTH_LONG).show()
+                // 4.2.8 (papan 44–45): ada titipan → lihat titipan; tidak terjangkau → pilih file lalu titip
+                if (nt > 0) Titip.sheet(this, m.id, m.name) { renderDevices(true) }
+                else if (f != null) PeerSendActivity.open(this, f) else PeerSendActivity.openOffline(this, m.id, m.name)
             }
             items.add(Item(f != null, seen, v))
         }
@@ -265,12 +270,14 @@ class HostActivity : Activity() {
 
     private fun phoneMenu(f: Net.Found?, m: Recv.Mate) {
         val opts = ArrayList<Pair<String, () -> Unit>>()
-        if (f != null) opts.add("Kirim file" to { PeerSendActivity.open(this, f) })
+        opts.add("Kirim file" to { if (f != null) PeerSendActivity.open(this, f) else PeerSendActivity.openOffline(this, m.id, m.name) })
+        if (Titip.count(m.id) > 0) opts.add("Lihat titipan (${Titip.count(m.id)})" to { Titip.sheet(this, m.id, m.name) { renderDevices(true) } })
         opts.add("Putus" to {
             AlertDialog.Builder(this).setTitle("Putus dengan ${m.name}?")
                 .setMessage("Kiriman dari ${m.name} akan ditanya lagi, dan sebaliknya.")
                 .setPositiveButton("Putus") { _, _ ->
                     val base = f?.base ?: ""
+                    Titip.cancel(m.id)
                     Thread { if (base.isNotEmpty()) Peer.unpair(base, m.id); Recv.forgetMate(m.id); runOnUiThread { renderDevices(true) } }.start()
                 }.setNegativeButton("Batal", null).show()
         })
@@ -403,6 +410,7 @@ class HostActivity : Activity() {
         RecvService.ensure(this)
         Beat.kick()
         NetWatch.start(this)
+        Titip.init(this)
         handler.post(ticker)
         if (System.currentTimeMillis() - lastSearch > 20_000) search() else renderDevices(true)
     }

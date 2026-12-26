@@ -20,6 +20,12 @@ class PeerSendActivity : Activity() {
             a.startActivity(Intent(a, PeerSendActivity::class.java).putExtra("base", f.base).putExtra("id", f.id)
                 .putExtra("name", f.host.ifEmpty { f.base.removePrefix("http://") }).putExtra("kind", f.kind))
         }
+
+        /** 4.2.8: HP tepercaya yang tidak terjangkau: pilih file lalu ditawari titip (papan 43). */
+        fun openOffline(a: Activity, id: String, name: String) {
+            a.startActivity(Intent(a, PeerSendActivity::class.java).putExtra("id", id).putExtra("name", name)
+                .putExtra("kind", "phone").putExtra("offline", true))
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,12 +61,18 @@ class PeerSendActivity : Activity() {
         val id = intent.getStringExtra("id") ?: ""
         val name = intent.getStringExtra("name") ?: "perangkat"
         val phone = intent.getStringExtra("kind") == "phone"
+        val offline = intent.getBooleanExtra("offline", false)
+        val link = if (id.isNotEmpty()) Peer.linkById(id) else null
+        if (offline && link == null) { finish(); return }
         val msg = Ui.text(c, "Menyiapkan file…", 15f, false, Ui.INK).apply { setPadding(Ui.dp(c, 24), Ui.dp(c, 12), Ui.dp(c, 24), 0) }
         var stop = false
-        val dlg = AlertDialog.Builder(this).setTitle("Kirim ke $name").setView(msg)
+        val dlg = AlertDialog.Builder(this).setTitle(if (offline) "Titip untuk $name" else "Kirim ke $name").setView(msg)
             .setNegativeButton("Tutup") { _, _ -> stop = true; finish() }.setCancelable(false).show()
         Thread {
             val dir = java.io.File(cacheDir, "kirim-sekali-" + System.currentTimeMillis()).apply { mkdirs() }
+            var keep = false
+            var rest: List<Pair<java.io.File, String>> = emptyList()
+            val done = java.util.Collections.synchronizedSet(HashSet<Int>())
             try {
                 val files = uris.mapIndexedNotNull { i, u ->
                     var nm = "file"
@@ -74,13 +86,23 @@ class PeerSendActivity : Activity() {
                     if (ok) dst to nm else null
                 }
                 if (files.isEmpty()) throw java.io.IOException("File tidak bisa dibaca.")
-                val link = if (id.isNotEmpty()) Peer.linkById(id) else null
-                val n = Peer.sendTo(base, link, name, files) { t -> if (!stop) runOnUiThread { msg.text = t } }
+                rest = files
+                if (offline) throw java.io.IOException("$name tidak terjangkau.")
+                val n = Peer.sendEach(base, link, name, files, { t -> if (!stop) runOnUiThread { msg.text = t } }) { i -> done.add(i) }
+                rest = emptyList()
                 runOnUiThread { msg.text = if (phone) "$n file terkirim ke $name." else "$n file terkirim ke $name, masuk folder Masuk." }
             } catch (e: Exception) {
-                runOnUiThread { msg.text = e.message ?: "Gagal mengirim." }
-            } finally { dir.deleteRecursively() }
-            runOnUiThread { dlg.getButton(AlertDialog.BUTTON_NEGATIVE)?.text = "Selesai" }
+                // 4.2.8: tepercaya tidak terjangkau / terputus → tawarkan titip sisa file (papan 43)
+                val left = rest.filterIndexed { i, _ -> i !in done }
+                if (link != null && phone && left.isNotEmpty() && !stop) {
+                    keep = true
+                    runOnUiThread {
+                        dlg.dismiss()
+                        Titip.offer(this, id, name, left) { dir.deleteRecursively(); finish() }
+                    }
+                } else runOnUiThread { msg.text = e.message ?: "Gagal mengirim." }
+            } finally { if (!keep) dir.deleteRecursively() }
+            if (!keep) runOnUiThread { dlg.getButton(AlertDialog.BUTTON_NEGATIVE)?.text = "Selesai" }
         }.start()
     }
 }

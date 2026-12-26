@@ -60,6 +60,7 @@ class RecvService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Prefs.init(this)
+        Titip.init(this)
         light = !Recv.on
         if (!light) {
             val n = RecvNote.base(this, "DropBridge siap menerima", "Bisa ditemukan di Wi-Fi ini · ketuk untuk membuka")
