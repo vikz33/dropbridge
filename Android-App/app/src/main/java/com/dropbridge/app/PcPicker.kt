@@ -37,21 +37,23 @@ object PcPicker {
             isClickable = true; isFocusable = true; setOnClickListener { d.dismiss() }
         })
         box.addView(head)
+        // 4.2.13 (papan 56): ★ Favorit & tepercaya · Di sekitar · HP tanpa aplikasi
+        val full = onQr != null
+        fun capView(t: String, top: Int) = Ui.caption(c, t).apply { setPadding(Ui.dp(c, 6), Ui.dp(c, top), 0, Ui.dp(c, 4)) }
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        val nearCap = capView("Di sekitar", 12).apply { visibility = View.GONE }
+        val nearList = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        val nearHint = Ui.text(c, "HP: penerima ditanya Terima/Tolak dulu. Laptop: sambung sekali dengan kode 4 angka.", 12f, false, Ui.MUTED).apply {
+            setPadding(Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6), 0); visibility = View.GONE
+        }
         val scrollBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        if (onQr != null) scrollBox.addView(Ui.caption(c, "Laptop").apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 4), 0, Ui.dp(c, 4)) })
+        if (full) scrollBox.addView(capView("★ Favorit & tepercaya", 4))
         scrollBox.addView(list)
+        scrollBox.addView(nearCap)
+        scrollBox.addView(nearList)
+        scrollBox.addView(nearHint)
         if (onQr != null) {
-            // 4.2.1: HP tepercaya (beraplikasi) juga tujuan: kirim langsung, tanpa QR
-            val mates = Recv.mates().filter { it.kind != "laptop" && it.addr.isNotEmpty() }
-            if (mates.isNotEmpty()) {
-                scrollBox.addView(Ui.caption(c, "HP").apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 12), 0, Ui.dp(c, 4)) })
-                for (m in mates) scrollBox.addView(DevRow.make(c, Icon.PHONE, true, m.name, "Tepercaya · kirim langsung", null, null) {
-                    d.dismiss()
-                    PeerSendActivity.open(act, Net.Found("http://${m.addr}", m.id, m.name, "Android", "", "phone"))
-                })
-            }
-            scrollBox.addView(Ui.caption(c, "HP tanpa aplikasi").apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 12), 0, Ui.dp(c, 4)) })
+            scrollBox.addView(capView("HP tanpa aplikasi", 12))
             val sel = false
             val q = LinearLayout(c).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -126,58 +128,133 @@ object PcPicker {
             return r
         }
 
+        var nearAll = false
+        val hereTs = HashMap<String, Net.Found>()  // HP tepercaya yang terjangkau di luar siaran UDP (alamat terakhir / Tailscale)
+
+        fun favMenu(title: String, key: String, forget: (() -> Unit)?, after: () -> Unit) {
+            val fav = Fav.has(key)
+            val opts = ArrayList<Pair<String, () -> Unit>>()
+            opts.add((if (fav) "☆ Hapus dari favorit" else "★ Jadikan favorit") to { Fav.set(key, !fav); after() })
+            if (forget != null) opts.add("Lupakan" to forget)
+            AlertDialog.Builder(act).setTitle(title).setItems(opts.map { it.first }.toTypedArray()) { _, w -> opts[w].second() }.show()
+        }
+
         fun render() {
             list.removeAllViews()
+            nearList.removeAllViews()
+            var hidden = 0
             val saved = Pcs.all().let { all -> if (Pcs.active().server.isNotEmpty() && all.none { Pcs.isActive(it) }) listOf(Pcs.active()) + all else all }
-            val here = found.associateBy { it.id }
             for (e in saved) {
                 val f = found.firstOrNull { (e.id.isNotEmpty() && it.id == e.id) || it.base == e.server }
-                val sel = Pcs.isActive(e) && (onQr == null || Prefs.sendTo != "qr")
+                val active = Pcs.isActive(e)
+                val sel = active && (onQr == null || Prefs.sendTo != "qr")
+                val here = f != null || (active && Beat.alive())
+                val fav = Fav.laptop(e)
+                if (full && !here && !fav && !searching) { hidden++; continue }
                 val line = when {
-                    f != null -> "Wi-Fi ini" + (if (sel) " · dipilih" else "")
+                    here -> (if (f == null && Net.viaRemote) "Lewat internet (Tailscale)" else "Wi-Fi ini") + (if (sel) " · dipilih" else "")
                     searching -> "Mencari…"
                     e.remote.isNotEmpty() -> "Tidak di Wi-Fi ini · bisa lewat Tailscale"
+                    full -> "Tidak terjangkau · masuk antrean, terkirim saat terjangkau" + (if (sel) " · dipilih" else "")
                     else -> "Mati atau di jaringan lain"
                 }
-                list.addView(row(e.label, e.os, line, f != null, sel, click = {
+                list.addView(row((if (fav) "★ " else "") + e.label, e.os, line, here, sel, click = {
                     if (onQr != null) Prefs.sendTo = "pc"
-                    if (!Pcs.isActive(e)) {
-                        Pcs.switchTo(if (f != null) e.copy(server = f.base) else e)
-                    }
+                    if (!active) Pcs.switchTo(if (f != null) e.copy(server = f.base) else e)
                     if (!sel) onChanged()
                     d.dismiss()
                 }, long = {
-                    AlertDialog.Builder(act).setTitle("Lupakan ${e.label}?")
-                        .setMessage("Sambungannya dihapus dari HP ini. Untuk memakai lagi, sambungkan dengan kode 4 angka.")
-                        .setPositiveButton("Lupakan") { _, _ -> if (!sel) { Pcs.forget(e); render() } }
-                        .setNegativeButton("Batal", null).show()
+                    val forget = {
+                        AlertDialog.Builder(act).setTitle("Lupakan ${e.label}?")
+                            .setMessage("Sambungannya dihapus dari HP ini. Untuk memakai lagi, sambungkan dengan kode 4 angka.")
+                            .setPositiveButton("Lupakan") { _, _ -> if (!sel) { Pcs.forget(e); render() } }
+                            .setNegativeButton("Batal", null).show()
+                        Unit
+                    }
+                    if (full && !active) favMenu(e.label, Fav.key(e), forget) { render() } else forget()
                 }), Ui.lp(c, b = 4))
             }
-            // PC di Wi-Fi ini yang belum pernah disambungkan
-            val known = saved.map { it.id }.filter { it.isNotEmpty() }.toSet()
-            for (f in found.filter { it.id.isEmpty() || it.id !in known }) {
-                if (saved.any { it.server == f.base && it.id.isEmpty() }) continue
-                list.addView(row(f.host.ifEmpty { f.base.removePrefix("http://") }, f.os, "Laptop baru di Wi-Fi ini · ketuk untuk menyambung", true, false, click = {
-                    PairSheet.open(act, f) { if (onQr != null) Prefs.sendTo = "pc"; d.dismiss(); onChanged() }
-                }), Ui.lp(c, b = 4))
+            val mates = if (full) Recv.mates().filter { it.kind != "laptop" } else emptyList()
+            for (m in mates) {
+                val f = found.firstOrNull { it.kind == "phone" && it.id == m.id } ?: hereTs[m.id]
+                val fav = Fav.has(m.id)
+                if (f == null && !fav && !searching) { hidden++; continue }
+                val nt = Titip.count(m.id)
+                val sub = when {
+                    f != null -> "Tepercaya · " + (if (m.ts.isNotEmpty() && f.base.endsWith(m.ts)) "Tailscale" else "Wi-Fi ini") + " · kirim langsung"
+                    searching -> "Mencari…"
+                    nt > 0 -> "Tidak terjangkau · ⏳ $nt file titip, terkirim saat terjangkau"
+                    else -> "Tidak terjangkau · masuk antrean, terkirim saat terjangkau"
+                }
+                list.addView(DevRow.make(c, Icon.PHONE, f != null, (if (fav) "★ " else "") + m.name, sub, if (f == null && nt > 0) "$nt antre" else null, null) {
+                    d.dismiss()
+                    if (f != null) PeerSendActivity.open(act, f) else PeerSendActivity.openOffline(act, m.id, m.name)
+                }.apply { setOnLongClickListener { favMenu(m.name, m.id, null) { render() }; true } })
             }
             if (list.childCount == 0) {
-                list.addView(Ui.text(c, if (searching) "Mencari PC di Wi-Fi ini…" else "Belum ada PC. Pastikan DropBridge jalan di laptop dan HP satu Wi-Fi.", 14f, false, Ui.MUTED).apply {
+                list.addView(Ui.text(c, when {
+                    searching -> "Mencari di Wi-Fi ini…"
+                    full -> "Tidak ada perangkat tepercaya yang terjangkau. Tahan baris perangkat untuk menjadikannya ★ favorit."
+                    else -> "Belum ada PC. Pastikan DropBridge jalan di laptop dan HP satu Wi-Fi."
+                }, 14f, false, Ui.MUTED).apply {
                     gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 18), 0, Ui.dp(c, 18))
                 }, Ui.lp(c))
             }
-            note.text = if (searching) "Mencari PC di Wi-Fi ini…" else "Tahan lama sebuah PC untuk melupakannya."
+            // Di sekitar: belum tepercaya + terjangkau (laptop = sambung, HP = kirim sekali, ditanya dulu)
+            val known = saved.map { it.id }.filter { it.isNotEmpty() }.toSet() + mates.map { it.id } + Recv.mates().map { it.id }
+            val near = found.filter { (it.id.isEmpty() || it.id !in known) && saved.none { s -> s.server == it.base && s.id.isEmpty() } && it.id != Peer.myId }
+                .filter { full || it.kind != "phone" }
+            val shown = if (nearAll || near.size <= 4) near else near.take(3)
+            for (f in shown) {
+                val phone = f.kind == "phone"
+                val name = f.host.ifEmpty { f.base.removePrefix("http://") }
+                val sub = (if (phone) "Android" else f.os.ifEmpty { "Laptop" }) + " · Wi-Fi ini" + if (!phone) " · belum tersambung" else ""
+                nearList.addView(DevRow.make(c, if (phone) Icon.PHONE else Icon.LAPTOP, true, name, sub, if (phone) "Ditanya dulu" else "Sambung", null) {
+                    if (phone) { d.dismiss(); PeerSendActivity.open(act, f) }
+                    else PairSheet.open(act, f) { if (onQr != null) Prefs.sendTo = "pc"; d.dismiss(); onChanged() }
+                })
+            }
+            if (shown.size < near.size) nearList.addView(Ui.text(c, "+${near.size - shown.size} lainnya", 14f, true, Ui.ACCENT).apply {
+                minimumHeight = Ui.dp(c, 44); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 14), 0, Ui.dp(c, 14), 0)
+                isClickable = true; isFocusable = true; setOnClickListener { nearAll = true; render() }
+            })
+            val anyNear = near.isNotEmpty()
+            nearCap.visibility = if (anyNear && full) View.VISIBLE else View.GONE
+            nearHint.visibility = if (anyNear && full) View.VISIBLE else View.GONE
+            nearList.visibility = if (anyNear) View.VISIBLE else View.GONE
+            note.text = when {
+                searching -> "Mencari di Wi-Fi ini…"
+                full && hidden > 0 -> "$hidden perangkat tidak terjangkau · lihat di Perangkat"
+                full -> "Tahan baris perangkat tepercaya untuk ★ favorit."
+                else -> "Tahan lama sebuah PC untuk melupakannya."
+            }
+            note.setTextColor(if (full && hidden > 0 && !searching) Ui.ACCENT else Ui.MUTED)
             again.isEnabled = !searching
             again.alpha = if (searching) 0.5f else 1f
         }
+        if (full) note.setOnClickListener { if (note.text.contains("lihat di Perangkat")) { d.dismiss(); Ui.goTab(act, Ui.TAB_HOST) } }
 
         fun search() {
             searching = true
             render()
             Thread {
-                val r = try { Net.discoverAll(3) } catch (e: Exception) { emptyList() }
+                val r = try { Net.discoverAll(3, phones = full) } catch (e: Exception) { emptyList() }
                 Pcs.learnNames(r)
-                act.runOnUiThread { found = r; searching = false; if (d.isShowing) render() }
+                // HP tepercaya yang tidak menjawab siaran: coba alamat terakhir + Tailscale (bersamaan)
+                val extra = java.util.concurrent.ConcurrentHashMap<String, Net.Found>()
+                if (full) {
+                    val ts = Recv.mates().filter { it.kind != "laptop" && r.none { f -> f.id == it.id } }.flatMap { m ->
+                        listOf(m.addr, m.ts).filter { it.isNotEmpty() }.map { a ->
+                            Thread {
+                                val base = "http://$a"
+                                val j = Peer.info(base)
+                                if (j != null && j.optString("id") == m.id) extra.putIfAbsent(m.id, Net.Found(base, m.id, m.name, "Android", j.optString("app"), "phone"))
+                            }.apply { start() }
+                        }
+                    }
+                    ts.forEach { it.join(5000) }
+                }
+                act.runOnUiThread { found = r; hereTs.clear(); hereTs.putAll(extra); searching = false; if (d.isShowing) render() }
             }.start()
         }
         again.setOnClickListener { search() }

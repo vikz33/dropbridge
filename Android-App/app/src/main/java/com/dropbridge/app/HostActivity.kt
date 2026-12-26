@@ -194,7 +194,7 @@ class HostActivity : Activity() {
                 (if (active && Beat.alive() && Net.viaRemote) "Lewat internet (Tailscale) · siap" else if (here) "Wi-Fi ini · siap"
                     else if (searching) "Mencari…" else "Tidak terjangkau${Seen.ago(seen)} · kiriman masuk antrean") +
                 (if (active && queued > 0) " · $queued antre" else "")
-            val v = DevRow.make(c, Icon.LAPTOP, here, (if (active) "★ " else "") + e.label + if (e.os.isNotEmpty()) " · ${e.os}" else "", sub, null,
+            val v = DevRow.make(c, Icon.LAPTOP, here, (if (Fav.laptop(e)) "★ " else "") + e.label + if (e.os.isNotEmpty()) " · ${e.os}" else "", sub, null,
                 dots(c) { laptopMenu(e, f) }) { if (relinkThis) relink() else sendLaptop(e, f) }
             items.add(Item(here, seen, v))
         }
@@ -212,7 +212,7 @@ class HostActivity : Activity() {
                 nt > 0 -> "Tidak terjangkau · ⏳ Titip $nt file, terkirim saat tersambung"
                 else -> "Tidak terjangkau${Seen.ago(seen)} · bisa dititipi"
             }
-            val v = DevRow.make(c, Icon.PHONE, f != null, m.name, sub, null, dots(c) { phoneMenu(f, m) }) {
+            val v = DevRow.make(c, Icon.PHONE, f != null, (if (Fav.has(m.id)) "★ " else "") + m.name, sub, null, dots(c) { phoneMenu(f, m) }) {
                 // 4.2.8 (papan 44–45): ada titipan → lihat titipan; tidak terjangkau → pilih file lalu titip
                 if (nt > 0) Titip.sheet(this, m.id, m.name) { renderDevices(true) }
                 else if (f != null) PeerSendActivity.open(this, f) else PeerSendActivity.openOffline(this, m.id, m.name)
@@ -269,6 +269,10 @@ class HostActivity : Activity() {
         opts.add("Kirim file" to { sendLaptop(e, f) })
         opts.add("Lihat isi folder" to { pickLaptop(e, f); Ui.goTab(this, Ui.TAB_FILES) })
         if (!Pcs.isActive(e)) opts.add("★ Jadikan tujuan utama" to { pickLaptop(e, f); renderDevices(true) })
+        if (!Pcs.isActive(e)) {
+            val fav = Fav.has(Fav.key(e))
+            opts.add((if (fav) "☆ Hapus dari favorit" else "★ Jadikan favorit") to { Fav.set(Fav.key(e), !fav); renderDevices(true) })
+        }
         opts.add("Putus" to {
             AlertDialog.Builder(this).setTitle("Putus dengan ${e.label}?")
                 .setMessage("HP ini hilang dari daftar Tepercaya ${e.label}. Untuk tersambung lagi perlu kode sambung.")
@@ -288,6 +292,8 @@ class HostActivity : Activity() {
     private fun phoneMenu(f: Net.Found?, m: Recv.Mate) {
         val opts = ArrayList<Pair<String, () -> Unit>>()
         opts.add("Kirim file" to { if (f != null) PeerSendActivity.open(this, f) else PeerSendActivity.openOffline(this, m.id, m.name) })
+        val fav = Fav.has(m.id)
+        opts.add((if (fav) "☆ Hapus dari favorit" else "★ Jadikan favorit") to { Fav.set(m.id, !fav); renderDevices(true) })
         if (Titip.count(m.id) > 0) opts.add("Lihat titipan (${Titip.count(m.id)})" to { Titip.sheet(this, m.id, m.name) { renderDevices(true) } })
         opts.add("Putus" to {
             AlertDialog.Builder(this).setTitle("Putus dengan ${m.name}?")

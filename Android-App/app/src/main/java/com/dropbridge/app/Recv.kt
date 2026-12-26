@@ -65,6 +65,7 @@ object Recv {
     @Synchronized
     fun forgetMate(id: String) {
         val j = matesJson(); j.remove(id); Prefs.put("mates", j.toString())
+        Fav.drop(id)
         Peer.forget(id)
     }
 

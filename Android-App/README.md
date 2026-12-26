@@ -1,4 +1,4 @@
-# DropBridge Android (4.2.12)
+# DropBridge Android (4.2.13)
 
 Aplikasi Android DropBridge. Kotlin, **minSdk 21, tanpa AndroidX dan tanpa pustaka tambahan**, UI dibuat di kode
 (`Ui.kt`, warna dari `Tokens.kt` hasil `design/build_tokens.py`). Laptop: `../PC-App`, tampilan web: `../Web`.
@@ -36,7 +36,7 @@ Protokol antarperangkat: `../design/protocol.md` (`dbp/1`).
 
 Butuh JDK 17 dan Android SDK.
 
-1. Naikkan `versionName`/`versionCode` di `app/build.gradle.kts` (major.minor sama dengan PC; 4.2.12 = `40212`).
+1. Naikkan `versionName`/`versionCode` di `app/build.gradle.kts` (major.minor sama dengan PC; 4.2.13 = `40213`).
 2. Klik dua kali `build_apk.bat` (atau `build_semua.bat` di root). Hasil: `..\Rilis\DropBridge-<versi>.apk`.
 3. APK ditandatangani dengan kunci tetap `kunci/dropbridge.keystore` (**tidak ikut Git, wajib dicadangkan**).
    Sidik jari SHA-256 sertifikat diawali `00:B4:1A:52:8E:AB:11:19:C8:76`.

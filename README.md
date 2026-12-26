@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.2.12 · Android 4.2.12**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.2.13 · Android 4.2.13**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,16 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Daftar kirim: favorit + di sekitar (PC 4.2.13 · Android 4.2.13)
+
+- **Kirim › Ganti** sekarang berisi tiga bagian:
+  - **★ Favorit & tepercaya**: perangkat tepercaya yang terjangkau, ditambah favorit walau sedang tidak terjangkau. Kiriman ke favorit yang mati masuk antrean (laptop) atau titip (HP), lalu terkirim sendiri.
+  - **Di sekitar**: perangkat beraplikasi di Wi-Fi ini yang belum tepercaya. HP: penerima ditanya Terima/Tolak dulu. Laptop: sambung sekali dengan kode 4 angka.
+  - **HP tanpa aplikasi**: lewat QR, seperti sebelumnya.
+- Tepercaya yang bukan favorit dan tidak terjangkau disembunyikan; jumlahnya tampil di baris "N perangkat tidak terjangkau" (ketuk → Perangkat).
+- **★ Favorit**: tahan baris di lembar itu, atau Perangkat › ⋮ › Jadikan favorit. Tujuan utama otomatis favorit.
+- Hanya Android berubah; laptop ikut naik nomor versi.
 
 ## Bagikan aplikasi + Pengaturan dirapikan (PC 4.2.12 · Android 4.2.12)
 

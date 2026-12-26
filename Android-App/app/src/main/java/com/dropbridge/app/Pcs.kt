@@ -111,6 +111,7 @@ object Pcs {
 
     fun forget(e: PcEntry) {
         write(all().filter { !same(it, e) })
+        Fav.drop(Fav.key(e))
         if (Peer.link(e.id) != null) Thread { Peer.unpair(e.server, e.id) }.start()
     }
 
