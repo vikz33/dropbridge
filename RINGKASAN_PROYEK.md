@@ -1,9 +1,10 @@
 # DropBridge — Ringkasan Proyek untuk Melanjutkan
 
-> Dokumen serah-terima untuk Claude di chat lain. Baca seluruhnya sebelum mengerjakan apa pun.
+> Dokumen serah-terima teknis (untuk tim penerus dan Claude di sesi lain). Baca seluruhnya sebelum mengerjakan apa pun.
+> Ringkasan non-teknis untuk tim: `PANDUAN_TIM.md`. Pekerjaan yang ditunda + rancangan rinci: `PEKERJAAN_TERTUNDA.md`.
 > Kondisi per **26 Desember 2026**, versi terakhir **PC 4.2.10 · Android 4.2.10** (4.0–4.2.10 selesai di kode; exe, deb, APK 4.2.10 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
-> Android 3.3.1 ke atas belum diuji di HP sungguhan.
-> **Arah: DropBridge 4 "Semua perangkat setara" (bagian 8a, `design/protocol.md`). Berikutnya 4.2 (HP menerima, HP↔HP).**
+> 4.2.5–4.2.10 belum diuji di perangkat sungguhan (daftar cek di bagian 9).
+> **Arah 4 "Semua perangkat setara" berjalan sampai 4.2.10. Tertunda (sengaja): TLS 4.3 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
 
 ---
 
@@ -48,10 +49,10 @@ DropBridge/
 │  ├─ build_deb.sh    paket .deb untuk Linux Mint/Ubuntu (alternatif; biasanya pakai tools/build_deb.py)
 │  ├─ rilis_github.sh unggah rilis dari Linux
 │  ├─ tools/          build_deb.py (.deb dari Windows), make_icon.py, uji otomatis:
-│  │                  test_guest.py, test_security.py, test_updater.py
+│  │                  test_dbp.py (57 butir, dua server sungguhan), test_security.py (26), test_updater.py
 │  └─ app/
-│     ├─ version.py   VERSION = "4.0.0"
-│     ├─ main.py      app FastAPI, memasang semua router, `guard` mode tamu
+│     ├─ version.py   VERSION = "4.2.10"
+│     ├─ main.py      app FastAPI, memasang semua router; middleware `guard` (hanya LAN, batas ukuran + ruang disk, header keamanan)
 │     ├─ auth.py      PIN, sesi, izin perangkat (trusted.json, rahasia per perangkat), hak send/view/get/full, known_phones()
 │     ├─ config.py    settings (data_dir di AppData / ~/.local/share/DropBridge, config.json)
 │     ├─ discovery.py UDP 47800: "DROPBRIDGE?" lama + JSON who/hello dbp/1 (umumkan tiap 30 dtk), hanya adapter Wi-Fi/LAN asli
@@ -68,13 +69,14 @@ DropBridge/
 ├─ Android-App/       Aplikasi Android (Kotlin, tanpa XML layout; UI dibuat di kode)
 │  └─ app/src/main/java/com/dropbridge/app/  (lihat bagian 4)
 ├─ design/            tokens.json (SUMBER TUNGGAL warna/ukuran), build_tokens.py → Web/tokens.css + Android Tokens.kt;
-│                     protocol.md (SUMBER TUNGGAL protokol 4.0, belum ada kodenya)
+│                     protocol.md (SUMBER TUNGGAL protokol dbp/1, sudah berjalan), components.md (komponen 3.x)
 ├─ .github/workflows/cek.yml  cek otomatis tiap push (Android dikompilasi, uji laptop di Ubuntu)
 ├─ Rilis/             hasil build (APK, Setup.exe, .deb + .sha256); TIDAK ikut Git
 ├─ build_semua.bat    build APK + exe + .deb sekaligus
 ├─ rilis_github.bat   unggah exe + deb + apk ke satu rilis GitHub (menolak bila ada commit belum di-push)
 ├─ README.md          dokumentasi pengguna + catatan per versi
-├─ PANDUAN_TIM.md     penjelasan proyek untuk tim
+├─ PANDUAN_TIM.md     penjelasan proyek untuk tim (serah terima)
+├─ PEKERJAAN_TERTUNDA.md  TLS 4.3 + perapian app.js/BrowseActivity (rancangan rinci)
 └─ RINGKASAN_PROYEK.md  (file ini)
 ```
 
@@ -82,51 +84,62 @@ DropBridge/
 
 ## 3. Server PC-App (teknis)
 
-- **Login:** HP memasukkan PIN laptop → sesi. Perangkat baru bisa berstatus `pending` (laptop harus menekan Izinkan). Hak bertingkat: `send` (hanya kirim) < `view` < `get` < `full` (lihat/kelola file). Kunci perangkat tetap = `dev`; sejak 3.4.1 tiap perangkat yang diizinkan juga punya **rahasia sendiri** (kode `dev` saja tidak cukup).
-- Helper: `require_auth`, `require_full`, `_pc_only` (hanya dari laptop itu sendiri, di `routes/system.py`), `is_this_pc`.
-- `auth._kind_of` → jenis perangkat; User-Agent `DropBridge-PC/<ver>` dianggap "Laptop".
-- **Endpoint penting:**
-  - File: `/api/files/upload-raw?folder&name&last_modified` (upload bisa dilanjutkan, cegah duplikat), `/api/files/incoming?since=`
-  - Folder: `/api/folders` (bertingkat maks 3, "Tanpa folder" = folder `""`)
-  - Teks: `/api/clips` (GET/DELETE butuh full; POST semua), `POST /api/clips/{id}/restore` (urungkan 30 dtk)
-  - Laptop → laptop (relay): `/api/remote/*` → peers, login (PIN + izin di laptop tujuan), status, folders, upload. Token di `data/peers.json`.
-  - Laptop → HP (model tarik / outbox): `/api/outbox/*`. File di `data/outbox/<devkey>/<id>.bin`, indeks `data/outbox.json`. HP aplikasi mengambil sendiri; browser lewat kartu Unduh (`?mark=1`). Menunggu 7 hari, lalu dibuang.
-  - `/api/info`, `/api/session`, `/api/peers`, `/api/storage/open-data`.
+Dua jalur di satu server (port `8000`):
+
+**a. `dbp/1` antar-aplikasi** (`routes/dbp.py`, `peer/`): identitas di `config` (`device_id`, `pc_id`), Tepercaya di
+`data/devices.json` (`secret` + `secret_hash`, `grants`, `addrs`, `proves`). Pemanggil: `X-DBP-From` + `Bearer`,
+diperiksa `core.caller`; hak lewat `_need(request, grant)` (`auto_accept`, `choose_folder`, `view`, `download`, `mkdir`,
+`manage`). Jalur: info (+ `proof`), pair/start|confirm|upgrade, `DELETE /pair`, offer, upload (lanjut), folders, files,
+thumb, download, zip, move, rename, `DELETE /files`, clips (+ hapus/kembalikan). Laptop sebagai pengirim:
+`peer/client.py` (`call`, `open_stream`, `locate`, **`verify/_ensure`** = bukti identitas sebelum rahasia dikirim,
+`confirm_later` untuk siaran UDP), antrean `peer/sendq.py` (`data/sendq`, coba ulang 7 hari).
+Rincian protokol: `design/protocol.md`.
+
+**b. Browser tanpa aplikasi** (`auth.py`, `routes/files.py`, `folders.py`, `clipboard.py`, `outbox.py`, `system.py`):
+login PIN (`/api/login`, salah 5× = kunci 60 dtk, `compare_digest`), sesi cookie/Bearer di `data/sessions.json`,
+perangkat baru bisa `pending` (laptop menekan Izinkan), hak `send` < `view` < `get` < `full`.
+`_pc_only` = hanya dari laptop itu sendiri. Laptop → browser HP: kotak kiriman `/api/outbox/*` (7 hari).
+Aplikasi 4.2.9+ tidak lagi memakai jalur ini; aplikasi lama masih bisa sampai diperbarui (sengaja dibiarkan).
+
+- Penyimpanan (`services/storage.py`): jalur dibersihkan (tolak `..`, symlink keluar), unggah ke `data/incoming/*.part`
+  lalu `os.replace` (atau `shutil.move` bila beda drive), cegah duplikat SHA-256, penomoran `Foto 01`,
+  `has_space()` (sisa ≥ 100 MB, jawab 507 `disk_full`).
+- Middleware `guard` (`main.py`): hanya LAN/Tailscale, batas ukuran unggah, ruang disk, `X-Content-Type-Options`,
+  `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'`. uvicorn `limit_concurrency=100` (`desktop.py`).
+- Lainnya: `discovery.py` (UDP 47800), `updater.py` (GitHub Releases + `.sha256`), `inbox.py` (Baru masuk),
+  `GET /api/diag` (Salin info masalah, hanya dari laptop).
 
 ## 4. Aplikasi Android (teknis)
 
-File utama (paket `com.dropbridge.app`):
+Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kirim · Terima · File** (+ ↻ dan ⚙).
 
 | File | Isi |
 |---|---|
-| `MainActivity` | Tab **Kirim**: kartu tujuan (laptop+folder ATAU HP tanpa aplikasi/QR), Foto langsung, Pilih file, baris ikon (Semua folder, Muat ulang, Teks, Antrean, Foto kecil, Tambah perangkat) |
-| `BrowseActivity` | Tab **File**: daftar/ikon, isi folder, unduh + penanda "sudah di HP" (Downloaded.kt) |
-| `HostActivity` | Tab **Perangkat** (4.2.1): kartu HP ini (nama ✎, siap menerima, Tolak/Tanya dulu) · Tepercaya (laptop + HP) · Sekitar. Ketuk = kirim, ⋮ = menu. "Cara lain menyambung": Buat Wi-Fi, Gabung, Isi alamat manual, Terima dari HP tanpa aplikasi |
-| `ShareActivity` | (4.2.1) "Ke / Terima dari HP tanpa aplikasi": mode host browser + Wi-Fi sendiri (2 QR) atau 1 QR bila satu jaringan; file dibagikan/diterima, tamu |
-| `PeerSendActivity` | (4.2.1) layar transparan: pilih file → kirim dbp/1 ke satu perangkat (HP/laptop), Tepercaya langsung, belum dikenal ditanya |
-| `MoreActivity` | Pengaturan: Perangkat ini, Pengiriman, Tentang (versi cocok?), Keluar |
-| `Beat` | cek denyut laptop tiap 10 dtk saat layar terlihat; gagal 2× = tidak terjangkau |
-| `HostServer`/`HostService`/`Hotspot` | server mini di HP untuk tamu browser (port 8080–8090, kode 6 angka), `Guest` = tamu tanpa identitas, hilang 2 menit |
-| `Net`, `Conn`, `Pcs`, `PcPicker` | cari laptop (UDP), login, simpan banyak laptop, lembar "Kirim ke mana?" |
-| `Queue`, `Uploader`, `UploadService`, `AutoSend` | antrean + kirim lanjut + kirim otomatis (JobScheduler) |
-| `Inbox` (+`InboxJob`) | ambil kiriman laptop→HP (tiap 10 dtk saat terbuka, tiap 15 mnt di latar) |
-| `Ui`, `Tokens` | komponen UI, warna dari tokens.json, font Plus Jakarta Sans + IBM Plex Mono (offline) |
-| `Peer` (4.1) | protokol 4 dari HP: identitas (`dbpId`), laptop Tepercaya (`dbpLinks` per pc_id), naik kelas dari PIN, sambung kode, kirim (offer + upload lanjut), penerjemah `/api/*` → `/dbp/1/*` untuk laptop sambung-kode (token `dbp:<pc_id>` di `Net`) |
-| `PairSheet` (4.1) | lembar Sambung (kode 4 angka, Kode cocok, Pakai PIN) + `DevRow` baris daftar perangkat |
-| `Recv` + `PeerServer` (4.2, Recv.kt) | HP menerima lewat dbp/1: info, sambung (kode), tawaran, kirim+lanjut; jelajah 403. Catatan `mates` (HP lain/laptop yang menyambung ke HP), `recvLog`, siaran `hello` yang terdengar |
-| `RecvService` / `RecvNote` / `BootReceiver` (4.2) | layanan tetap `connectedDevice` + UDP 47800 (jawab `who`, umumkan `hello` tiap 30 dtk), notifikasi siap/menerima/Terima-Tolak/selesai/teks; mode ringan tanpa notifikasi bila `recvOn` mati |
-| `PromptActivity` / `ReceivedActivity` (4.2) | lembar Terima/Tolak & Sambung (papan 2), daftar File yang masuk |
-| `AppUpdate` (4.1.1) | pembaruan aplikasi dari laptop: versi APK dari `/api/info` (`android`), kartu di tab Kirim, unduh `/api/app/android` ke cache, layar pasang Android |
-| `Prefs` | penyimpanan; `sendTo` = "pc"/"qr", `hubList`, `receiveFromPc`, dll |
+| `HostActivity` | Tab **Perangkat**: yang terjangkau (Tepercaya / Ditanya dulu), kartu "Laptop perlu disambung ulang" (`Net.needsRelink`), Kelola perangkat, Tambah perangkat (sambung kode, Isi alamat manual → `Peer.info` → `PairSheet`, Buat/Gabung Wi-Fi), titipan per HP |
+| `MainActivity` | Tab **Kirim**: tujuan + folder, Foto langsung, Pilih file, ikon (Semua folder, Teks, Antrean, Foto kecil), `reloadAll` untuk ↻ |
+| `ReceiveActivity` | Tab **Terima**: nama ✎, siap menerima, Tolak/Tanya dulu, terima saat ditutup, Baru masuk |
+| `BrowseActivity` | Tab **File**: daftar/ikon, isi folder, lihat foto, unduh + penanda "sudah di HP" (`Downloaded.kt`) — kandidat perapian T2 |
+| `MoreActivity` | Pengaturan: Tampilan, Pengiriman, Tentang (Salin info masalah), Keluar |
+| `Peer` | Klien dbp/1: `dbpId`, `dbpLinks` (per pc_id / id), sambung kode, offer + upload lanjut, `request`/`mapUrl` (penerjemah `/api/*` → `/dbp/1/*`, token `dbp:<pc_id>`), **`verify`/`auth`/`confirmLater`** (bukti identitas 4.2.10, `dbpProven`) |
+| `Recv` + `PeerServer` | Penerima dbp/1 (8100–8110, maks 32 sambungan): info (+ `proof`), sambung, tawaran, unggah; `mates`, `recvLog`, `near` (hello) |
+| `RecvService` / `RecvNote` / `BootReceiver` / `PromptActivity` | Layanan menerima + UDP, notifikasi, Terima/Tolak |
+| `Net`, `Conn`, `Pcs`, `PcPicker`, `Beat` | Cari laptop, jalur Wi-Fi/Tailscale (`ensureServer`), `ensureToken` (hanya dbp/1; tanpa link → `RELINK`), banyak laptop, denyut 10 dtk |
+| `Queue`, `Uploader`, `UploadService`, `AutoSend`, `QueueControl` | Antrean ke laptop, lanjut-unggah, kirim otomatis, Jeda/Lanjut |
+| `Titip` (+`TitipJob`) | Titipan HP→HP tak terjangkau (4.2.8), `filesDir/titip`, alamat dipilih lewat `Peer.verify` |
+| `PeerSendActivity`, `PairSheet` | Kirim ke satu perangkat; lembar sambung kode |
+| `HostServer`/`HostService`/`Hotspot`/`ShareActivity` | HP tanpa aplikasi: server browser 8080–8090 (kode 6 angka, kunci 5× salah), Wi-Fi sendiri, QR |
+| `AppUpdate` | Pembaruan APK dari laptop (`/api/info` → `/api/app/android`) |
+| `Ui`, `Tokens`, `Prefs` | Komponen UI (`Ui.screen(onRefresh=)`, `spin`, `updated`), warna, penyimpanan |
 
-- Warna: **teal = laptop/utama, indigo = HP lain/berbagi**. Mode gelap/terang/ikuti HP.
-- `Status.line` (teks status lama) masih dipakai; untuk "terjangkau?" pakai **`Beat.alive()`**, jangan `Status.line.startsWith("Tersambung")`.
+- Untuk "terjangkau?" pakai **`Beat.alive()`**, jangan `Status.line`.
+- Dibuang di 4.2.9–4.2.10: `Inbox.kt`/`InboxJob`, `PcPicker.askPin`, tombol Pakai PIN, `Net.rename`/`Net.logout`.
 
 ## 5. Web
 
-- Satu halaman (`index.html` + `app.js`), rute hash: `#/` Kirim, `#/folders` File, `#/ekosistem` (alias lama `#/hubungkan`).
-- Laptop: "Kirim ke mana?" (laptop ini, laptop lain lewat relay, HP lewat outbox). HP browser: kartu Unduh untuk file dari laptop.
-- Peta tata surya pakai CSS rotation, berhenti saat tab tersembunyi/baterai < 20%/reduced motion.
+- Satu halaman (`index.html` + `app.js` IIFE + `style.css` + `tokens.css`), rute hash; tipe rute: `more` (Perangkat),
+  `send` (Kirim), `recv` (Terima), `root`/`folder`/`file` (File), `welcome`, `home`. Dipakai jendela laptop dan browser HP.
+- `#refreshBtn` (↻) di semua tab kecuali welcome/modehome; aksinya per rute, lalu toast "Diperbarui HH.mm".
+- Laptop: Kirim memilih jalur sendiri (dbp/1 ke aplikasi, outbox ke browser HP). Kandidat perapian T2 (`app.js` ±2.800 baris).
 
 ---
 
@@ -162,24 +175,26 @@ File utama (paket `com.dropbridge.app`):
 | **4.1.0** | HP ikut cara baru: naik kelas otomatis dari PIN, tab Perangkat di aplikasi, sambung kode dari HP, kirim sekali ke yang belum dikenal — bagian 9g |
 | **4.0.0** | Semua perangkat setara (PC): dbp/1, Tepercaya/Sekitar, kode 4 angka, Terima/Tolak, antrean laptop; mode tamu & relay dihapus — bagian 9f |
 
-Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di HP sungguhan; 3.3.3 dan 3.4.1 bahkan belum dikompilasi (lihat bagian 9).
+Catatan: 4.2.5–4.2.10 lolos tes otomatis laptop + emulator, belum di perangkat sungguhan (bagian 9).
 
 ---
 
-## 7. Cara kerja teknis Claude sebelumnya (alur kerja)
+## 7. Alur kerja teknis
 
-- **Sekarang (sejak Des 2026):** Claude Code di aplikasi desktop bekerja **langsung** di `C:\Dev\DropBridge` (Windows, PowerShell/Git Bash). Tidak perlu salinan cloud atau sinkron tar.
-- Cara lama (arsip): salinan kerja di cloud `/mnt/user-data/outputs/DropBridge` + device bridge (`~/mnt/Dev/DropBridge`), sinkron dengan tar `--overwrite` + cek md5.
-- **Commit** memakai identitas: `git -c user.name=vikz33 -c user.email=nudistian.contact@gmail.com commit ...` dan diakhiri baris:
-  ```
-  Co-Authored-By: Claude <noreply@anthropic.com>
-  ```
-  (sesuaikan dengan baris atribusi sesi baru). Jangan pernah membagikan email pribadi pengguna ke layanan luar.
-- **Push dilakukan pengguna sendiri** (`git push`). Per 25 Des semua commit sudah ter-push (`main` = `origin/main`).
-- Uji otomatis PC (dari folder `PC-App`): `python tools/test_guest.py`, `python tools/test_security.py`, `python tools/test_updater.py`.
-- Cek kompilasi Android tanpa Gradle: `kotlinc -cp android34.jar *.kt` (android.jar API 34). Build APK sungguhan dilakukan pengguna lewat `build_semua.bat`.
-- Uji web: jalankan `PC-App/run.py` dengan HOME terpisah (port 8765), uji pakai Playwright; HP disimulasikan dengan header `x-forwarded-for` + host `192.0.2.2`.
-- **Ilustrasi desain** ada di kanvas Design "DropBridge Remake": https://claude.ai/artifact/YY9Szic7Nebz9i3fBwgXGY (bagian Batch 1, 2, 3, 3.2, 3.3 "Satu pintu kirim"). Ilustrasi HP↔HP (belum dikerjakan) sudah ada di sana: papan `KH_Kode`, `KH_HPApp`, `KH_Terima`.
+- Bekerja langsung di `C:\Dev\DropBridge` (Windows, PowerShell/Git Bash).
+- **Commit**: `git -c user.name=vikz33 -c user.email=<email pemilik> commit ...` + baris atribusi sesi. Jangan pernah
+  membagikan email pribadi pemilik ke layanan luar. Commit hanya bila pemilik meminta.
+- **Push dan rilis dilakukan pemilik sendiri** (`git push`, `rilis_github.bat`).
+- Tes laptop (dari `PC-App`, `PYTHONIOENCODING=utf-8`): `tools/test_dbp.py`, `tools/test_security.py`, `tools/test_updater.py`.
+- Server uji terpisah: jalankan `run.py`/uvicorn dengan `LOCALAPPDATA` (Linux: `HOME`) ke folder sementara, PIN uji `111222`.
+- Android: `JAVA_HOME=<JDK 17> ./gradlew.bat compileReleaseKotlin` / `assembleDebug`. Emulator (AVD sendiri) +
+  `adb reverse tcp:<port> tcp:<port>`; build debug → `adb shell run-as com.dropbridge.app` untuk `shared_prefs/dropbridge.xml`.
+  Jangan berinteraksi dengan perangkat asli pemilik yang muncul di daftar Sekitar.
+- Build semua (PowerShell): `Android-App\build_apk.bat nopause`, `PC-App\build_exe.bat nopause`,
+  `PC-App\.venv\Scripts\python.exe PC-App\tools\build_deb.py`. Cek APK: `keytool -printcert -jarfile` → SHA-256
+  diawali `00:B4:1A:52:8E:AB:11:19:C8:76`. Keystore `Android-App/kunci/dropbridge.keystore` tidak ikut Git.
+- **Ilustrasi desain** (wajib sebelum perubahan tampilan): kanvas "DropBridge 4.0 · Semua perangkat setara"
+  https://claude.ai/artifact/PF7hHJ2uCf8Y9h5EHdyniZ (papan 1–51). Arsip 3.x: https://claude.ai/artifact/YY9Szic7Nebz9i3fBwgXGY.
 
 ---
 
@@ -213,38 +228,29 @@ Catatan: fitur Android 3.2.0–3.3.0 baru **lolos kompilasi**, belum terbukti di
 ## 9. Yang masih tertunda
 
 ### Untuk dikerjakan (urut)
-1. **Tunggu hasil uji pengguna** (daftar cek di bawah + uji 3.3.2–3.4.1 di 9b–9e). Perbaiki bug yang dilaporkan dulu.
-2. ~~Pertanyaan terbuka~~ sudah diputuskan 25 Des (`design/protocol.md` bagian 9): nama bawaan = nama komputer/model HP; terima dari yang belum dikenal **menyala** (Terima/Tolak, bisa dimatikan); batas **2 GB** per tawaran dari yang belum dikenal.
-3. ~~4.0 — PC~~ dan ~~4.1 — Android~~ selesai di kode 25 Des (bagian 9f, 9g). Sisa: build PC + uji pengguna (dua laptop, dan HP gudang setelah update). Lalu **4.2** (HP menerima: HP↔HP, laptop→HP lewat dbp, Teks lewat dbp, jalur lama untuk aplikasi dihapus), 4.3 TLS.
-4. Dibatalkan oleh 8a: lanjutan mode tamu, "Keluarkan tamu" (task #89). HP↔HP (task #92) kini masuk 4.2 dengan model Tepercaya (menggantikan rencana kode 6 angka dan ilustrasi KH_*). Mode menerima HP "Saat aplikasi terbuka / Selalu menyala" tetap berlaku di 4.2.
+1. **Uji di perangkat sungguhan** (daftar di bawah). Perbaiki yang dilaporkan dulu.
+2. **Ditunda (sengaja)**, rancangan rinci di `PEKERJAAN_TERTUNDA.md`:
+   - **T1 TLS 4.3** — pemicu: dipakai di Wi-Fi umum/bersama. Penyamaran sudah dicegah 4.2.10; isi belum terenkripsi.
+   - **T2 perapian** `Web/app.js` (→ 6 file) dan `BrowseActivity.kt` (→ 4 file), tanpa perubahan perilaku.
+3. Diabaikan atas keputusan pemilik (26 Des 2026): lokasi simpan ke OneDrive kantor.
 
-### Usulan yang belum diputuskan pengguna
-- ~~Batch 4 HTTPS~~ → masuk 4.3 (TLS antar-aplikasi; browser tetap HTTP). Paket 3 disetujui 26 Des 2026: urutan #4 titip HP → HP (4.2.8, selesai) → #7 TLS (4.3; perangkat lama beralih sendiri tanpa sambung ulang, 4.3 tetap bicara dengan 4.2 selama peralihan, perlu diputuskan pengguna) → #6 buang jalur lama PIN-aplikasi/outbox (selesai 4.2.9; PIN browser tetap). #7 TLS DITUNDA atas keputusan pengguna (Wi-Fi kantor + hotspot sendiri); bila dipakai di Wi-Fi umum, usulkan dulu tanda tangan HMAC (rahasia dbp/1 kini terkirim polos sebagai Bearer).
-- ~~Kompilasi APK otomatis di GitHub Actions~~ ada sejak 4.1: `.github/workflows/cek.yml` tiap push mengompilasi Kotlin dan menjalankan test_dbp/test_security/test_updater di Ubuntu (Python 3.10, tanpa pustaka desktop).
-- ~~Arahkan lokasi simpan ke folder OneDrive kantor~~ diabaikan atas keputusan pengguna (26 Des 2026).
+### Tugas pemilik
+- `git push` + `rilis_github.bat` untuk rilis yang belum diunggah; perbarui semua HP (dari laptop) dan laptop.
+- Cadangkan `Android-App/kunci/dropbridge.keystore` di luar laptop dan serahkan dengan aman bila proyek dioper.
 
-### Tugas pengguna (ingatkan bila relevan)
-- `build_semua.bat` (APK + Setup.exe + .deb 4.1.0 sudah ada di `Rilis/`, plus `catatan-4.1.0.md`) → `rilis_github.bat` → update otomatis di Windows, Mint, Ubuntu; HP ambil APK dari laptop.
-- Uji alur izin antarlaptop (Windows ↔ Mint); sejak 3.4.1 laptop lain perlu ditekan **Izinkan** sekali lagi dan kedua laptop harus 3.4.1.
-- Uji pembaruan otomatis sungguhan (UAC/Inno Setup di Windows, `pkexec`+`apt` di Mint).
+### Daftar cek uji di perangkat (4.2.5 → 4.2.10)
+1. Buka aplikasi → tab **Perangkat**; hanya yang terjangkau; Kelola perangkat berisi semua Tepercaya (bahkan yang mati).
+2. HP yang dulu masuk dengan PIN → kartu oranye **Laptop perlu disambung ulang** → Sambung ulang → kode cocok di dua layar.
+3. Foto langsung ke folder dokumen; laptop dimatikan → masuk antrean → laptop nyala → terkirim sendiri.
+4. Kirim laptop → HP dan HP ↔ HP (keduanya 4.2.10); tidak ada pesan "tidak bisa membuktikan dirinya".
+5. Titip: kirim ke HP yang mati → baris "⏳ Titip N file" → HP itu nyala → masuk sendiri, notifikasi muncul.
+6. ↻ di Perangkat, Kirim, Terima, File (HP dan laptop) → "Diperbarui HH.mm".
+7. Ganti nama laptop dan nama HP → nama baru muncul di perangkat lain (lewat siaran, dicek bukti identitas).
+8. Hapus + kembalikan Teks dari HP; Salin info masalah di HP dan laptop.
+9. Dua laptop (Windows ↔ Mint): sambung kode, kirim bolak-balik; pembaruan otomatis di Windows, Mint, Ubuntu.
+10. Disk laptop hampir penuh (opsional) → pesan "Disk laptop penuh".
 
-### Daftar cek uji di HP (3.2.0 → 3.3.0)
-1. Buka aplikasi, laptop menyala → judul "LAPTOP-… · Wi-Fi", planet laptop di cincin dalam.
-2. Matikan DropBridge di laptop → ±20 dtk jadi "tidak terjangkau · terakhir HH.mm".
-3. Nyalakan lagi → pulih sendiri.
-4. Nyalakan Berbagi, HP kedua masuk lewat browser → muncul planet "HP Android · Chrome".
-5. Tutup halaman HP kedua → planet meredup, hilang setelah 2 menit.
-6. Kirim dari HP kedua → "kirim 1 file" di baris tamu.
-7. Laptop → HP aplikasi → tersimpan sendiri di Download/DropBridge + kartu "file dari laptop".
-8. Laptop → HP browser → kartu Unduh di halaman HP.
-9. Tab File: unduh APK → penanda berubah → ketuk → Pasang/Buka/lokasi.
-10. Laptop → laptop lain → minta PIN + izin, file masuk.
-11. Kirim › Ganti → Bagikan lewat QR → QR tampil di tab Kirim, bisa discan.
-12. "Pilih file untuk dibagikan" → bisa diambil dari HP kedua.
-13. Ganti → pilih laptop lagi → kartu folder kembali.
-14. Laptop mati, tekan Foto langsung → muncul peringatan "Masukkan antrean".
-
----
+## Arsip catatan per versi (9b–9j)
 
 ## 9b. Pembaruan dari GitHub (PC 3.3.2 · Android 3.3.2, 24 Nov 2026)
 

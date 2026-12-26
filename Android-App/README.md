@@ -1,36 +1,52 @@
-# DropBridge Android
+# DropBridge Android (4.2.10)
 
-Aplikasi pendamping untuk **DropBridge** (server PC di `../PC-App`, tampilan web di `../Web`). Kotlin tanpa library tambahan. Dipakai untuk mengirim file dari HP ke PC dan sebaliknya tanpa kabel.
+Aplikasi Android DropBridge. Kotlin, **minSdk 21, tanpa AndroidX dan tanpa pustaka tambahan**, UI dibuat di kode
+(`Ui.kt`, warna dari `Tokens.kt` hasil `design/build_tokens.py`). Laptop: `../PC-App`, tampilan web: `../Web`.
+Protokol antarperangkat: `../design/protocol.md` (`dbp/1`).
 
-## Menu bawah
-- **Kirim**: pilih tujuan **Ke PC** (folder, Pilih file, kecilkan foto, Kirim teks, antrean) atau **Ke HP lain** (pilih file, host menyala sendiri, teman scan QR).
-- **File**: telusuri folder di PC, cari folder, unduh file/ZIP, atau "Kirim ke sini".
-- **Hubungkan**: saklar "Berbagi dengan HP lain". Hotspot khusus menyala otomatis, lalu teman scan QR Wi-Fi (langkah 1, tanpa password) dan QR halaman (langkah 2). Bila hotspot khusus gagal, ada petunjuk memakai hotspot biasa.
-- **Pengaturan** (ikon kanan atas): kirim otomatis, izin latar belakang, PIN dan alamat PC.
+## Menu bawah (sama dengan laptop)
 
-Warna: teal untuk PC, indigo untuk HP lain.
+- **Perangkat** (`HostActivity`): perangkat terjangkau (Tepercaya / Ditanya dulu), ketuk = kirim, ⋮ = pilihan;
+  kartu "Laptop perlu disambung ulang" bila HP masih memakai PIN lama; Kelola perangkat; Tambah perangkat
+  (sambung kode 4 angka, Isi alamat manual / Tailscale, Buat/Gabung Wi-Fi); kartu pembaruan aplikasi.
+- **Kirim** (`MainActivity`): tujuan + folder, Foto langsung (kamera berulang, tidak masuk Galeri), Pilih file, Teks,
+  Antrean, Foto kecil (maks. 512 KB), HP tanpa aplikasi (QR).
+- **Terima** (`ReceiveActivity`): nama HP ✎, siap menerima, Tolak/Tanya dulu, "Terima juga saat aplikasi ditutup",
+  Baru masuk, Terima dari HP tanpa aplikasi.
+- **File** (`BrowseActivity`): jelajah folder laptop sesuai hak: cari, urutkan, lihat foto, unduh, bagikan, buat folder.
+- **Pengaturan** (`MoreActivity`, ikon kanan atas): Tampilan, Pengiriman, Tentang (versi, Salin info masalah), Keluar.
+- Ikon **↻** di kepala tiap tab = muat ulang.
 
-## Fitur
-- **Menemukan PC otomatis** di Wi-Fi/hotspot yang sama (siaran UDP port 47800, cadangan: pindai jaringan). Tidak perlu mengetik IP.
-- **Kirim otomatis**: antrean terkirim sendiri saat PC terjangkau.
-- **Foto langsung ke folder**: tombol di tab Kirim membuka kamera berulang; setiap foto langsung dikecilkan dan masuk antrean folder itu, tidak ikut masuk Galeri. Tekan kembali di kamera untuk selesai.
-- **Pengiriman dilanjutkan**: kiriman yang putus di tengah dilanjutkan dari bagian yang sudah sampai. File yang isinya sudah ada di folder PC dilewati.
-- **Antrean per folder**: kartu di tab Kirim menampilkan 3 folder teratas; **Semua antrean** membuka halaman Antrean untuk melihat file per folder, memindahkan file ke folder lain, atau menghapusnya sebelum terkirim. Di Huawei, izinkan aplikasi jalan di latar belakang.
-- **Kecilkan foto**: foto di atas 512 KB dikecilkan sebelum dikirim ke PC, bisa dimatikan di layar Kirim. Ke HP lain selalu resolusi asli.
-- **Menu Bagikan**: dari Galeri/File Manager pilih Bagikan, DropBridge, pilih folder. Teks/link juga bisa dibagikan.
-- **Mode host**: perangkat lain scan QR atau buka alamat dan ketik kode 6 angka; kode salah 5 kali dikunci 1 menit.
-- **Foto dari HP lain masuk Galeri**: foto ke Pictures/DropBridge, video ke Movies/DropBridge, file lain ke Download/DropBridge.
-- **Menu Bagikan**: dari Galeri pilih Bagikan, DropBridge, lalu pilih Ke HP lain atau PC.
+## Peta kode
 
-## Membangun APK
-Butuh Android SDK dan JDK 17.
+| File | Isi |
+|---|---|
+| `Peer.kt` | Klien `dbp/1`: identitas (`dbpId`), sambungan Tepercaya (`dbpLinks`), sambung kode, kirim (offer + upload lanjut), penerjemah `/api/*` → `/dbp/1/*`, **bukti identitas** (`verify`, cek di `auth`) |
+| `Recv.kt` | `PeerServer` (port 8100–8110): info (+ `proof`), sambung, tawaran, unggah; catatan perangkat (`mates`), siaran `hello` yang terdengar |
+| `RecvService.kt`, `RecvNote`, `BootReceiver.kt`, `PromptActivity.kt` | Layanan menerima + UDP 47800, notifikasi, Terima/Tolak |
+| `Net.kt`, `Conn.kt`, `Pcs.kt`, `PcPicker.kt`, `Beat.kt` | Cari laptop, jalur (Wi-Fi dulu, Tailscale cadangan), banyak laptop, denyut tiap 10 dtk |
+| `Queue.kt`, `Uploader.kt`, `UploadService.kt`, `AutoSend.kt`, `QueueControl.kt` | Antrean ke laptop, lanjut-unggah, kirim otomatis (JobScheduler), Jeda/Lanjut |
+| `Titip.kt` | Titipan HP→HP yang tidak terjangkau (salinan di `filesDir/titip`, `TitipJob`) |
+| `PeerSendActivity.kt`, `PairSheet.kt` | Kirim ke satu perangkat; lembar sambung kode |
+| `HostServer.kt`, `HostService.kt`, `Hotspot.kt`, `ShareActivity.kt` | HP tanpa aplikasi: server browser (8080–8090, kode 6 angka), Wi-Fi sendiri, QR |
+| `AppUpdate.kt` | Pembaruan APK dari laptop yang tersambung |
+| `Ui.kt`, `Tokens.kt`, `Prefs.kt` | Komponen UI, warna, penyimpanan |
 
-1. Naikkan `versionName`/`versionCode` di `app/build.gradle.kts` bila rilis baru (major.minor sama dengan versi PC).
-2. Klik dua kali `build_apk.bat`.
-3. Hasil: `..\Rilis\DropBridge-<versi>.apk`. Log: `build_log.txt`.
-   `PC-App\build_exe.bat` membungkus APK terbaru dari folder Rilis ke installer, dan HP bisa mengunduhnya dari menu Hubungkan.
+## Membangun
 
-APK ditandatangani dengan kunci debug (cukup untuk pemakaian pribadi).
+Butuh JDK 17 dan Android SDK.
 
-## Server
-Aplikasi ini bicara dengan API REST server DropBridge (login PIN di `POST /api/login`, upload di `POST /api/files/upload-raw`, discovery UDP 47800). Lihat `../README.md` untuk menjalankannya.
+1. Naikkan `versionName`/`versionCode` di `app/build.gradle.kts` (major.minor sama dengan PC; 4.2.10 = `40210`).
+2. Klik dua kali `build_apk.bat` (atau `build_semua.bat` di root). Hasil: `..\Rilis\DropBridge-<versi>.apk`.
+3. APK ditandatangani dengan kunci tetap `kunci/dropbridge.keystore` (**tidak ikut Git, wajib dicadangkan**).
+   Sidik jari SHA-256 sertifikat diawali `00:B4:1A:52:8E:AB:11:19:C8:76`.
+4. `PC-App\build_exe.bat` ikut membungkus APK terbaru ke installer laptop, sehingga HP bisa memperbarui dari laptop.
+
+Cek cepat: `gradlew compileReleaseKotlin`. Uji: emulator + `adb reverse tcp:8000 tcp:8000` ke server laptop uji.
+Build debug memungkinkan `adb shell run-as com.dropbridge.app` untuk melihat `shared_prefs/dropbridge.xml`.
+
+## Catatan
+
+- Di Huawei/Honor: izinkan aplikasi jalan di latar belakang supaya antrean dan penerima tetap jalan.
+- File dari perangkat lain: foto ke `Pictures/DropBridge`, video ke `Movies/DropBridge`, lainnya `Download/DropBridge`.
+- Pekerjaan tertunda (TLS, perapian `BrowseActivity.kt`): `../PEKERJAAN_TERTUNDA.md`.

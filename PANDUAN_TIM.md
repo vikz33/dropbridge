@@ -1,99 +1,125 @@
-# DropBridge — Panduan untuk Tim
+# DropBridge — Panduan Serah Terima untuk Tim
 
-> Versi yang dibahas: **PC 3.4.0 · Android 3.4.0** (26 November 2026).
-> Repo: `github.com/vikz33/dropbridge` · lokasi kerja pemilik: `C:\Dev\DropBridge`.
-> Catatan: 3.3.1 baru ditulis dan **belum diuji di HP sungguhan**. Versi 3.3.0 dan sebelumnya sudah dipakai harian.
+> Versi yang dibahas: **PC 4.2.10 · Android 4.2.10** (26 Desember 2026, commit `00ef43d`).
+> Repo: `github.com/vikz33/dropbridge` (branch `main`) · lokasi kerja pemilik: `C:\Dev\DropBridge`.
+> Status uji: 4.2.x lolos tes otomatis laptop dan uji emulator; **4.2.5–4.2.10 belum diuji di perangkat sungguhan**.
+> Dokumen lain: `RINGKASAN_PROYEK.md` (detail teknis + riwayat), `PEKERJAAN_TERTUNDA.md` (TLS + perapian),
+> `design/protocol.md` (protokol antarperangkat), `README.md` (panduan pengguna + catatan per versi).
 
 ## 1. Apa itu DropBridge
 
-Aplikasi berbagi file dan teks lewat jaringan lokal, tanpa akun dan tanpa cloud pihak ketiga.
-Dibuat untuk pekerjaan pemeriksaan barang di gudang: foto dan PDF dari HP langsung masuk ke folder yang rapi di laptop,
-satu folder per dokumen (contoh nama folder: `27 012345`).
+Aplikasi kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, **tanpa internet, tanpa akun, tanpa cloud**.
+Mirip AirDrop/LocalSend, tetapi dibuat untuk pekerjaan pemeriksaan barang di gudang:
 
-Tujuan jangka panjang: pengalaman seperti AirDrop yang lintas ekosistem (Android, Windows, Linux, iPhone lewat browser).
-Tiga arah: (1) PC↔HP, HP↔PC, PC↔PC lewat jaringan lokal, (2) hal yang sama lewat internet, (3) HP↔HP lewat scan QR.
-Tahap sekarang: dipakai sendiri (pilot). Rilis publik menyusul bila stabil. Fokus utama: yang benar-benar jalan tanpa internet.
+- Foto dari HP langsung masuk ke **folder per dokumen** di laptop (contoh: `TCKU 6177329/30-23`, `27 012345`).
+- Laptop sering jauh dari gudang → kiriman **ditahan di antrean HP** dan terkirim sendiri saat tersambung.
+- **Foto kecil** (maks. 512 KB, aturan kerja) bisa dinyalakan/dimatikan; **nama file otomatis** (`Foto 01`, …).
+- HP teman **tanpa aplikasi** tetap bisa mengirim/menerima lewat browser (scan QR + PIN).
+- Dari luar jaringan: **Tailscale** (laptop pribadi, HP sendiri).
+
+Tahap: pilot dipakai sendiri oleh pemilik dan beberapa HP gudang. Rilis publik nanti bila stabil.
 
 ## 2. Bagian-bagiannya
 
 | Bagian | Isi | Teknologi |
 |---|---|---|
-| **Server PC** (`PC-App`) | Menerima, menyimpan, dan menampilkan file. Punya jendela sendiri, halaman web, dan API | Python, FastAPI |
-| **Web** (`Web`) | Halaman yang dibuka dari browser HP/laptop mana pun, tanpa memasang aplikasi | HTML/JS dilayani server PC |
-| **Aplikasi Android** (`Android-App`) | Kirim, antrean, mode host (HP menerima dari HP lain) | Kotlin, tanpa pustaka UI tambahan |
-| **Desain** (`design/`) | Satu sumber warna dan huruf (`tokens.json`) untuk web, Windows, Linux, dan Android | `python design/build_tokens.py` |
+| `PC-App/` | Server laptop + jendela desktop + ikon tray + installer | Python 3.10+, FastAPI, uvicorn, pywebview (WebView2 / WebKitGTK) |
+| `Web/` | Tampilan web: dipakai jendela laptop **dan** browser HP tanpa aplikasi | HTML + JS polos (tanpa framework, tanpa build) |
+| `Android-App/` | Aplikasi Android: kirim, terima, jelajah, antrean, titip | Kotlin, minSdk 21, **tanpa AndroidX**, UI dibuat di kode |
+| `design/` | `tokens.json` (warna/huruf/jarak, sumber tunggal), `protocol.md` (protokol `dbp/1`), `components.md` | `python design/build_tokens.py` → `Web/tokens.css` + `Tokens.kt` |
+| `.github/workflows/cek.yml` | Tiap push: kompilasi Kotlin + tes laptop di Ubuntu | GitHub Actions |
 
-Nomor versi PC dan Android **selalu sama** (major.minor sama). Setiap pembaruan harus menyebut nomor versinya.
+Laptop: **Windows** (utama), **Linux Mint 21+ / Ubuntu 22.04+** (paket `.deb` yang sama). Kode PC-App + Web sama.
 
-## 3. Cara kerja singkat
+## 3. Cara kerjanya (4.x)
 
-1. HP dan laptop di Wi-Fi yang sama (atau hotspot HP). HP menemukan laptop lewat siaran UDP (port `47800`); server memakai port `8000`.
-2. Sambung pertama kali: scan QR, atau ketik IP, lalu PIN dari layar laptop. HP baru perlu diizinkan di laptop.
-   Setelah itu HP diingat (kode perangkat tetap), tidak perlu PIN lagi.
-3. HP memilih file → memilih folder tujuan → file masuk **antrean** di HP → dikirim ke laptop.
-4. Kalau laptop tidak terjangkau (mati, beda jaringan), file **tertahan di HP** dan terkirim sendiri begitu laptop terjangkau lagi (antrean kedaluwarsa 7 hari untuk tujuan non-laptop utama).
-5. Di luar jaringan lokal: akses lewat **Tailscale** (dari HP sendiri ke laptop pribadi).
+**Semua perangkat beraplikasi setara** (laptop dan HP). Aturan lengkap: `design/protocol.md`.
 
-Hak HP di laptop ada dua: **full** (boleh melihat dan mengelola) atau **send** (hanya kirim).
+1. **Menemukan**: siaran UDP port `47800` (pesan JSON `hello`/`who`). Server laptop di port `8000`, HP `8100–8110`.
+2. **Dua tingkat kepercayaan**, dicatat oleh penerima:
+   - **Belum dikenal**: tiap kiriman ditanya Terima/Tolak; maks. 2 GB; masuk folder `Masuk` (laptop) atau
+     Galeri/Download › DropBridge (HP).
+   - **Tepercaya**: disambung sekali dengan **kode 4 angka yang sama di dua layar**; penerima memilih hak:
+     kirim tanpa ditanya, pilih folder, lihat isi, unduh, buat folder, kelola.
+3. **Kirim**: tawaran (`POST /dbp/1/offer`) → unggah per file (`PUT /dbp/1/upload`, bisa dilanjutkan dari byte terakhir).
+   File ditulis ke folder sementara lalu dipindah saat lengkap; isi yang sama tidak disimpan dua kali (SHA-256).
+4. **Tidak terjangkau**: HP→laptop masuk **antrean** HP; laptop→perangkat masuk **antrean laptop** (7 hari);
+   HP→HP masuk **titipan** (sejak 4.2.8, terkirim saat HP tujuan muncul).
+5. **Keamanan**: rahasia pasangan per perangkat (laptop menyimpan hash-nya untuk memeriksa). Sejak 4.2.10, sebelum
+   rahasia dikirim, tujuan harus **membuktikan identitasnya** (HMAC), jadi perangkat lain di Wi-Fi tidak bisa menyamar.
+   Isi kiriman **belum dienkripsi** (TLS ditunda, lihat `PEKERJAAN_TERTUNDA.md`).
+6. **Browser tanpa aplikasi** tidak memakai `dbp/1`: login PIN 6 angka (`/api/login`, salah 5× = kunci 60 dtk),
+   lalu `/api/files/*`. Laptop → browser HP lewat kotak kiriman (`/api/outbox/*`).
 
-## 4. Fitur utama (sampai 3.3.1)
+## 4. Tampilan (sama di HP dan laptop)
 
-- **Kirim file/foto/teks** HP → laptop; juga laptop → HP (kotak kiriman, aplikasi mengambil sendiri).
-- **Folder per dokumen**: folder bebas diberi nama, bisa subfolder (maks. 3 tingkat), buat/ganti nama/hapus dari HP (dengan konfirmasi).
-- **Antrean tahan di HP** dengan lanjut-unggah: kiriman yang putus dilanjutkan dari byte terakhir (bukan dari nol).
-- **Kecilkan foto** otomatis ke maks. 512 KB (aturan pekerjaan), bisa dimatikan untuk foto pribadi.
-- **Cegah duplikat**: isi file dibandingkan (SHA-256); kiriman yang sama tidak disimpan dua kali.
-- **Mode host di HP**: HP menerima dari HP lain lewat QR, teman cukup memakai browser (tanpa aplikasi).
-- **Ekosistem**: tab dengan peta "tata surya" perangkat; ketuk planet untuk langsung kirim ke sana. Tujuan kirim: laptop sendiri, laptop DropBridge lain di Wi-Fi yang sama, HP dengan aplikasi, HP tanpa aplikasi (QR).
-- **Windows** dan **Linux Mint**: jendela sendiri; Windows dibagikan sebagai `Setup.exe`.
+Menu: **Perangkat · Kirim · Terima · File**, ikon ↻ muat ulang dan ⚙ Pengaturan di kanan atas.
 
-### Baru di 3.3.1 (belum diuji di HP)
-
-- **Antrean per folder**: tiap folder satu baris yang bisa dibuka/ditutup, plus "Buka semua / Ciutkan semua". Satu folder langsung terbuka; dua atau lebih tertutup.
-- **Nama file**: Asli (bawaan), Otomatis (`Foto 01`, `Nama folder 01`, atau `Tanggal 01`), atau Sendiri (nama dasar + nomor, atau satu per satu). **Nomor diberikan PC saat file sampai**, lanjut dari nomor terbesar di folder, supaya benar walau PC mati saat difoto.
-- **Folder bawaan = Tanpa folder** (bukan folder terakhir). Bisa diubah di Pengaturan › Pengiriman: Tanpa folder / Terakhir dipakai / Folder tertentu.
-
-## 5. API yang paling sering disentuh
-
-| Endpoint | Fungsi |
+| Tab | Isi |
 |---|---|
-| `POST /api/files/upload-raw?folder=&name=&uid=&offset=&total=&last_modified=&seq=` | Unggah cepat (isi body = isi file). `uid`+`offset`+`total` = lanjut-unggah. `seq` = nama dasar penomoran otomatis |
-| `GET /api/files/upload-offset?uid=&folder=` | Berapa byte kiriman ini yang sudah sampai |
-| `GET /api/files/incoming` | Kabar file masuk |
-| `/api/remote/*` | Meneruskan file ke laptop DropBridge lain |
-| `/api/outbox/*` | Kotak kiriman laptop → HP |
+| Perangkat | Perangkat terjangkau (Tepercaya / Ditanya dulu), ketuk = kirim; Kelola perangkat; Tambah perangkat (sambung kode, alamat manual, Tailscale) |
+| Kirim | Tujuan + folder, Foto langsung, Pilih file, Teks, Antrean, Foto kecil |
+| Terima | Nama perangkat ✎, siap menerima, Tolak/Tanya dulu, Baru masuk, QR + PIN untuk HP tanpa aplikasi |
+| File | Folder di laptop: cari, urutkan, buat, lihat foto, unduh, pindah, ganti nama, hapus (sesuai hak) |
 
-Auth: token Bearer setelah PIN. Aturan nama: karakter terlarang Windows (`/ \ : * ? " < > |`) dibersihkan; nama folder bergaris miring pada penamaan otomatis memakai bagian terakhirnya.
+## 5. Menjalankan, menguji, membangun
 
-## 6. Cara menjalankan dan membangun
+| Tugas | Cara |
+|---|---|
+| Jalankan versi kode (Windows) | `PC-App\start.bat` (Linux: `start.sh`) — hentikan dulu DropBridge terpasang (tray › Berhenti) |
+| Tes laptop | dari `PC-App`: `python tools/test_dbp.py` (57 butir, dua server sungguhan), `tools/test_security.py` (26), `tools/test_updater.py` |
+| Cek kompilasi HP | `Android-App`: `gradlew compileReleaseKotlin` (JDK 17, Android SDK) |
+| Uji HP | emulator Android + `adb reverse tcp:8000 tcp:8000`, atau HP sungguhan di Wi-Fi yang sama |
+| Build semua | `build_semua.bat` → `Rilis/`: `DropBridge-<v>.apk`, `DropBridge-Setup-<v>.exe`, `dropbridge_<v>_amd64.deb` (+ `.sha256`) |
+| Rilis | `git push` → `rilis_github.bat` (menolak bila ada commit belum di-push). Laptop memperbarui diri dari GitHub Releases; HP mengambil APK dari laptop yang tersambung |
+| Naikkan versi | `PC-App/app/version.py` dan `Android-App/app/build.gradle.kts` (`versionName` + `versionCode`, mis. 4.2.10 = `40210`) |
 
-- **Pengembangan**: jalankan `start.bat` (Windows) — selalu versi terbaru. Alur yang dipakai: coba dulu lewat `start.bat`, kalau cocok baru build.
-- **Build semua**: `build_semua.bat` di folder root (menghasilkan APK Android dan `Setup.exe` PC). Build per folder tetap ada (`build_apk.bat` di `Android-App`).
-- **Versi**: naikkan di `PC-App/app/version.py` dan `Android-App/app/build.gradle.kts` (`versionName` dan `versionCode`).
-- **Rilis ke GitHub** (untuk pembaruan dari dalam aplikasi): `git push`, `build_semua.bat` (APK + Setup.exe + .deb Linux), lalu `rilis_github.bat`, semua dari Windows. File rilis harus punya pasangan `.sha256`; tanpa itu aplikasi menolak memasang otomatis. Kode: `PC-App/app/updater.py`, rute `routes/update.py`, tampilan di Pengaturan › Tentang.
-- **Linux Mint**: sasaran setara Windows (jendela sendiri, file dari HP masuk ke laptop itu). Verifikasi status skrip jalannya di README sebelum mengandalkannya.
-- Lokasi simpan bawaan di `Documents`; tidak ada folder shared/kiriman di dalam folder proyek.
+**Kunci tanda tangan APK**: `Android-App/kunci/dropbridge.keystore` (tidak ikut Git). Wajib dicadangkan dan diserahkan
+dengan aman ke penerus. Hilang = semua HP harus hapus aplikasi dulu sebelum bisa memasang versi baru.
+Cek sertifikat APK: `keytool -printcert -jarfile` → SHA-256 diawali `00:B4:1A:52:8E:AB:11:19:C8:76`.
 
-## 7. Aturan kerja pemilik (penting untuk kolaborator)
+Data pengguna **tidak** di folder repo: Windows `%LOCALAPPDATA%\DropBridge` (config.json + `data/`),
+Linux `~/.local/share/DropBridge`; file kiriman bawaan di `Documents\DropBridge` (bisa diganti dari laptop).
 
-1. **Diskusi dulu, kerjakan setelah ada perintah eksplisit** ("gas"/"kerjakan").
-2. **Tampilan disetujui dulu lewat ilustrasi** sebelum kode disentuh.
-3. Web dan Android dibuat **semirip mungkin**.
-4. Setiap pembaruan **menyebut nomor versi** PC dan Android.
-5. Nama folder tidak dikunci ke satu format; pemakaian tidak terbatas pada pekerjaan.
+## 6. Aturan kerja pemilik (wajib diikuti)
 
-## 8. Peta jalan dan hal yang belum selesai
+1. **Diskusi dulu**, kerjakan setelah perintah eksplisit ("gas", "kerjakan", "lanjut").
+2. **Perubahan tampilan disetujui lewat ilustrasi** dulu, baru kode.
+3. Web dan Android **dibuat semirip mungkin**; fitur baru untuk keduanya.
+4. Sebut versi per sisi, mis. "PC 4.2.10 · Android 4.2.10"; **major.minor PC dan Android selalu sama**.
+5. **Lokasi simpan hanya bisa diganti dari laptop.**
+6. **Jangan menyentuh struktur folder Documents 01–99 milik pemilik.**
+7. Linux (Mint + Ubuntu) tidak boleh tertinggal.
+8. Bahasa tampilan dan catatan: **Bahasa Indonesia** sehari-hari.
+9. Penghapusan file selalu ke Recycle Bin/Trash, dengan konfirmasi.
+10. Protokol: ubah `design/protocol.md` dulu, baru kode.
 
-- **3.4.0 (kode selesai, belum diuji di dua laptop)**: mode laptop tamu (laptop ↔ laptop host), tab Home, Ekosistem dirapikan. Kode: `auth.py` (kode tamu, hak view/get, resume), `routes/remote.py` (pair, files, download), `/api/mode`; uji: `python tools/test_guest.py`. Berikutnya: HP host memakai protokol yang sama, lalu laptop tamu ↔ HP host.
-- **3.3.3 (selesai)**: Jeda/Lanjut, Cari jalur terbaik, lokal didahulukan dari Tailscale. Kode: `Net.ensureServer`, `Uploader.pause/resume/bestRoute`, `QueueControl.kt` (tombol notifikasi, `NetWatch`).
-- **3.4.0**: HP↔HP lewat aplikasi (sambung sekali dengan kode, antrean ke HP, opsi "Selalu menyala").
-- Fitur "Keluarkan tamu" di Host HP.
-- Usulan yang belum diputuskan: HTTPS, tombol "Salin info masalah", mengarahkan lokasi simpan ke OneDrive kantor.
-- Folder bermasalah di Antrean (gagal/tertahan lama) belum punya status khusus.
-- Versi internet sengaja ditunda; fokus dulu yang tanpa internet.
+## 7. Peta kode (tempat yang paling sering disentuh)
 
-## 9. Pegangan untuk tim
+| Kebutuhan | Laptop (`PC-App/app`) | HP (`.../com/dropbridge/app`) | Web |
+|---|---|---|---|
+| Protokol antarperangkat | `routes/dbp.py`, `peer/core.py`, `peer/client.py`, `peer/sendq.py` | `Peer.kt` (klien), `Recv.kt` (`PeerServer`, penerima) | — |
+| Penyimpanan, nama file, duplikat | `services/storage.py` | — | — |
+| Login PIN browser, sesi | `auth.py` | — | `app.js` (Login/sesi) |
+| Penemuan UDP | `discovery.py` | `Net.kt`, `RecvService.kt` | — |
+| Antrean / titip | `peer/sendq.py` | `Queue.kt`, `Uploader.kt`, `AutoSend.kt`, `Titip.kt` | — |
+| Pembaruan | `updater.py`, `routes/update.py` | `AppUpdate.kt` | `app.js` (Pembaruan) |
+| Tampilan | — | `Ui.kt`, `*Activity.kt` | `index.html`, `app.js`, `style.css` |
 
-- Mulai dari `README.md` (riwayat per versi) dan `RINGKASAN_PROYEK.md` (kondisi terkini, daftar cek uji HP).
-- Sebelum mengubah tampilan, lihat papan desain; sebelum mengubah penamaan file, baca `storage.py` (`commit`, `commit_numbered`) dan `routes/files.py`.
-- Jangan mengubah pencegah duplikat tanpa memahami lanjut-unggah: keduanya bergantung pada `uid` dan isi file, bukan hanya nama.
+Jangan mengubah pencegah duplikat tanpa memahami lanjut-unggah: keduanya bergantung pada `uid` dan isi file.
+
+## 8. Yang tertunda dan langkah berikutnya
+
+1. **Uji di gudang** untuk 4.2.5–4.2.10 di HP dan laptop sungguhan (daftar di `RINGKASAN_PROYEK.md` bagian 9).
+   Prioritas pertama; perbaiki yang dilaporkan sebelum pekerjaan lain.
+2. **TLS antar-aplikasi (4.3)**: ditunda selama dipakai di Wi-Fi kantor + hotspot sendiri. Rancangan lengkap di
+   `PEKERJAAN_TERTUNDA.md` bagian T1.
+3. **Perapian `Web/app.js` dan `BrowseActivity.kt`**: ditunda ke masa tenang. Rencana di `PEKERJAAN_TERTUNDA.md` T2.
+4. Diabaikan atas keputusan pemilik: lokasi simpan ke OneDrive kantor (cukup diatur sendiri di pengaturan laptop).
+
+## 9. Penilaian singkat (audit 26 Des 2026)
+
+Sehat untuk alat kerja internal: andal (lanjut-unggah, antrean, titip, tanpa duplikat), aman untuk jaringan sendiri
+(kode sambung, hak per perangkat, kunci PIN, bukti identitas, batas ukuran/sambungan, anti-bingkai, tanpa celah XSS),
+lintas Windows/Linux/Android. Kelemahan: isi belum terenkripsi, dua file besar, tes otomatis baru di sisi laptop,
+pengetahuan dan kunci rilis masih di satu orang.

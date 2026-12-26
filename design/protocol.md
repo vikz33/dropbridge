@@ -1,7 +1,8 @@
 # Protokol DropBridge 4 (`dbp/1`)
 
 > Rancangan, disetujui arahnya 25 Des 2026 (ilustrasi: kanvas "DropBridge 4.0 · Semua perangkat setara",
-> https://claude.ai/artifact/PF7hHJ2uCf8Y9h5EHdyniZ). Belum ada kodenya.
+> https://claude.ai/artifact/PF7hHJ2uCf8Y9h5EHdyniZ). **Sudah berjalan** di PC + Android 4.0–4.2.10 (bagian 8).
+> Laptop: `PC-App/app/routes/dbp.py`, `peer/core.py`, `peer/client.py` · HP: `Peer.kt` (klien), `Recv.kt` (`PeerServer`).
 > Dokumen ini SUMBER TUNGGAL cara perangkat DropBridge saling bicara, seperti `tokens.json` untuk tampilan.
 > PC-App (Python) dan Android (Kotlin) harus mengikuti dokumen ini; ubah dokumen dulu, baru kode.
 
@@ -71,8 +72,19 @@ Semua di bawah `/dbp/1/`. Permintaan dari perangkat Tepercaya membawa:
 `X-DBP-From: <id pengirim>` dan `Authorization: Bearer <rahasia pasangan>`.
 Penerima mencocokkan `sha256(rahasia)` dengan `secret_hash`. Tanpa header = Belum dikenal.
 
-### 5.1 Info (tanpa izin)
-`GET /dbp/1/info` → `{dbp, id, name, kind, os, app, accept_unknown: true|false}`.
+### 5.1 Info (tanpa izin) + bukti identitas (4.2.10)
+`GET /dbp/1/info` → `{dbp, id, name, kind, os, app, port, tls, accept_unknown: true|false}` (laptop juga `pc_id`).
+
+**Bukti identitas.** Sebelum mengirim `Authorization: Bearer <rahasia>` ke sebuah alamat, pemanggil meminta
+`GET /dbp/1/info?nonce=<16–32 byte hex>` dengan header `X-DBP-From: <id pemanggil>`. Bila penjawab mengenal pemanggil
+(Tepercaya), jawabannya ditambah
+`proof = hex(HMAC-SHA256(key = rahasia pasangan, msg = "dbp1|" + nonce + "|" + id penjawab + "|" + id pemanggil))`.
+Pemanggil:
+- `id` jawaban ≠ id yang diharapkan, atau `proof` salah → **tolak**, rahasia tidak dikirim (kiriman dicoba lagi nanti).
+- `proof` benar → catat "pernah membuktikan" (laptop `devices.json` `proves: true`; HP Prefs `dbpProven`).
+- `proof` tidak ada → diterima **hanya** bila perangkat itu belum pernah membuktikan (versi ≤ 4.2.9).
+Hasil benar disimpan ±5 menit per (alamat, id). Siaran UDP `hello` dari perangkat Tepercaya **tidak** langsung mengubah
+alamat/nama yang tersimpan; perubahan dicek dulu dengan bukti ini (paling sering 1×/menit/perangkat).
 Dipakai juga sebagai **denyut** (pengganti `Beat` sekarang): tiap 10 dtk saat layar terlihat; gagal 2× = tidak terjangkau.
 
 ### 5.2 Sambung (pairing)
@@ -122,16 +134,22 @@ Laptop kini juga punya antrean kirim (pengganti outbox model tarik).
 | `GET /dbp/1/download?folder=&name=` (dukung `Range`) · `GET /dbp/1/zip?folder=` | `download` |
 | `POST /dbp/1/folders {path}` | `mkdir` |
 | `POST /dbp/1/move`, `POST /dbp/1/rename`, `DELETE /dbp/1/files?folder=&name=` | `manage` |
+| `GET /dbp/1/clips` (riwayat Teks) · `DELETE /dbp/1/clips/{id}` · `POST /dbp/1/clips/{id}/restore` (4.2.9) | `view` |
 
 Aturan keamanan jalur (tolak `..`, nama tersembunyi, symlink keluar) sama dengan `services/storage.py`.
 
 ### 5.5 Galat
 Selalu JSON `{"error":"<kode>","message":"<kalimat Bahasa Indonesia>"}`.
-Kode: `not_paired`, `forbidden` (hak kurang), `rejected`, `expired`, `too_many`, `bad_path`, `too_large`, `version` (dbp beda).
+Kode: `not_paired`, `forbidden` (hak kurang), `rejected`, `expired`, `too_many`, `bad_path`, `too_large`, `version` (dbp beda),
+`disk_full` (507, disk penerima hampir penuh, 4.2.10).
 
-## 6. Enkripsi (tahap 4.3)
+## 6. Enkripsi (tahap 4.3, DITUNDA)
 
-- 4.0–4.2: HTTP di LAN, sama seperti 3.x; rahasia pasangan terkirim sekali saat `pair/confirm` (risiko di Wi-Fi bersama, dicatat).
+> Ditunda atas keputusan pemilik (26 Des 2026): dipakai di Wi-Fi kantor + hotspot sendiri. Rancangan rinci, pemicu,
+> dan uji: `PEKERJAAN_TERTUNDA.md` bagian T1.
+
+- 4.0–4.2.10: HTTP di LAN; rahasia Bearer terkirim di **setiap** permintaan (terbaca oleh penyadap di Wi-Fi bersama).
+  Sejak 4.2.10 penyamaran dicegah oleh bukti identitas (5.1), tetapi isi kiriman belum terenkripsi.
   Lewat Tailscale sudah terenkripsi.
 - 4.3: tiap perangkat punya sertifikat TLS sendiri; `fp` ikut di `hello` dan dikunci saat sambung (tolak bila berubah).
   Kebutuhan: Python paket `cryptography` untuk membuat sertifikat; Android `AndroidKeyStore` (membuat sertifikat sendiri) +
@@ -146,8 +164,8 @@ Kode: `not_paired`, `forbidden` (hak kurang), `rejected`, `expired`, `too_many`,
 | HP dengan hak `view` / `get` | seperti `send` + `view` (`get` juga `download`) |
 | Mode tamu, kode tamu, `/api/guest/*`, `/api/mode`, `guard` | dihapus di 4.0 |
 | Relay laptop→laptop `/api/remote/*`, `data/peers.json` lama | dihapus di 4.0 (laptop lain disambung ulang lewat 5.2) |
-| Outbox `/api/outbox/*` (laptop→HP model tarik) | diganti antrean kirim laptop (4.2, setelah HP bisa menerima) |
-| `/api/files/*`, `/api/folders/*`, login PIN | tetap untuk **browser** dan HP 3.x; untuk HP aplikasi dihapus di 4.2 |
+| Outbox `/api/outbox/*` (laptop→HP model tarik) | untuk aplikasi diganti antrean kirim laptop (4.2); **tetap** untuk browser HP tanpa aplikasi |
+| `/api/files/*`, `/api/folders/*`, login PIN | tetap untuk **browser** (dan aplikasi lama sampai diperbarui); aplikasi 4.2.9+ tidak lagi memakainya |
 | `HostServer` (tamu browser di HP) | tetap, digabung ke `PeerServer` yang juga melayani `/dbp/1/` |
 
 ### 7.1 Naik kelas (4.1)
@@ -164,7 +182,8 @@ Sesi ditolak/kedaluwarsa → 401 `not_paired` (HP lalu memakai Sambung biasa).
 | 4.0 | PC: identitas, penemuan, sambung, tawaran/terima, jelajah, antrean kirim laptop. **Laptop↔laptop jalan.** Tab Perangkat (daftar berkelompok) di web. Uji otomatis 2 server. |
 | 4.1 | Android sebagai pengirim + penjelajah lewat `dbp/1`; HP 3.x yang sudah dikenal otomatis Tepercaya. |
 | 4.2 | Android menerima (`PeerServer`): HP↔HP, laptop→HP. Jalur lama untuk aplikasi dihapus. |
-| 4.3 | TLS + kunci sidik jari. |
+| 4.2.5–4.2.10 | Perangkat jadi halaman pertama, titip HP→HP (4.2.8), jalur PIN aplikasi dibuang (4.2.9), bukti identitas + `disk_full` (4.2.10). |
+| 4.3 | TLS + kunci sidik jari. **Ditunda** (bagian 6). |
 | nanti | Opsional: bisa bicara dengan LocalSend (protokolnya terbuka). |
 
 ## 9. Keputusan (25 Des 2026)

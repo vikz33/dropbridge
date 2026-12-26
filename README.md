@@ -1,7 +1,10 @@
 # DropBridge
 
-Kirim file dan teks antara PC dan HP lewat Wi-Fi yang sama. Tanpa kabel, tanpa scan QR,
-tanpa memasang aplikasi di HP. Cukup browser.
+Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
+Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
+
+Versi terakhir: **PC 4.2.10 · Android 4.2.10**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+(detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
 
@@ -18,11 +21,12 @@ DropBridge/
                  (tidak masuk Git)
   build_semua.bat  build APK lalu installer PC sekaligus, hasil ke Rilis
   rilis_github.bat  unggah Setup.exe, .deb Linux, dan APK ke GitHub Releases (satu rilis)
+  PANDUAN_TIM.md, RINGKASAN_PROYEK.md, PEKERJAAN_TERTUNDA.md  catatan serah terima
 ```
 
 **Alur setiap pembaruan:** hentikan DropBridge (tray > Berhenti) > coba di `PC-App\start.bat` > kalau sudah oke,
 tray > Berhenti > klik ganda **build_semua.bat** > pasang `Rilis\DropBridge-Setup-<versi>.exe` > kalau Android ikut
-berubah, pasang APK baru di HP lewat QR di menu Hubungkan.
+berubah, HP mengambil APK baru dari laptop (kartu "Versi baru tersedia" di tab Perangkat).
 
 Folder ini hanya berisi kode. Data pribadi disimpan di luar:
 
@@ -464,9 +468,8 @@ PC-App/
   lalu kirim token yang dikembalikan sebagai header `Authorization: Bearer <token>`.
 
 ### Rencana berikutnya
-- Mode host dengan hotspot + QR/kode angka untuk iPhone dan HP lain
-- Android: lihat dan unduh folder dari PC di dalam aplikasi; Bluetooth dan Wi-Fi Direct
-- Versi internet menyusul belakangan
+Lihat `PEKERJAAN_TERTUNDA.md`: TLS antar-aplikasi (4.3, ditunda selama dipakai di Wi-Fi kantor/hotspot sendiri) dan
+perapian `Web/app.js` + `BrowseActivity.kt`. Prioritas sekarang: uji 4.2.x di perangkat sungguhan.
 
 ## Simpan langsung ke OneDrive (atau folder lain)
 
@@ -504,8 +507,13 @@ Kirim otomatis di latar belakang memakai data seluler hanya jika "Boleh pakai da
   diizinkan lagi untuk masuk), dan **Ganti PIN**. HP yang sudah terhubung tetap terhubung setelah PIN diganti.
 - **Hapus = Recycle Bin / Tempat Sampah**: file atau folder yang dihapus dari HP masih bisa dikembalikan dari PC.
 - Jaringan lokal saja. **Jangan** membuka port ini ke internet (port forwarding) tanpa HTTPS dan pengamanan tambahan.
-- Koneksi memakai HTTP biasa, jadi PIN terkirim tanpa enkripsi di dalam Wi-Fi. Pakai Wi-Fi rumah atau kantor
-  yang dipercaya, jangan Wi-Fi publik.
+- Koneksi memakai HTTP biasa, jadi PIN dan isi kiriman tidak dienkripsi di dalam Wi-Fi. Pakai Wi-Fi rumah atau
+  kantor yang dipercaya, jangan Wi-Fi publik (lewat Tailscale sudah terenkripsi). TLS direncanakan (4.3).
+- **Perangkat beraplikasi (4.x)** disambung sekali dengan kode 4 angka yang sama di dua layar, dengan hak per perangkat.
+  Sejak 4.2.10, sebelum rahasia sambungan dikirim, perangkat tujuan harus membuktikan identitasnya, jadi perangkat lain
+  di Wi-Fi yang sama tidak bisa menyamar. Kiriman dari perangkat belum dikenal selalu ditanya dan dibatasi 2 GB.
+- PIN salah 5 kali = dikunci 60 detik (laptop dan mode host HP). Laptop menolak kiriman bila disk hampir penuh,
+  membatasi jumlah sambungan sekaligus, dan halamannya tidak bisa dimuat di dalam halaman lain.
 - Nama file dibersihkan, pencegahan path traversal aktif, dan hanya tipe yang aman yang boleh dibuka langsung
   di browser (HTML dan SVG selalu diunduh, tidak dijalankan).
 - Riwayat teks tersimpan sebagai teks biasa di `data/clips.json`. Hapus dari halaman jika berisi hal sensitif.
