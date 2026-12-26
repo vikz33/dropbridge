@@ -2,9 +2,9 @@
 
 > Dokumen serah-terima teknis (untuk tim penerus dan Claude di sesi lain). Baca seluruhnya sebelum mengerjakan apa pun.
 > Ringkasan non-teknis untuk tim: `PANDUAN_TIM.md`. Pekerjaan yang ditunda + rancangan rinci: `PEKERJAAN_TERTUNDA.md`.
-> Kondisi per **26 Desember 2026**, versi terakhir **PC 4.2.11 · Android 4.2.11** (4.0–4.2.11 selesai di kode; exe, deb, APK 4.2.11 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
-> 4.2.5–4.2.11 belum diuji di perangkat sungguhan (daftar cek di bagian 9).
-> **Arah 4 "Semua perangkat setara" berjalan sampai 4.2.11. Tertunda (sengaja): TLS 4.3 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
+> Kondisi per **26 Desember 2026**, versi terakhir **PC 4.2.12 · Android 4.2.12** (4.0–4.2.12 selesai di kode; exe, deb, APK 4.2.12 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
+> 4.2.5–4.2.12 belum diuji di perangkat sungguhan (daftar cek di bagian 9).
+> **Arah 4 "Semua perangkat setara" berjalan sampai 4.2.12. Tertunda (sengaja): TLS 4.3 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
 
 ---
 
@@ -51,7 +51,7 @@ DropBridge/
 │  ├─ tools/          build_deb.py (.deb dari Windows), make_icon.py, uji otomatis:
 │  │                  test_dbp.py (57 butir, dua server sungguhan), test_security.py (26), test_updater.py
 │  └─ app/
-│     ├─ version.py   VERSION = "4.2.11"
+│     ├─ version.py   VERSION = "4.2.12"
 │     ├─ main.py      app FastAPI, memasang semua router; middleware `guard` (hanya LAN, batas ukuran + ruang disk, header keamanan)
 │     ├─ auth.py      PIN, sesi, izin perangkat (trusted.json, rahasia per perangkat), hak send/view/get/full, known_phones()
 │     ├─ config.py    settings (data_dir di AppData / ~/.local/share/DropBridge, config.json)
@@ -119,7 +119,8 @@ Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kiri
 | `MainActivity` | Tab **Kirim**: tujuan + folder, Foto langsung, Pilih file, ikon (Semua folder, Teks, Antrean, Foto kecil), `reloadAll` untuk ↻ |
 | `ReceiveActivity` | Tab **Terima**: nama ✎, siap menerima, Tolak/Tanya dulu, terima saat ditutup, Baru masuk |
 | `BrowseActivity` | Tab **File**: daftar/ikon, isi folder, lihat foto, unduh + penanda "sudah di HP" (`Downloaded.kt`) — kandidat perapian T2 |
-| `MoreActivity` | Pengaturan: Tampilan, Pengiriman, Tentang (Salin info masalah), Keluar |
+| `MoreActivity` | Pengaturan: Tampilan, Pengiriman, HP ini (latar belakang, Notifikasi, File sementara → `Cleanup`, Bagikan aplikasi), Tentang (Versi satu baris, Salin info masalah) |
+| `ShareAppActivity` + `AppShare` | Bagikan aplikasi (4.2.12): server kecil 8091–8099 tanpa kode, `GET /` halaman Pasang, `GET /DropBridge-<v>.apk` = APK terpasang; kemajuan per IP; Buat Wi-Fi (2 QR); berhenti di `onDestroy` |
 | `Peer` | Klien dbp/1: `dbpId`, `dbpLinks` (per pc_id / id), sambung kode, offer + upload lanjut, `request`/`mapUrl` (penerjemah `/api/*` → `/dbp/1/*`, token `dbp:<pc_id>`), **`verify`/`auth`/`confirmLater`** (bukti identitas 4.2.10, `dbpProven`) |
 | `Recv` + `PeerServer` | Penerima dbp/1 (8100–8110, maks 32 sambungan): info (+ `proof`), sambung, tawaran, unggah; `mates`, `recvLog`, `near` (hello) |
 | `RecvService` / `RecvNote` / `BootReceiver` / `PromptActivity` | Layanan menerima + UDP, notifikasi, Terima/Tolak |
@@ -163,6 +164,7 @@ Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kiri
 | **4.2.0** | HP ikut menerima (juga saat aplikasi ditutup), antar-HP, HP tampil di Kirim laptop, riwayat Teks lewat kode — bagian 9i |
 | **4.2.2** | Tab Perangkat kembali di laptop; HP membaca ulang versi laptop + APK saat laptop kembali / tiap 5 menit — bagian 9j |
 | **4.2.3** | Tab Terima di HP (4 tab sama dengan laptop); setiap fungsi di satu tempat — bagian 9j, papan 26–30 |
+| **4.2.12** | Bagikan aplikasi lewat QR dari HP (tanpa internet, kemajuan unduh), Pengaturan HP 4 kelompok + Notifikasi + File sementara, laptop: Bagikan › Aplikasi Android — papan 52–55 |
 | **4.2.11** | Perbaikan: Teks di tab Kirim laptop membuka lembar Teks lengkap (riwayat dari HP terlihat lagi; Pilih tujuan = kirim ke perangkat) |
 | **4.2.10** | Hasil audit: bukti identitas sebelum rahasia dikirim, cek ruang disk laptop, batas sambungan, anti-bingkai, buang kode mati (tanpa perubahan tampilan) |
 | **4.2.9** | ↻ Muat ulang di semua tab (HP + laptop); aplikasi HP tidak lagi masuk dengan PIN / mengambil outbox — papan 46–51 |
@@ -176,7 +178,7 @@ Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kiri
 | **4.1.0** | HP ikut cara baru: naik kelas otomatis dari PIN, tab Perangkat di aplikasi, sambung kode dari HP, kirim sekali ke yang belum dikenal — bagian 9g |
 | **4.0.0** | Semua perangkat setara (PC): dbp/1, Tepercaya/Sekitar, kode 4 angka, Terima/Tolak, antrean laptop; mode tamu & relay dihapus — bagian 9f |
 
-Catatan: 4.2.5–4.2.11 lolos tes otomatis laptop + emulator, belum di perangkat sungguhan (bagian 9).
+Catatan: 4.2.5–4.2.12 lolos tes otomatis laptop + emulator, belum di perangkat sungguhan (bagian 9).
 
 ---
 
@@ -239,18 +241,19 @@ Catatan: 4.2.5–4.2.11 lolos tes otomatis laptop + emulator, belum di perangkat
 - `git push` + `rilis_github.bat` untuk rilis yang belum diunggah; perbarui semua HP (dari laptop) dan laptop.
 - Cadangkan `Android-App/kunci/dropbridge.keystore` di luar laptop dan serahkan dengan aman bila proyek dioper.
 
-### Daftar cek uji di perangkat (4.2.5 → 4.2.11)
+### Daftar cek uji di perangkat (4.2.5 → 4.2.12)
 1. Buka aplikasi → tab **Perangkat**; hanya yang terjangkau; Kelola perangkat berisi semua Tepercaya (bahkan yang mati).
 2. HP yang dulu masuk dengan PIN → kartu oranye **Laptop perlu disambung ulang** → Sambung ulang → kode cocok di dua layar.
 3. Foto langsung ke folder dokumen; laptop dimatikan → masuk antrean → laptop nyala → terkirim sendiri.
-4. Kirim laptop → HP dan HP ↔ HP (keduanya 4.2.11); tidak ada pesan "tidak bisa membuktikan dirinya".
+4. Kirim laptop → HP dan HP ↔ HP (keduanya 4.2.12); tidak ada pesan "tidak bisa membuktikan dirinya".
 5. Titip: kirim ke HP yang mati → baris "⏳ Titip N file" → HP itu nyala → masuk sendiri, notifikasi muncul.
 6. ↻ di Perangkat, Kirim, Terima, File (HP dan laptop) → "Diperbarui HH.mm".
 7. Ganti nama laptop dan nama HP → nama baru muncul di perangkat lain (lewat siaran, dicek bukti identitas).
 8. Hapus + kembalikan Teks dari HP; Salin info masalah di HP dan laptop.
 9. Dua laptop (Windows ↔ Mint): sambung kode, kirim bolak-balik; pembaruan otomatis di Windows, Mint, Ubuntu.
 10. Kirim teks dari HP → di laptop **Kirim › Teks** teks itu ada di daftar (Salin/Hapus); tulis teks → Pilih tujuan → ketuk perangkat (4.2.11).
-11. Disk laptop hampir penuh (opsional) → pesan "Disk laptop penuh".
+11. Pengaturan › Bagikan aplikasi: HP kedua scan QR → halaman Pasang → unduh + pasang; Yang mengunduh menunjukkan persen lalu ✓ Selesai. Coba juga Buat Wi-Fi (2 QR). Notifikasi: matikan izin di Pengaturan HP → baris jadi oranye + Izinkan. File sementara → Bersihkan (4.2.12).
+12. Disk laptop hampir penuh (opsional) → pesan "Disk laptop penuh".
 
 ## Arsip catatan per versi (9b–9j)
 
@@ -327,6 +330,7 @@ Catatan: 4.2.5–4.2.11 lolos tes otomatis laptop + emulator, belum di perangkat
 - **Tailscale antar-HP**: `hello` membawa `ts` (alamat 100.64/10); `Recv.Mate.ts` diingat saat bertemu di Wi-Fi; tab Perangkat mencoba `GET /dbp/1/info` ke alamat itu bila pasangan tak terlihat → "Lewat internet (Tailscale)". Antrean ke HP (bila HP tujuan mati) belum ada.
 - **Halaman HP teman** (`host.html`): langsung ke File bila ada kiriman, "Unduh semua (N file)", tautan `GET /app.apk` (APK HP ini, butuh kode) untuk Android.
 - **Uji**: test_dbp 54, test_security 26, test_updater lulus. Emulator: tab Perangkat (laptop asli terlihat di Sekitar), Cara lain, layar Terima dari HP tanpa aplikasi (izin lokasi ditolak → pesan + QR tetap), `/app.apk` 200 dengan kode benar / 401 salah, halaman teman terbuka, tujuan Kirim. Laptop: Selamat datang + "Tampilkan QR" + pesan Diperbarui (disimulasikan). **Belum**: Buat Wi-Fi dan Gabung di HP sungguhan, Tailscale antar-HP sungguhan.
+- **4.2.12** (papan 52–55): `AppShare` = ServerSocket terpisah (8091–8099, maks 16 sambungan) yang hanya melayani halaman Pasang + APK dari `applicationInfo.sourceDir` (tanpa kode; isinya memang boleh dibagikan; CSP ketat di halaman). Kemajuan dicatat per IP (`Dl.sent/total/done`); "selesai" = semua byte sudah ditulis ke soket (lewat adb forward selalu cepat selesai karena di-buffer; di Wi-Fi sungguhan mengikuti kecepatan teman). `Cleanup`: hapus berkas > 10 menit di `cacheDir` (kecuali `host` saat berbagi aktif), `files/terima` (kiriman terputus), dan berkas `filesDir/titip` yang tidak tercatat di `Titip.all()`; antrean `filesDir/queue` tidak disentuh. Notifikasi: Android 13+ minta izin sekali (`notifAsked`), sesudahnya buka `ACTION_APP_NOTIFICATION_SETTINGS`. Laptop: `#shareSet` (hanya lokal + `android.available`) → `#/perangkat` + `setAddTab('apk')`. Uji: emulator (Pengaturan, Bersihkan 3 MB, halaman Pasang + unduh APK utuh 999.754 B lewat adb forward), browser (Bagikan → QR), test_dbp 57/0, test_security 26/0.
 - **4.2.11** (bug dari pengguna): sejak 4.1.1 `#kPickText` (Kirim laptop) memakai `prompt()`, dan `openText()` hanya terpasang di `#tText` (baris ikon HP browser), jadi riwayat Teks tidak bisa dilihat di laptop. Kini `#kPickText` → `openText(true)` (`textStage`): lembar `#textDlg` lengkap; tombol "Pilih tujuan" memanggil `stage()` dengan `teks-*.txt` lalu menutup lembar. Daftar ikut `refresh()` tiap 4 dtk saat terbuka. Android hanya naik nomor.
 - **4.2.10** (audit 26 Des): **Bukti identitas**: sebelum Bearer dikirim, pemanggil `GET /dbp/1/info?nonce=<hex>` + `X-DBP-From`; penerima yang mengenal pemanggil menjawab `proof` = HMAC-SHA256(rahasia, `dbp1|nonce|idPenjawab|idPemanggil`) hex. Laptop: `client.verify/_ensure` (cache (alamat,id) 300 dtk) di `call`/`open_stream`, `locate` memakai verify, `core.proof/mark_proves` (`proves` di devices.json); HP: `Peer.verify`, cek di `Peer.auth` (cache host:port|id 5 mnt, gagal = NetError 421), `dbpProven` di Prefs; Titip memilih alamat lewat verify. Versi lama tanpa `proof` diterima sampai perangkat itu sekali membuktikan diri. Siaran UDP hello tidak lagi langsung mengubah alamat/nama Tepercaya: `client.confirm_later` / `Peer.confirmLater` (maks 1×/menit/perangkat) memverifikasi dulu. **Disk**: `storage.has_space(n)` (sisa ≥100 MB) → tawaran dbp 507 `disk_full`, unggah browser 507. **Batas sambungan**: Semaphore(32) di PeerServer + HostServer, uvicorn `limit_concurrency=100`. **Header**: `X-Frame-Options: DENY` + CSP `frame-ancestors 'none'`. **Kode mati**: `Net.rename`/`Net.logout` dibuang. test_dbp 57.
 - **4.2.9** (papan 46–51, paket 3 #6): HP: `Net.ensureToken` hanya jalur dbp/1 (`Peer.link(Prefs.pcId)`, juga sambungan PIN yang sudah naik kelas); tanpa itu `NetError(401, Net.RELINK)`. `Net.needsRelink()` (ada PIN, tanpa link) → kartu oranye "Laptop perlu disambung ulang" di Perangkat + baris laptop "Perlu disambung ulang"; Sambung ulang = PairSheet bila laptop terlihat, kalau tidak `manual()`. Dibuang: `Inbox.kt`/`InboxJob` (outbox lama), `Peer.upgradeLater`, `PcPicker.askPin`, tombol "Pakai PIN" di PairSheet, kolom PIN di Isi alamat manual (kini: alamat → `Peer.info` → PairSheet). `Peer.request` memetakan DELETE `/api/clips/{id}` dan POST `.../restore` ke dbp/1; `Net.rename`/`logout` diam di code mode. Laptop: `DELETE /dbp/1/clips/{id}`, `POST /dbp/1/clips/{id}/restore` (hak view); `core.note_hello` memperbarui nama perangkat Tepercaya (pengganti ganti-nama lewat sesi PIN). TETAP di laptop: `/api/login` + outbox untuk browser HP tanpa aplikasi (dan aplikasi lama sampai diperbarui). ↻: HP `Ui.screen(onRefresh)` di Perangkat (`search`, "Cari lagi" dihapus), Kirim (`reloadAll`, ikon Muat ulang di baris ikon dihapus), Terima (RecvService.ensure + refresh); `Ui.updated()` = toast "Diperbarui HH.mm". Web `#refreshBtn` tampil di semua tab kecuali welcome/modehome, aksinya per `route.type`; `#tRefresh`, `#kRefresh`, `#peerRefresh` dihapus. test_dbp 55 (baru: hapus + kembalikan Teks lewat kode). Emulator: kartu sambung ulang → alamat manual → kode → laptop uji Sambung → Kirim/File lewat dbp; ↻ di 4 tab. Browser: ↻ Perangkat/Kirim/Terima → "Diperbarui".

@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.2.11 · Android 4.2.11**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.2.12 · Android 4.2.12**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,12 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Bagikan aplikasi + Pengaturan dirapikan (PC 4.2.12 · Android 4.2.12)
+
+- HP: **Pengaturan › HP ini › Bagikan aplikasi** menampilkan QR. Teman scan dengan kamera, lalu mengunduh dan memasang DropBridge langsung dari HP ini (APK yang terpasang, ±1 MB, tanpa internet). Teman beda Wi-Fi: **Buat Wi-Fi dari HP ini** (2 QR). Bagian **Yang mengunduh** menunjukkan kemajuan tiap HP. Berbagi berhenti saat layar ditutup.
+- Pengaturan HP jadi 4 kelompok: Tampilan · Pengiriman · HP ini · Tentang. Baru di HP ini: **Notifikasi** (status izin + Izinkan) dan **File sementara** (ukuran + Bersihkan; antrean dan titipan yang menunggu tidak ikut terhapus). Versi HP + laptop jadi satu baris. Tombol Keluar dihapus (sudah ada di Perangkat › ⋮ › Putus).
+- Laptop: Pengaturan punya kelompok **Bagikan › Aplikasi Android** (membuka QR di Perangkat › Pasang aplikasi); Panduan awal pindah ke Tentang.
 
 ## Perbaikan Teks di laptop (PC 4.2.11 · Android 4.2.11)
 

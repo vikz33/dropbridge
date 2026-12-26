@@ -1702,7 +1702,7 @@
   applyTheme(store.get('db_theme'));
 
   // ---------- Pengaturan (ikon di kanan atas) ----------
-  // Urutan sama di semua tempat: Perangkat ini, Laptop ini (hanya di laptop), Tentang, Keluar (tidak di laptop).
+  // Urutan sama di semua tempat: Perangkat ini, Laptop ini + Bagikan (hanya di laptop), Tentang, Keluar (tidak di laptop).
   function renderSettings() {
     const onPc = isOnPc;
     $('#setSub').textContent = onPc ? (pcInfo.name || 'Laptop ini') : (myName || (deviceKind === 'hp' ? 'HP ini' : 'Perangkat ini'));
@@ -1718,6 +1718,10 @@
     $('#verNum').textContent = pcInfo.version;
     $('#dataRow').hidden = !myLocal;
     $('#diagRow').hidden = !myLocal;
+    $('#guideRow').hidden = !myLocal;
+    // 4.2.12: Bagikan › Aplikasi Android (QR yang sudah ada di Perangkat › Pasang aplikasi)
+    $('#shareSet').hidden = !(myLocal && onPc && android.available);
+    $('#shareApkSub').textContent = `DropBridge ${android.version || ''} · QR untuk dipasang di HP teman, tanpa internet`;
     renderUpdate();
     if (myLocal) loadUpdate(false);
     $('#logout').hidden = onPc;
@@ -1725,6 +1729,12 @@
   }
   $('#setBtn').addEventListener('click', () => { renderSettings(); $('#setDlg').showModal(); if (myLocal && !updBusy()) loadUpdate('quiet'); });
   $('#setClose').addEventListener('click', () => $('#setDlg').close());
+  $('#shareApk').addEventListener('click', () => {
+    $('#setDlg').close();
+    const show = () => { setAddTab('apk'); $('#apkCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    if (location.hash === '#/perangkat') show();
+    else { location.hash = '#/perangkat'; setTimeout(show, 150); }
+  });
   $('#setDlg').addEventListener('click', (e) => { if (e.target.id === 'setDlg') e.target.close(); });
   $('#diagBtn').addEventListener('click', async () => { // 4.2.6
     try { const d = await api('/api/diag'); if (await copyText(d.text)) toast('Info masalah tersalin. Tempel di WhatsApp atau email.'); else toast('Gagal menyalin', 'err'); }

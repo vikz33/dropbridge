@@ -93,6 +93,11 @@
             android:name=".ShareActivity"
             android:exported="false" />
 
+        <!-- 4.2.12: Pengaturan › Bagikan aplikasi (QR unduh APK dari HP ini) -->
+        <activity
+            android:name=".ShareAppActivity"
+            android:exported="false" />
+
         <activity
             android:name=".PeerSendActivity"
             android:exported="false"

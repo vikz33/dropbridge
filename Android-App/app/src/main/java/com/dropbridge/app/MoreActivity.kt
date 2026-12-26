@@ -15,12 +15,16 @@ import android.widget.Toast
 
 /**
  * Pengaturan (ikon di kanan atas). Urutan sama dengan web dan laptop:
- * Perangkat ini, Pengiriman, Tentang, Keluar. Kecilkan foto ada di Home (ikon Foto kecil);
+ * 4.2.12: Tampilan, Pengiriman, HP ini, Tentang (Keluar ada di Perangkat › ⋮ › Putus). Kecilkan foto ada di Home (ikon Foto kecil);
  * sambungan ke laptop (Ganti, PIN, alamat manual) ada di tab Ekosistem.
  */
 class MoreActivity : Activity() {
     private var builtDark = false
     private lateinit var bgVal: TextView
+    private lateinit var notifVal: TextView
+    private lateinit var notifBtn: View
+    private lateinit var tmpVal: TextView
+    private lateinit var tmpBtn: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,50 +79,40 @@ class MoreActivity : Activity() {
                 AutoSend.cancel(this)
                 AutoSend.schedule(this)
             })
-        bgVal = Ui.text(c, "", 13f, true, Ui.OK)
-        val bgRow = Ui.settingRow(c, "Jalan di latar belakang", null, IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { openBatterySettings() }
-        ((bgRow.getChildAt(0) as LinearLayout)).addView(bgVal)
         val folderRow = Ui.settingRow(c, "Folder bawaan", defaultFolderText(), IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askDefaultFolder() }
         val nameModeRow = Ui.settingRow(c, "Nama file bawaan", nameModeText() + ". \"Sendiri\" dipilih per kiriman.", IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askNameMode() }
-        section("Pengiriman", Ui.group(c, listOf(folderRow, nameModeRow, autoRow, mobileRow, bgRow)))
+        section("Pengiriman", Ui.group(c, listOf(folderRow, nameModeRow, autoRow, mobileRow)))
+
+        // ---------- HP ini (4.2.12, papan 52) ----------
+        bgVal = Ui.text(c, "", 13f, true, Ui.OK)
+        val bgRow = Ui.settingRow(c, "Jalan di latar belakang", null, IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { openBatterySettings() }
+        (bgRow.getChildAt(0) as LinearLayout).addView(bgVal)
+        notifVal = Ui.text(c, "", 13f, true, Ui.OK)
+        notifBtn = Ui.button(c, "Izinkan", Ui.Kind.PRIMARY, 40) { askNotif() }.apply { textSize = 14f }
+        val notifRow = Ui.settingRow(c, "Notifikasi", null, notifBtn)
+        (notifRow.getChildAt(0) as LinearLayout).addView(notifVal)
+        tmpVal = Ui.text(c, "Menghitung…", 13f, false, Ui.MUTED)
+        tmpBtn = Ui.button(c, "Bersihkan", Ui.Kind.OUTLINE, 40) { askClean() }.apply { textSize = 14f; isEnabled = false }
+        val tmpRow = Ui.settingRow(c, "File sementara", null, tmpBtn)
+        (tmpRow.getChildAt(0) as LinearLayout).addView(tmpVal)
+        val shareRow = Ui.settingRow(c, "Bagikan aplikasi", "Teman scan QR, pasang tanpa internet", IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) {
+            startActivity(Intent(this, ShareAppActivity::class.java))
+        }
+        section("HP ini", Ui.group(c, listOf(bgRow, notifRow, tmpRow, shareRow)))
 
         // ---------- Tentang: versi tiap bagian ----------
         val appV = Ui.appVersion(c)
         val pcV = Prefs.pcVersion
-        fun verRow(icon: Int, title: String, sub: String, ver: String): View {
-            val r = LinearLayout(c).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = Ui.dp(c, 64)
-                setPadding(Ui.dp(c, 14), Ui.dp(c, 10), Ui.dp(c, 14), Ui.dp(c, 10))
-            }
-            r.addView(FrameLayout(c).apply {
-                background = Ui.rounded(c, Ui.SOFT, 12)
-                addView(IconView(c, icon, Ui.ACCENT, 20, 2f), FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), Gravity.CENTER))
-            }, LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)).apply { rightMargin = Ui.dp(c, 12) })
-            val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-            t.addView(Ui.text(c, title, 15f, true))
-            t.addView(Ui.text(c, sub, 13f, false, Ui.MUTED))
-            r.addView(t, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            r.addView(Ui.mono(Ui.text(c, ver.ifEmpty { "?" }, 15f, false, Ui.INK)))
-            return r
+        val pcName = Prefs.pcName.ifEmpty { "laptop" }
+        val bad = pcV.isNotEmpty() && Ui.versionMismatch(appV, pcV)
+        val pill = Ui.text(c, when { pcV.isEmpty() -> ""; bad -> "Versi beda"; appV != pcV -> "✓ Cocok*"; else -> "✓ Cocok" }, 12f, true, if (bad) Ui.WARN_TX else Ui.DEEP).apply {
+            background = Ui.rounded(c, if (bad) Ui.WARN_BG else Ui.SOFT, 999)
+            setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4))
+            visibility = if (pcV.isEmpty()) View.GONE else View.VISIBLE
         }
-        val pcName = Prefs.pcName.ifEmpty { "belum tersambung" }
-        val rows = arrayListOf(
-            verRow(Icon.PHONE, "Aplikasi HP", "DropBridge Android", appV),
-            verRow(Icon.LAPTOP, "Laptop · $pcName", Prefs.pcOs.ifEmpty { "Versi diketahui setelah tersambung" }, pcV),
-        )
-        if (pcV.isNotEmpty()) {
-            val bad = Ui.versionMismatch(appV, pcV)
-            val pill = Ui.text(c, if (bad) "Versi beda. Perbarui yang lebih lama." else if (appV != pcV) "✓  Cocok, beda perbaikan kecil. Sebaiknya samakan." else "✓  Versi sama", 12f, true, if (bad) Ui.WARN_TX else Ui.DEEP).apply {
-                background = Ui.rounded(c, if (bad) Ui.WARN_BG else Ui.SOFT, 999)
-                setPadding(Ui.dp(c, 12), Ui.dp(c, 5), Ui.dp(c, 12), Ui.dp(c, 5))
-            }
-            rows.add(LinearLayout(c).apply {
-                setPadding(Ui.dp(c, 14), Ui.dp(c, 10), Ui.dp(c, 14), Ui.dp(c, 12))
-                addView(pill)
-            })
-        }
+        val verSub = "Aplikasi $appV · " + (if (pcV.isEmpty()) "laptop: diketahui setelah tersambung" else "$pcName $pcV") +
+            when { bad -> "\nPerbarui yang lebih lama."; pcV.isNotEmpty() && appV != pcV -> "\n*Beda perbaikan kecil. Sebaiknya samakan."; else -> "" }
+        val rows = arrayListOf<View>(Ui.settingRow(c, "Versi", verSub, pill))
         AppUpdate.available(c).takeIf { it.isNotEmpty() }?.let { nv ->
             rows.add(LinearLayout(c).apply {
                 setPadding(Ui.dp(c, 14), Ui.dp(c, 4), Ui.dp(c, 14), Ui.dp(c, 12))
@@ -133,14 +127,6 @@ class MoreActivity : Activity() {
             android.widget.Toast.makeText(this, "Info masalah tersalin. Tempel di WhatsApp atau email.", android.widget.Toast.LENGTH_LONG).show()
         })
         section("Tentang", Ui.group(c, rows))
-
-        // ---------- Keluar ----------
-        if (Peer.hasLogin() || Prefs.token.isNotEmpty()) {
-            col.addView(Ui.button(c, "Keluar dari ${Prefs.pcName.ifEmpty { "laptop" }}", Ui.Kind.OUTLINE, 52) { askLogout() }.apply {
-                setTextColor(Ui.DANGER)
-                background = Ui.ripple(c, Ui.CARD, 12, Tokens.DANGER_SOFT)
-            }, Ui.lp(c, t = 20))
-        }
     }
 
     private fun defaultFolderText(): String = when (Prefs.defaultFolderMode) {
@@ -202,27 +188,6 @@ class MoreActivity : Activity() {
             .setNegativeButton("Batal", null).show()
     }
 
-    private fun askLogout() {
-        val pc = Prefs.pcName.ifEmpty { "laptop" }
-        AlertDialog.Builder(this)
-            .setTitle("Keluar dari $pc?")
-            .setMessage("Untuk mengirim lagi, sambungkan lagi dengan kode 4 angka. Antrean di HP tetap tersimpan.")
-            .setPositiveButton("Keluar") { _, _ ->
-                val base = Net.current.ifEmpty { Prefs.server }
-                val pcId = Prefs.pcId
-                Thread {
-                    if (base.isNotEmpty()) Peer.unpair(base, pcId)  // juga hilang dari Tepercaya di laptop
-                }.start()
-                Pcs.forgetLogin()  // PIN juga dilupakan di daftar PC, jadi masuk lagi perlu PIN
-                Prefs.token = ""
-                Prefs.pin = ""
-                Status.line = "Keluar dari $pc. Ketuk Ganti untuk menyambungkan lagi."
-                Toast.makeText(this, "Keluar dari $pc", Toast.LENGTH_SHORT).show()
-                finish()
-            }
-            .setNegativeButton("Batal", null).show()
-    }
-
     override fun onResume() {
         super.onResume()
         if (Ui.themeStale(this, builtDark)) { recreate(); return }
@@ -236,6 +201,67 @@ class MoreActivity : Activity() {
             else -> "Belum diizinkan · disarankan agar kirim otomatis tidak dimatikan"
         }
         bgVal.setTextColor(if (ok) Ui.OK else if (asked) Ui.MUTED else Ui.WARN_TX)
+        val nOn = notifOn()
+        notifVal.text = if (nOn) "Sudah diizinkan" else "Belum diizinkan · kabar file masuk tidak muncul"
+        notifVal.setTextColor(if (nOn) Ui.OK else Ui.WARN_TX)
+        notifBtn.visibility = if (nOn) View.GONE else View.VISIBLE
+        countTmp()
+    }
+
+    // ---------- 4.2.12: Notifikasi ----------
+    private fun notifOn(): Boolean {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+        return if (android.os.Build.VERSION.SDK_INT >= 24) (getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).areNotificationsEnabled() else true
+    }
+
+    private fun askNotif() {
+        // Android 13+: tanya langsung sekali; bila sudah pernah ditolak, buka pengaturan notifikasi aplikasi
+        if (android.os.Build.VERSION.SDK_INT >= 33 && Prefs.get("notifAsked") != "1" &&
+            checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Prefs.put("notifAsked", "1")
+            requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 31)
+            return
+        }
+        try {
+            val i = if (android.os.Build.VERSION.SDK_INT >= 26) Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))
+            startActivity(i)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Buka Pengaturan > Aplikasi > DropBridge > Notifikasi, lalu izinkan", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 31) onResume()
+    }
+
+    // ---------- 4.2.12: File sementara ----------
+    private fun countTmp() {
+        Thread {
+            val n = try { Cleanup.size(applicationContext) } catch (e: Exception) { 0L }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                tmpVal.text = if (n == 0L) "Kosong · tidak ada yang perlu dibersihkan" else "${Cleanup.human(n)} · salinan titipan & kiriman terputus. Antrean tidak ikut terhapus."
+                tmpBtn.isEnabled = n > 0
+                tmpBtn.alpha = if (n > 0) 1f else 0.5f
+            }
+        }.start()
+    }
+
+    private fun askClean() {
+        AlertDialog.Builder(this).setTitle("Bersihkan file sementara?")
+            .setMessage("Yang dihapus: salinan sementara dan sisa kiriman yang terputus. Antrean yang belum terkirim, titipan yang masih menunggu, dan foto di Galeri tidak disentuh.")
+            .setPositiveButton("Bersihkan") { _, _ ->
+                Thread {
+                    val freed = try { Cleanup.clean(applicationContext) } catch (e: Exception) { 0L }
+                    runOnUiThread {
+                        Toast.makeText(this, "${Cleanup.human(freed)} dibersihkan", Toast.LENGTH_SHORT).show()
+                        countTmp()
+                    }
+                }.start()
+            }
+            .setNegativeButton("Batal", null).show()
     }
 
     private fun openBatterySettings() {
