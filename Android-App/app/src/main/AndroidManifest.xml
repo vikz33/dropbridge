@@ -155,10 +155,5 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
-        <!-- Ambil kiriman dari laptop (laptop → HP) tiap ±15 menit di latar belakang -->
-        <service
-            android:name=".InboxJob"
-            android:exported="false"
-            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

@@ -11,8 +11,8 @@ android {
         applicationId = "com.dropbridge.app"
         minSdk = 21
         targetSdk = 34
-        versionCode = 40208
-        versionName = "4.2.8"
+        versionCode = 40209
+        versionName = "4.2.9"
     }
 
     // Kunci tanda tangan tetap (4.1.1): kunci/dropbridge.keystore, TIDAK ikut Git, simpan cadangannya.

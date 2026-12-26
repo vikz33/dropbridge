@@ -362,15 +362,12 @@ object Net {
 
     // ---------- Login dan data ----------
 
-    /** Token yang sah. Memakai token tersimpan; jika kedaluwarsa, login ulang dengan PIN tersimpan. */
-    @Volatile private var tokenBase = ""
-    @Volatile private var tokenAt = 0L
 
     /** Koneksi mentah (gambar kecil, unduhan) dengan izin yang benar: token PIN, atau jalur baru untuk laptop sambung-kode. */
     fun open(url: String, token: String): HttpURLConnection {
         if (token.startsWith(Peer.TOKEN)) {
             val l = Peer.link(token.removePrefix(Peer.TOKEN)) ?: throw NetError(401, "Sambungan diputus. Sambungkan lagi di tab Perangkat.")
-            val u = Peer.mapUrl(url) ?: throw NetError(403, "Fitur ini butuh sambungan PIN.")
+            val u = Peer.mapUrl(url) ?: throw NetError(403, "Fitur ini belum ada di laptop versi ini.")
             val c = URL(u).openConnection() as HttpURLConnection
             c.setRequestProperty("User-Agent", UA)
             Peer.auth(c, l)
@@ -385,53 +382,20 @@ object Net {
     /** Laptop aktif disambung dengan kode (tanpa PIN): fitur yang hanya ada di jalur PIN disembunyikan/dilewati. */
     fun codeMode(token: String): Boolean = token.startsWith(Peer.TOKEN)
 
+    /**
+     * 4.2.9: hanya jalur dbp/1 (sambung kode, atau sambungan PIN yang sudah naik kelas sejak 4.1).
+     * Masuk dengan PIN dari aplikasi sudah dibuang; PIN hanya untuk browser HP tanpa aplikasi.
+     */
     @Synchronized
-    fun ensureToken(base: String, force: Boolean = false): String {
-        // Laptop yang disambung dengan kode 4 angka: tanpa PIN, semua lewat jalur baru (dbp/1)
-        Peer.codeOnly(Prefs.pcId)?.let { if (Prefs.pin.isEmpty()) { Prefs.role = it.role; return Peer.TOKEN + it.pcId } }
-        if (!force) {
-            val t = Prefs.token
-            if (t.isNotEmpty()) {
-                if (base == tokenBase && System.currentTimeMillis() - tokenAt < 60_000) return t
-                val r = request("GET", "$base/api/session", t, null, 4000)
-                if (r.first == 200) {
-                    tokenBase = base; tokenAt = System.currentTimeMillis()
-                    val j = try { JSONObject(r.second) } catch (e: Exception) { JSONObject() }
-                    Prefs.role = j.optString("role", "full")
-                    if (j.optBoolean("pending")) throw NetError(403, PENDING)
-                    Peer.upgradeLater(base, Prefs.pcId, t)
-                    return t
-                }
-                if (r.first == 401 && detail(r.second, "").startsWith("Ditolak")) {
-                    Prefs.token = ""
-                    throw NetError(401, detail(r.second, "Ditolak oleh PC."))
-                }
-            }
-        }
-        val pin = Prefs.pin
-        if (pin.isEmpty()) throw NetError(401, "Belum tersambung. Sambungkan laptop di tab Perangkat.")
-        // Rahasia perangkat disimpan per PC (dikenali dari pc_id), supaya kode perangkat saja tidak cukup untuk ditiru.
-        val info = request("GET", "$base/api/info", null, null, 4000)
-        val pcId = try { JSONObject(info.second).optString("pc_id") } catch (e: Exception) { "" }
-        val keyName = "key_" + pcId.ifEmpty { base }
-        val body = JSONObject().put("pin", pin).put("name", deviceName()).put("device", Prefs.deviceId).put("peer", Peer.myId)
-            .put("key", Prefs.get(keyName)).toString()
-        val r = request("POST", "$base/api/login", null, body, 6000)
-        if (r.first == 200) {
-            val j = JSONObject(r.second)
-            val key = j.optString("key", "")
-            if (key.isNotEmpty()) Prefs.put(keyName, key)
-            val t = j.optString("token", "")
-            if (t.isNotEmpty()) {
-                Prefs.token = t
-                Prefs.role = j.optString("role", "full")
-                if (j.optBoolean("pending")) throw NetError(403, PENDING)
-                Peer.upgradeLater(base, Prefs.pcId, t)
-                return t
-            }
-        }
-        throw NetError(r.first, detail(r.second, "Login gagal (${r.first})"))
+    fun ensureToken(@Suppress("UNUSED_PARAMETER") base: String, @Suppress("UNUSED_PARAMETER") force: Boolean = false): String {
+        Peer.link(Prefs.pcId)?.let { Prefs.role = it.role; return Peer.TOKEN + it.pcId }
+        throw NetError(401, if (Prefs.pin.isNotEmpty()) RELINK else "Belum tersambung. Sambungkan laptop di tab Perangkat.")
     }
+
+    const val RELINK = "Laptop ini perlu disambung ulang dengan kode 4 angka (masuk dengan PIN sudah tidak dipakai). Buka tab Perangkat."
+
+    /** HP yang dulu masuk dengan PIN tapi belum punya sambungan baru: perlu Sambung ulang (papan 51). */
+    fun needsRelink(): Boolean = Prefs.server.isNotEmpty() && Prefs.pin.isNotEmpty() && Peer.link(Prefs.pcId) == null
 
     const val PENDING = "Menunggu izin dari PC. Tekan Izinkan di layar DropBridge laptop."
 
@@ -514,12 +478,14 @@ object Net {
 
     /** Ganti nama HP ini di daftar perangkat laptop. */
     fun rename(base: String, token: String, name: String) {
+        if (codeMode(token)) return  // 4.2.9: laptop membaca nama baru dari siaran hello / kiriman berikutnya
         val r = request("POST", "$base/api/device", token, JSONObject().put("name", name).toString(), 8000)
         if (r.first !in 200..299) throw NetError(r.first, detail(r.second, "Gagal mengganti nama"))
     }
 
     /** Keluar dari laptop: token dihapus di laptop; untuk masuk lagi perlu PIN (dan izin bila diminta). */
     fun logout(base: String, token: String) {
+        if (codeMode(token)) return
         try { request("POST", "$base/api/logout", token, "{}", 5000) } catch (e: Exception) { /* tetap keluar di HP */ }
     }
 

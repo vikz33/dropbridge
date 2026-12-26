@@ -116,7 +116,6 @@
 
         <div id="tools" class="tools" role="toolbar" aria-label="Alat tambahan">
           <button id="tAll" class="tool" type="button" aria-label="Semua folder"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 12h10M7 15h6"/></svg></span><span class="tl">Semua folder</span></button>
-          <button id="tRefresh" class="tool" type="button" aria-label="Muat ulang"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg></span><span class="tl">Muat ulang</span></button>
           <button id="tText" class="tool" type="button" aria-label="Teks"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span><span class="tl">Teks</span></button>
           <button id="tShrink" class="tool" type="button" aria-label="Foto kecil" aria-pressed="true"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></span><span class="tl">Foto kecil</span></button>
           <button id="tStore" class="tool" type="button" aria-label="Folder penyimpanan" hidden><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5L12 16l2.5-2.5"/></svg></span><span class="tl">Folder penyimpanan</span></button>
@@ -175,7 +174,7 @@
         <input id="kFolder" type="text" placeholder="Folder tujuan (opsional)" aria-label="Folder tujuan di perangkat penerima" autocomplete="off">
         <button id="kClear" class="linkbtn" type="button" hidden>Hapus pilihan</button>
       </div>
-      <div class="dev-head"><span class="cap">PERANGKAT DI SEKITAR</span><span class="dev-acts"><button id="kRefresh" class="btn ghost small" type="button">Cari lagi</button></span></div>
+      <div class="dev-head"><span class="cap">PERANGKAT DI SEKITAR</span></div>
       <div id="kDevs" class="card dev-list kirim-devs"></div>
       <p class="muted small">Tarik file langsung ke baris perangkat untuk langsung mengirim ke sana. HP dengan aplikasi DropBridge 4.2 ikut tampil; kiriman ke HP masuk Download › DropBridge (foto ke Galeri). Simpan ke folder laptop ini sendiri: tab File.</p>
       <div id="kUpSlot"></div>
@@ -272,7 +271,7 @@
           <section id="peerCard" class="card more-card peer-card">
             <div class="dev-head">
               <h2 id="peerTitle">Di sekitar</h2>
-              <span class="dev-acts"><a id="kelolaBack" class="btn ghost small" href="#/perangkat" hidden>‹ Kembali</a><button id="peerRefresh" class="btn ghost small" type="button">Cari lagi</button></span>
+              <span class="dev-acts"><a id="kelolaBack" class="btn ghost small" href="#/perangkat" hidden>‹ Kembali</a></span>
             </div>
             <p id="peerHint" class="muted small">Hanya perangkat yang terjangkau sekarang. Nama laptop ini dan "Dari yang belum dikenal" diatur di halaman Terima.</p>
             <p id="kelolaHint" class="muted small" hidden>Semua perangkat tepercaya, terjangkau atau tidak. HP lewat browser (PIN) keluar sendiri setelah 8 jam tidak aktif.</p>

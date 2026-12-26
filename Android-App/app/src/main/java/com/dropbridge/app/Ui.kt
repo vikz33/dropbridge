@@ -471,6 +471,12 @@ object Ui {
 
     enum class Kind { PRIMARY, OUTLINE, DEEP, DANGER, SOFT }
 
+    /** 4.2.9: kabar singkat setelah ↻ ("Diperbarui 12.40"). */
+    fun updated(c: Context) {
+        val t = java.text.SimpleDateFormat("HH.mm", java.util.Locale.getDefault()).format(java.util.Date())
+        android.widget.Toast.makeText(c, "Diperbarui $t", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     fun dp(c: Context, v: Int): Int = (v * c.resources.displayMetrics.density + 0.5f).toInt()
 
     fun lp(c: Context, w: Int = MATCH, h: Int = WRAP, l: Int = 0, t: Int = 0, r: Int = 0, b: Int = 0, weight: Float = 0f): LinearLayout.LayoutParams =

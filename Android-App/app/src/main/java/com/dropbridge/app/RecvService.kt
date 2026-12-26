@@ -234,8 +234,6 @@ object RecvNote {
 
     fun finished(c: Context, from: String, n: Int, photos: Boolean) {
         val what = if (n == 1) "1 ${if (photos) "foto" else "file"}" else "$n ${if (photos) "foto" else "file"}"
-        Inbox.lastNote = "$what dari $from"
-        Inbox.lastNoteAt = System.currentTimeMillis()
         Recv.live = null
         Ui.syncDots()
         if (RecvService.running && !RecvService.light) try { nm(c).notify(RecvService.NOTIF_ID, base(c, "DropBridge siap menerima", "Terakhir: $what dari $from")) } catch (e: Exception) { /* abaikan */ }

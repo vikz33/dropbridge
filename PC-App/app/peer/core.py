@@ -158,6 +158,11 @@ def note_hello(msg: dict, ip: str) -> None:
     with _lock:
         _nearby[pid] = {"id": pid, "name": clean_name(str(msg.get("name") or "")) or ip, "kind": str(msg.get("kind") or "laptop"),
                         "os": str(msg.get("os") or "")[:20], "app": str(msg.get("app") or "")[:20], "addr": addr, "ts": time.time()}
+        # 4.2.9: nama baru perangkat Tepercaya ikut tercatat (pengganti ganti-nama lewat sesi PIN)
+        t, nm = _trusted.get(pid), clean_name(str(msg.get("name") or ""))
+        if t and nm and t.get("name") != nm:
+            t["name"] = nm
+            _save()
     seen(pid, addr)
 
 

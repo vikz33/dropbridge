@@ -148,7 +148,7 @@ object PcPicker {
                     d.dismiss()
                 }, long = {
                     AlertDialog.Builder(act).setTitle("Lupakan ${e.label}?")
-                        .setMessage("Sambungannya dihapus dari HP ini. Untuk memakai lagi, sambungkan dengan kode atau PIN.")
+                        .setMessage("Sambungannya dihapus dari HP ini. Untuk memakai lagi, sambungkan dengan kode 4 angka.")
                         .setPositiveButton("Lupakan") { _, _ -> if (!sel) { Pcs.forget(e); render() } }
                         .setNegativeButton("Batal", null).show()
                 }), Ui.lp(c, b = 4))
@@ -190,32 +190,5 @@ object PcPicker {
         }
         d.show()
         search()
-    }
-
-    /** PC baru: masukkan PIN yang tampil di layar laptop itu. */
-    fun askPin(act: Activity, f: Net.Found, done: () -> Unit) {
-        val c: Context = act
-        val box = EditText(c).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD; setSingleLine() }
-        Ui.styleInput(c, box, "PIN, mis. 638334")
-        val name = f.host.ifEmpty { f.base.removePrefix("http://") }
-        val wrap = LinearLayout(c).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(Ui.dp(c, 20), Ui.dp(c, 4), Ui.dp(c, 20), 0)
-            addView(Ui.text(c, "PIN ada di DropBridge $name › Pengaturan › PIN.", 13f, false, Ui.MUTED), Ui.lp(c, b = 10))
-            addView(box, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-        }
-        val dlg = AlertDialog.Builder(act).setTitle("Hubungkan $name").setView(wrap)
-            .setPositiveButton("Hubungkan", null).setNegativeButton("Batal", null).create()
-        dlg.setOnShowListener {
-            box.requestFocus()
-            dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val pin = box.text.toString().trim()
-                if (pin.length < 4) { box.error = "Isi PIN dari layar laptop"; return@setOnClickListener }
-                Pcs.startNew(f, pin)
-                dlg.dismiss()
-                done()
-            }
-        }
-        dlg.show()
     }
 }

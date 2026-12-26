@@ -51,6 +51,13 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Muat ulang di semua tab + cara masuk lama dibuang (PC 4.2.9 · Android 4.2.9)
+
+- Ikon ↻ di kepala layar ada di keempat tab (HP dan laptop): Perangkat = cari ulang, Kirim = cek sambungan + folder, Terima = status + Baru masuk, File = seperti dulu. Tombol "Cari lagi"/"Muat ulang" kecil di dalam halaman dihapus.
+- Aplikasi HP tidak lagi masuk ke laptop dengan PIN dan tidak lagi mengambil kiriman lewat kotak kiriman lama. HP yang masih PIN (belum naik kelas) melihat kartu **Laptop perlu disambung ulang** → sambung sekali dengan kode 4 angka.
+- PIN tetap ada untuk HP **tanpa** aplikasi (browser) di halaman Terima laptop.
+- Hapus/kembalikan Teks dan ganti nama HP kini juga lewat sambungan kode.
+
 ## Titip kiriman HP ke HP (PC 4.2.8 · Android 4.2.8)
 
 - Kirim ke HP tepercaya yang sedang tidak terjangkau → ditawari **Titipkan**: file disalin ke HP pengirim dan terkirim sendiri saat HP tujuan terlihat lagi (juga saat aplikasi ditutup), lalu muncul notifikasi dan salinannya dihapus.

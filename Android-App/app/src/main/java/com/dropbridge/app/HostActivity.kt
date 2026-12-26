@@ -67,6 +67,8 @@ class HostActivity : Activity() {
     /** 4.2.5: true = layar "Kelola perangkat" (semua tepercaya, terjangkau atau tidak). */
     private var manage = false
     private var updCard: LinearLayout? = null
+    private var relinkCard: LinearLayout? = null
+    private var userRefresh = false
     private var manageRow: TextView? = null
 
     private val ticker = object : Runnable {
@@ -80,21 +82,29 @@ class HostActivity : Activity() {
         manage = intent.getBooleanExtra("manage", false)
         val c: Context = this
         scr = if (manage) Ui.screen(this, "Kelola perangkat", "Semua perangkat tepercaya", back = true)
-            else Ui.screen(this, "Perangkat", null, back = false, nav = Ui.TAB_HOST)
+            else Ui.screen(this, "Perangkat", null, back = false, nav = Ui.TAB_HOST, onRefresh = { userRefresh = true; search() })
         builtDark = Ui.dark
         val col = scr.content
 
         // 4.2.5: kartu pembaruan aplikasi pindah dari Kirim ke halaman pertama ini
         if (!manage) AppUpdate.card(this) {}.also { updCard = it; col.addView(it, Ui.lp(c, b = 12)) }
 
+        // 4.2.9 (papan 51): HP yang dulu masuk dengan PIN dan belum naik kelas → Sambung ulang
+        relinkCard = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            background = Ui.rounded(c, Ui.AMBER_BG, 14)
+            setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
+            visibility = View.GONE
+            addView(Ui.text(c, "Laptop perlu disambung ulang", 15f, true, Ui.AMBER_TX))
+            addView(Ui.text(c, "HP ini masih masuk dengan PIN (cara lama, sudah tidak dipakai). Sambung sekali dengan kode 4 angka, lalu semua jalan seperti biasa.", 13f, false, Ui.AMBER_TX), Ui.lp(c, t = 4, b = 8))
+            addView(Ui.button(c, "Sambung ulang", Ui.Kind.PRIMARY, 44) { relink() }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
+        }
+        if (!manage) col.addView(relinkCard, Ui.lp(c, b = 12))
+
         // ---------- Tepercaya (di sekitar: hanya yang terjangkau; Kelola: semua) ----------
         val th = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         trustedCap = cap(c, "Tepercaya")
         th.addView(trustedCap, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        if (!manage) th.addView(Ui.text(c, "Cari lagi", 14f, true, Ui.ACCENT).apply {
-            minimumHeight = Ui.dp(c, 40); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 6), 0)
-            isClickable = true; isFocusable = true; setOnClickListener { search() }
-        })
         col.addView(th)
         trustedBox = Ui.group(c, emptyList())
         col.addView(trustedBox, Ui.lp(c, b = 16))
@@ -126,6 +136,7 @@ class HostActivity : Activity() {
     private fun search() {
         if (searching) return
         searching = true
+        scr.spin(true)
         lastSearch = System.currentTimeMillis()
         renderDevices(true)
         Thread {
@@ -140,7 +151,11 @@ class HostActivity : Activity() {
             }
             Pcs.learnNames(r)
             Titip.kick(this) { runOnUiThread { renderDevices(true) } }
-            runOnUiThread { found = r; viaTs.clear(); viaTs.putAll(ts); searching = false; renderDevices(true) }
+            runOnUiThread {
+                found = r; viaTs.clear(); viaTs.putAll(ts); searching = false; renderDevices(true)
+                scr.spin(false)
+                if (userRefresh) { userRefresh = false; Ui.updated(this) }
+            }
         }.start()
     }
 
@@ -174,12 +189,13 @@ class HostActivity : Activity() {
             val sk = e.id.ifEmpty { e.server }
             if (here) Seen.mark(sk)
             val seen = Seen.at(sk)
-            val sub = (if (active) "Tujuan utama · " else "") +
+            val relinkThis = active && Net.needsRelink()
+            val sub = if (relinkThis) "Perlu disambung ulang · PIN lama" else (if (active) "Tujuan utama · " else "") +
                 (if (active && Beat.alive() && Net.viaRemote) "Lewat internet (Tailscale) · siap" else if (here) "Wi-Fi ini · siap"
                     else if (searching) "Mencari…" else "Tidak terjangkau${Seen.ago(seen)} · kiriman masuk antrean") +
                 (if (active && queued > 0) " · $queued antre" else "")
             val v = DevRow.make(c, Icon.LAPTOP, here, (if (active) "★ " else "") + e.label + if (e.os.isNotEmpty()) " · ${e.os}" else "", sub, null,
-                dots(c) { laptopMenu(e, f) }) { sendLaptop(e, f) }
+                dots(c) { laptopMenu(e, f) }) { if (relinkThis) relink() else sendLaptop(e, f) }
             items.add(Item(here, seen, v))
         }
         for (m in mates) {
@@ -206,6 +222,7 @@ class HostActivity : Activity() {
         // 4.2.5: di halaman Perangkat hanya yang terjangkau; semua ada di Kelola perangkat
         items.sortWith(compareByDescending<Item> { it.here }.thenByDescending { it.seen })
         val rows = ArrayList<View>((if (manage) items else items.filter { it.here }).map { it.view })
+        relinkCard?.visibility = if (Net.needsRelink()) View.VISIBLE else View.GONE
         manageRow?.text = "Kelola perangkat (${items.size})"
         trustedCap.text = if (manage) "TEPERCAYA · ${items.size}" else "DI SEKITAR · TEPERCAYA"
         trustedBox.removeAllViews()
@@ -254,7 +271,7 @@ class HostActivity : Activity() {
         if (!Pcs.isActive(e)) opts.add("★ Jadikan tujuan utama" to { pickLaptop(e, f); renderDevices(true) })
         opts.add("Putus" to {
             AlertDialog.Builder(this).setTitle("Putus dengan ${e.label}?")
-                .setMessage("HP ini hilang dari daftar Tepercaya ${e.label}. Untuk tersambung lagi perlu kode sambung atau PIN.")
+                .setMessage("HP ini hilang dari daftar Tepercaya ${e.label}. Untuk tersambung lagi perlu kode sambung.")
                 .setPositiveButton("Putus") { _, _ ->
                     if (Pcs.isActive(e)) {
                         val base = Net.current.ifEmpty { Prefs.server }; val token = Prefs.token; val id = e.id
@@ -306,7 +323,7 @@ class HostActivity : Activity() {
         }
         row(Icon.WIFI, "Buat Wi-Fi untuk HP lain", "Tidak ada Wi-Fi? HP lain scan 1 QR, lalu saling terlihat") { makeWifi() }
         row(Icon.CAMERA, "Gabung ke Wi-Fi HP lain", "Scan QR \"Buat Wi-Fi\" dari HP lain") { joinWifi() }
-        row(Icon.LAPTOP, "Isi alamat manual", "Alamat laptop / Tailscale, atau PIN lama") { manual() }
+        row(Icon.LAPTOP, "Isi alamat manual", "Alamat laptop (Wi-Fi atau Tailscale)") { manual() }
         box.addView(Ui.text(c, "Tanpa aplikasi? Terima lewat tab Terima, kirim lewat tab Kirim.", 12f, false, Ui.MUTED).apply {
             setPadding(Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4), 0)
         })
@@ -363,22 +380,24 @@ class HostActivity : Activity() {
             .setNegativeButton("Tutup", null).show()
     }
 
-    /** Isi alamat manual: laptop yang tidak ketemu otomatis (alamat Wi-Fi atau Tailscale), atau PIN cara lama. */
+    /** 4.2.9: Sambung ulang laptop yang dulu dipakai dengan PIN: cari di sekitar, lalu kode 4 angka. */
+    private fun relink() {
+        val f = found.firstOrNull { (Prefs.pcId.isNotEmpty() && it.id == Prefs.pcId) || it.base == Prefs.server }
+        if (f != null) PairSheet.open(this, f) { Conn.connect(this); search() } else manual()
+    }
+
+    /** Isi alamat manual: laptop yang tidak ketemu otomatis (alamat Wi-Fi atau Tailscale), lalu Sambung dengan kode. */
     private fun manual() {
         val c: Context = this
         val (d, box) = Ui.sheet(this, "Isi alamat manual")
         box.addView(Ui.text(c, "Alamat laptop", 12f, true, Ui.MUTED))
         val addrEdit = Ui.input(c, "mis. 192.168.1.19 atau 100.x.x.x", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, Prefs.server.removePrefix("http://"))
         box.addView(addrEdit, Ui.lp(c, t = 4))
-        box.addView(Ui.text(c, "PIN (opsional, cara lama)", 12f, true, Ui.MUTED), Ui.lp(c, t = 10))
-        val pinEdit = Ui.input(c, "PIN dari laptop (Pengaturan › PIN)", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD, Prefs.pin)
-        box.addView(pinEdit, Ui.lp(c, t = 4))
         box.addView(Ui.text(c, if (Prefs.remoteServer.isNotEmpty())
             "Dari luar jaringan: ${Prefs.remoteServer} (Tailscale), dipakai sendiri bila Wi-Fi laptop tidak terjangkau."
         else
             "Dari luar jaringan: pasang Tailscale di laptop dan HP (akun sama), lalu sambungkan sekali lewat Wi-Fi.", 12f, false, Ui.MUTED), Ui.lp(c, t = 8))
         box.addView(Ui.button(c, "Sambungkan", Ui.Kind.PRIMARY, 48) {
-            val pin = pinEdit.text.toString().trim()
             val addr = addrEdit.text.toString().trim()
             val newAddr = if (addr.isNotEmpty()) Conn.normalize(addr) else ""
             if (newAddr.isNotEmpty() && newAddr != Prefs.server) {
@@ -387,10 +406,17 @@ class HostActivity : Activity() {
                 Prefs.pcId = ""; Prefs.pcOs = ""; Prefs.pcName = ""; Prefs.token = ""; Prefs.remoteServer = ""
                 Prefs.server = newAddr
             }
-            if (pin.isNotEmpty() && pin != Prefs.pin) { Prefs.pin = pin; Prefs.token = "" }
-            Toast.makeText(this, "Menyambungkan...", Toast.LENGTH_SHORT).show()
-            Conn.connect(this, rescan = addr.isEmpty()) { }
             d.dismiss()
+            if (Peer.link(Prefs.pcId) != null) { Toast.makeText(this, "Menyambungkan...", Toast.LENGTH_SHORT).show(); Conn.connect(this, rescan = addr.isEmpty()) { }; return@button }
+            // Belum tersambung: tanya laptop di alamat itu, lalu Sambung dengan kode 4 angka
+            val base = Prefs.server
+            Thread {
+                val j = if (base.isNotEmpty()) Peer.info(base) else null
+                runOnUiThread {
+                    if (j == null) Toast.makeText(this, "Laptop di alamat itu tidak menjawab, atau masih DropBridge versi lama.", Toast.LENGTH_LONG).show()
+                    else PairSheet.open(this, Net.Found(base, j.optString("id"), j.optString("name"), j.optString("os"), j.optString("app"), j.optString("kind", "laptop"))) { Conn.connect(this); search() }
+                }
+            }.start()
         }, Ui.lp(c, t = 12))
         d.show()
     }

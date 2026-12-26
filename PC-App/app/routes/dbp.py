@@ -461,6 +461,24 @@ def clip_list(request: Request):
     return {"clips": clips.all()}
 
 
+@router.delete("/clips/{clip_id}")
+def clip_remove(clip_id: str, request: Request):
+    """4.2.9: hapus Teks dari HP sambung-kode (dulu hanya lewat PIN)."""
+    _need(request, "view")
+    if not clips.remove(clip_id):
+        err(404, "not_found", "Tidak ditemukan.")
+    return {"ok": True}
+
+
+@router.post("/clips/{clip_id}/restore")
+def clip_restore(clip_id: str, request: Request):
+    _need(request, "view")
+    item = clips.restore(clip_id)
+    if not item:
+        err(410, "gone", "Sudah tidak bisa dikembalikan.")
+    return item
+
+
 @router.get("/files")
 def files(request: Request, folder: str = ""):
     _need(request, "view")

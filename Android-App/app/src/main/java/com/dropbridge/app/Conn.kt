@@ -70,7 +70,7 @@ object Conn {
                 Status.line = when {
                     e.code == 403 && e.message == Net.PENDING -> Net.PENDING
                     e.code == 401 && (e.message ?: "").startsWith("Ditolak") -> e.message ?: "Ditolak oleh PC."
-                    e.code == 401 -> "PIN salah. Cek PIN di layar PC."
+                    e.code == 401 -> e.message ?: Net.RELINK
                     else -> "Gagal masuk: ${e.message}"
                 }
             } catch (e: Exception) {

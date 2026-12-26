@@ -137,7 +137,7 @@ class MainActivity : Activity() {
             capCount = it.getInt("capCount", 0)
         }
         val c: Context = this
-        scr = Ui.screen(this, "Kirim", " ", back = false, nav = Ui.TAB_SEND)
+        scr = Ui.screen(this, "Kirim", " ", back = false, nav = Ui.TAB_SEND, onRefresh = { reloadAll() })
         builtDark = Ui.dark
         val col = scr.content
 
@@ -271,28 +271,30 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
         }
         if (!Peer.hasLogin()) {
-            Status.line = "Belum ada PIN. Ketuk Ganti untuk menyambungkan ke laptop."
+            Status.line = if (Net.needsRelink()) Net.RELINK else "Belum tersambung ke laptop. Sambungkan di tab Perangkat."
         } else if (Status.line.isEmpty()) {
             Conn.connect(this)
         }
         AutoSend.schedule(this)
-        Inbox.schedule(this)
         refresh()
     }
 
-    /** Baris ikon: Semua folder, Muat ulang, Teks, Antrean (hanya bila ada), Foto kecil, Tambah perangkat. */
+    /** 4.2.9 (papan 47): ↻ di kepala layar = cek ulang sambungan laptop + daftar folder. */
+    private fun reloadAll() {
+        shownRoute = ""; shownFolders = "-"
+        scr.spin(true)
+        Beat.kick()
+        Conn.connect(this)
+        scr.root.postDelayed({ scr.spin(false); Ui.updated(this) }, 1500)
+    }
+
+    /** Baris ikon: Semua folder, Teks, Antrean (hanya bila ada), Foto kecil, Tambah perangkat. */
     private fun refreshTools(queued: Int) {
         val key = "$queued|${Prefs.shrinkPhotos}|${Prefs.role}"
         if (key == shownTools) return
         shownTools = key
         val items = ArrayList<Ui.Tool>()
         if (Prefs.role != "send") items.add(Ui.Tool("Semua folder", Icon.FOLDERS) { Ui.goTab(this, Ui.TAB_FILES) })
-        items.add(Ui.Tool("Muat ulang", Icon.REFRESH) {
-            shownRoute = ""; shownFolders = "-"
-            Toast.makeText(this, "Memeriksa sambungan ke laptop...", Toast.LENGTH_SHORT).show()
-            Beat.kick()
-            Conn.connect(this)
-        })
         items.add(Ui.Tool("Teks", Icon.TEXT) { TextSheet.open(this) })
         if (queued > 0) items.add(Ui.Tool("Antrean", Icon.QUEUE, badge = queued.toString()) { startActivity(Intent(this, QueueActivity::class.java)) })
         items.add(Ui.Tool("Foto kecil", Icon.SHRINK, on = Prefs.shrinkPhotos) {
@@ -420,9 +422,6 @@ class MainActivity : Activity() {
             pendingAt = now0
             Conn.connect(this)
         }
-
-        // Kiriman dari laptop untuk HP ini: diambil sendiri selama aplikasi terbuka
-        if (ok) Inbox.maybeCheck(this)
 
         val n = Queue.all().size
         refreshTools(n)

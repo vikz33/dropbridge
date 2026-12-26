@@ -206,7 +206,7 @@ class MoreActivity : Activity() {
         val pc = Prefs.pcName.ifEmpty { "laptop" }
         AlertDialog.Builder(this)
             .setTitle("Keluar dari $pc?")
-            .setMessage("Untuk mengirim lagi, sambungkan lagi dengan kode atau PIN dari laptop. Antrean di HP tetap tersimpan.")
+            .setMessage("Untuk mengirim lagi, sambungkan lagi dengan kode 4 angka. Antrean di HP tetap tersimpan.")
             .setPositiveButton("Keluar") { _, _ ->
                 val base = Net.current.ifEmpty { Prefs.server }
                 val token = Prefs.token

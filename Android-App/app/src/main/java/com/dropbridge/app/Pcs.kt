@@ -47,7 +47,7 @@ object Pcs {
     @Synchronized
     fun saveActive() {
         val cur = active()
-        if (cur.server.isEmpty() || (cur.pin.isEmpty() && Peer.codeOnly(cur.id) == null)) return
+        if (cur.server.isEmpty() || Peer.link(cur.id) == null) return
         val rest = all().filter { !same(it, cur) }
         write(listOf(cur) + rest)
     }

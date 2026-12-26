@@ -1842,10 +1842,9 @@
     }
   }
 
-  // Ikon muat ulang di kepala halaman File (berputar saat memuat) + "diperbarui 10.19"
+  // 4.2.9 (papan 50): ikon muat ulang di kepala SEMUA tab (dulu hanya File), berputar saat memuat
   function renderUpdated() {
-    const files = !['send', 'more', 'welcome', 'modehome', 'recv', 'kirim'].includes(route.type);
-    $('#refreshBtn').hidden = !files;
+    $('#refreshBtn').hidden = ['welcome', 'modehome'].includes(route.type);
     $('#refreshBtn').title = lastRefresh
       ? 'Muat ulang · diperbarui ' + new Date(lastRefresh).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
       : 'Muat ulang';
@@ -1854,8 +1853,15 @@
     const b = $('#refreshBtn');
     if (b.classList.contains('spin')) return;
     b.classList.add('spin');
-    foldersSig = filesSig = '';
-    try { await refresh(); toast('Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })); }
+    const now = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    try {
+      if (route.type === 'more') { peerSig = ''; await loadPeers(true); renderHub(); }          // Perangkat: cari ulang
+      else if (route.type === 'kirim') { await lapPeers(true); renderKirim(); }                 // Kirim (laptop): perangkat
+      else if (route.type === 'recv') { recvSig = ''; await loadRecv(); renderRecvMe(); }       // Terima: Baru masuk
+      else if (route.type === 'send') { foldersSig = ''; await refresh(); await loadInfo(); }  // Kirim (HP browser): sambungan + folder
+      else { foldersSig = filesSig = ''; await refresh(); }                                     // File
+      toast(route.type === 'send' && !online ? 'Laptop tidak terjangkau' : 'Diperbarui ' + now(), route.type === 'send' && !online ? 'err' : '');
+    } catch (err) { toast(err.message, 'err'); }
     finally { setTimeout(() => b.classList.remove('spin'), 400); }
   });
 
@@ -1878,14 +1884,6 @@
   $('#tText').addEventListener('click', openText);
   $('#tStore').addEventListener('click', changeStorage);
   $('#tAdd').addEventListener('click', () => { location.hash = '#/ekosistem'; });
-  $('#tRefresh').addEventListener('click', async () => {
-    const b = $('#tRefresh');
-    if (b.classList.contains('spin')) return;
-    b.classList.add('spin');
-    foldersSig = '';
-    try { await refresh(); await loadInfo(); toast(online ? 'Diperbarui ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Laptop tidak terjangkau', online ? '' : 'err'); }
-    finally { setTimeout(() => b.classList.remove('spin'), 400); }
-  });
 
   // Kartu tujuan di HP: laptop yang dituju + titik status
   function renderRouteRow() {
@@ -2399,7 +2397,6 @@
     } catch { toast('Tekan Ctrl+V di halaman ini untuk menempel'); }
   });
   $('#kClear').addEventListener('click', () => { staged = []; renderKirim(); });
-  $('#kRefresh').addEventListener('click', async () => { try { await lapPeers(true); renderKirim(); toast('Daftar perangkat diperbarui'); } catch (err) { toast(err.message, 'err'); } });
 
   // ---------- Laptop & aplikasi (4.0): Tepercaya dan Sekitar ----------
   let peerData = { me: {}, trusted: [], nearby: [], prompts: [] };
@@ -2531,9 +2528,6 @@
     } catch (err) { toast(err.message, 'err'); return false; }
   }
 
-  $('#peerRefresh').addEventListener('click', async () => {
-    try { peerSig = ''; await loadPeers(true); renderHub(); toast('Daftar perangkat diperbarui'); } catch (err) { toast(err.message, 'err'); }
-  });
   // 4.2.3: nama laptop hanya diganti di halaman Terima
   $('#recvRename').addEventListener('click', async () => {
     const name = prompt('Nama laptop ini bagi perangkat lain:', peerData.me.name || '');

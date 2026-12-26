@@ -108,7 +108,7 @@ object Peer {
     }
 
     /** Laptop aktif sudah tersambung: dengan PIN, atau dengan kode 4 angka. */
-    fun hasLogin(): Boolean = Prefs.pin.isNotEmpty() || codeOnly(Prefs.pcId) != null
+    fun hasLogin(): Boolean = link(Prefs.pcId) != null
 
     /** Laptop ini disambung dengan kode (tanpa PIN): semua lewat jalur baru. */
     fun codeOnly(pcId: String): Link? = link(pcId)?.takeIf { !it.viaPin }
@@ -151,24 +151,6 @@ object Peer {
         if (r.first == 200 && r.second.optInt("dbp") >= 1) r.second else null
     } catch (e: Exception) { null }
 
-    // ---------- Naik kelas: HP yang sudah masuk dengan PIN ----------
-    private val upgraded = java.util.Collections.synchronizedSet(HashSet<String>())
-
-    /** Sekali per laptop per proses; diam saja bila laptop masih 3.x/4.0. */
-    fun upgradeLater(base: String, pcId: String, token: String) {
-        if (pcId.isEmpty() || link(pcId) != null || !upgraded.add(pcId)) return
-        Thread {
-            try {
-                val r = http("POST", "$base/dbp/1/pair/upgrade", JSONObject().put("from", who()), null, bearer = token)
-                val me = r.second.optJSONObject("me")
-                if (r.first == 200 && r.second.optString("status") == "accepted" && me != null) {
-                    save(me.optString("pc_id").ifEmpty { pcId }, me.optString("id"), r.second.optString("secret"), r.second.optJSONObject("grants"), true)
-                }
-            } catch (e: Exception) { upgraded.remove(pcId) }
-        }.start()
-    }
-
-    // ---------- Sambung dengan kode 4 angka ----------
     class Pairing(val base: String, val pair: String, val code: String, val laptopId: String, val name: String, val pcId: String)
 
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
@@ -180,7 +162,7 @@ object Peer {
     }
 
     fun pairStart(base: String): Pairing {
-        val inf = info(base) ?: throw NetError(404, "Laptop ini belum DropBridge 4. Pakai PIN.")
+        val inf = info(base) ?: throw NetError(404, "Laptop ini masih DropBridge versi lama. Perbarui dulu DropBridge di laptop.")
         val nonce = hex(ByteArray(16).also { SecureRandom().nextBytes(it) })
         val r = http("POST", "$base/dbp/1/pair/start", JSONObject().put("from", who()).put("nonce", nonce), null)
         if (r.first != 200) throw fail(r.first, r.second, "Laptop menolak permintaan sambung (${r.first}).")
@@ -242,13 +224,22 @@ object Peer {
             val r = http("POST", "$base/dbp/1/folders", JSONObject().put("path", name), l, timeout = timeoutMs)
             return Pair(r.first, if (r.first == 200) JSONObject().put("name", r.second.optString("folder", name)).toString() else r.second.toString())
         }
+        // 4.2.9: hapus / kembalikan Teks lewat jalur baru (dulu hanya lewat PIN)
+        if (method == "DELETE" && path.startsWith("/api/clips/")) {
+            val r = http("DELETE", "$base/dbp/1/clips/" + path.removePrefix("/api/clips/"), null, l, timeout = timeoutMs)
+            return Pair(r.first, r.second.toString())
+        }
+        if (method == "POST" && path.startsWith("/api/clips/") && path.endsWith("/restore")) {
+            val r = http("POST", "$base/dbp/1/clips/" + path.removePrefix("/api/clips/").removeSuffix("/restore") + "/restore", JSONObject(), l, timeout = timeoutMs)
+            return Pair(r.first, r.second.toString())
+        }
         if (method == "POST" && path == "/api/clips") {
             val text = try { JSONObject(body ?: "{}").optString("text") } catch (e: Exception) { "" }
             val r = http("POST", "$base/dbp/1/offer", JSONObject().put("from", who()).put("text", text), l, timeout = timeoutMs)
             return Pair(if (r.first == 202) 200 else r.first, r.second.toString())
         }
         val mapped = (if (method == "GET") mapUrl(url) else null)
-            ?: return Pair(403, JSONObject().put("detail", "Fitur ini butuh sambungan PIN (menyusul lewat sambungan kode di 4.2).").toString())
+            ?: return Pair(403, JSONObject().put("detail", "Fitur ini belum ada di laptop versi ini. Perbarui DropBridge di laptop.").toString())
         val r = http(method, mapped, null, l, timeout = timeoutMs)
         if (r.first == 401) return Pair(401, JSONObject().put("detail", fail(401, r.second, "").message).toString())
         return Pair(r.first, r.second.toString())

@@ -55,7 +55,15 @@ class ReceiveActivity : Activity() {
         Prefs.init(this)
         RecvService.ensure(this)
         val c: Context = this
-        val scr = Ui.screen(this, "Terima", null, back = false, nav = Ui.TAB_RECV)
+        // 4.2.9 (papan 48): ↻ = periksa ulang "siap menerima" (nyalakan lagi bila mati) + Baru masuk
+        var me0: Screen? = null
+        val scr = Ui.screen(this, "Terima", null, back = false, nav = Ui.TAB_RECV, onRefresh = {
+            me0?.spin(true)
+            RecvService.ensure(this)
+            refresh()
+            me0?.root?.postDelayed({ refresh(); me0?.spin(false); Ui.updated(this) }, 1200)
+        })
+        me0 = scr
         builtDark = Ui.dark
         val col = scr.content
 
@@ -96,7 +104,6 @@ class ReceiveActivity : Activity() {
         bgRow.addView(Ui.switch(c, Recv.on, "Terima juga saat aplikasi ditutup") { on ->
             Recv.on = on
             RecvService.ensure(this)
-            Inbox.schedule(this)  // cara lama (laptop PIN) ikut saklar ini
             refresh()
         })
         me.addView(bgRow, Ui.lp(c, t = 6))
