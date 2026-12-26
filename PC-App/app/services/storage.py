@@ -620,6 +620,17 @@ class LocalStorage:
             shutil.move(str(tmp), str(d / final))
         return final, False
 
+    def has_space(self, need: int) -> bool:
+        """4.2.10: cukup ruang untuk kiriman sebesar [need] (sisa minimal 100 MB, di folder simpan dan folder sementara)?"""
+        margin = 100 * 1024 * 1024
+        for p in {self.root, settings.incoming_dir.parent}:
+            try:
+                if shutil.disk_usage(p).free < max(0, need) + margin:
+                    return False
+            except OSError:
+                pass
+        return True
+
     def clean_stale_parts(self, max_age_s: float = 3 * 86400) -> int:
         """Hapus sisa kiriman yang tidak pernah selesai (lebih dari 3 hari)."""
         n = 0

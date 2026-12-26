@@ -476,19 +476,6 @@ object Net {
         if (r.first !in 200..299) throw NetError(r.first, detail(r.second, "Sudah tidak bisa dikembalikan"))
     }
 
-    /** Ganti nama HP ini di daftar perangkat laptop. */
-    fun rename(base: String, token: String, name: String) {
-        if (codeMode(token)) return  // 4.2.9: laptop membaca nama baru dari siaran hello / kiriman berikutnya
-        val r = request("POST", "$base/api/device", token, JSONObject().put("name", name).toString(), 8000)
-        if (r.first !in 200..299) throw NetError(r.first, detail(r.second, "Gagal mengganti nama"))
-    }
-
-    /** Keluar dari laptop: token dihapus di laptop; untuk masuk lagi perlu PIN (dan izin bila diminta). */
-    fun logout(base: String, token: String) {
-        if (codeMode(token)) return
-        try { request("POST", "$base/api/logout", token, "{}", 5000) } catch (e: Exception) { /* tetap keluar di HP */ }
-    }
-
     class UploadResult(val folder: String, val name: String, val duplicate: Boolean)
 
     private const val SMALL = 5L * 1024 * 1024

@@ -209,10 +209,8 @@ class MoreActivity : Activity() {
             .setMessage("Untuk mengirim lagi, sambungkan lagi dengan kode 4 angka. Antrean di HP tetap tersimpan.")
             .setPositiveButton("Keluar") { _, _ ->
                 val base = Net.current.ifEmpty { Prefs.server }
-                val token = Prefs.token
                 val pcId = Prefs.pcId
                 Thread {
-                    if (base.isNotEmpty() && token.isNotEmpty()) Net.logout(base, token)
                     if (base.isNotEmpty()) Peer.unpair(base, pcId)  // juga hilang dari Tepercaya di laptop
                 }.start()
                 Pcs.forgetLogin()  // PIN juga dilupakan di daftar PC, jadi masuk lagi perlu PIN

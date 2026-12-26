@@ -135,7 +135,63 @@ object Peer {
         }
     }
 
+    // ---------- 4.2.10: bukti identitas sebelum rahasia dikirim ----------
+    private val proven = java.util.concurrent.ConcurrentHashMap<String, Long>() // "host:port|id" -> waktu terbukti
+    private val checking = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /** Bukti "saya tahu rahasia pasangan" tanpa mengirim rahasianya (HMAC-SHA256, sama dengan laptop). */
+    fun proof(secret: String, nonce: String, responder: String, caller: String): String {
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(javax.crypto.spec.SecretKeySpec(secret.toByteArray(), "HmacSHA256"))
+        return hex(mac.doFinal("dbp1|$nonce|$responder|$caller".toByteArray()))
+    }
+
+    private fun everProven(id: String) = Prefs.get("dbpProven").split(',').contains(id)
+    private fun markProven(id: String) {
+        if (!everProven(id)) Prefs.put("dbpProven", (Prefs.get("dbpProven").split(',').filter { it.isNotEmpty() } + id).joinToString(","))
+    }
+
+    /** Perangkat di [base] benar perangkat [l]? Info-nya bila ya, null bila tidak. Versi lama yang belum bisa
+     *  membuktikan masih diterima, sampai sekali saja ia membuktikan diri. */
+    fun verify(base: String, l: Link): JSONObject? {
+        val nonce = hex(ByteArray(16).also { SecureRandom().nextBytes(it) })
+        var c: HttpURLConnection? = null
+        return try {
+            c = URL("${base.trimEnd('/')}/dbp/1/info?nonce=$nonce").openConnection() as HttpURLConnection
+            c.connectTimeout = 4000; c.readTimeout = 4000
+            c.setRequestProperty("User-Agent", Net.UA)
+            c.setRequestProperty("X-DBP-From", myId)
+            if (c.responseCode != 200) return null
+            val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+            if (l.id.isNotEmpty() && j.optString("id") != l.id) return null
+            val p = j.optString("proof")
+            when {
+                p.isEmpty() -> if (l.id.isNotEmpty() && everProven(l.id)) null else j
+                MessageDigest.isEqual(p.toByteArray(), proof(l.secret, nonce, j.optString("id"), myId).toByteArray()) -> { markProven(j.optString("id")); j }
+                else -> null
+            }
+        } catch (e: Exception) { null } finally { c?.disconnect() }
+    }
+
+    /** Siaran UDP membawa alamat/nama baru perangkat Tepercaya: cek di latar, paling sering sekali per menit. */
+    fun confirmLater(id: String, base: String, then: (JSONObject) -> Unit) {
+        val now = System.currentTimeMillis()
+        if (now - (checking[id] ?: 0L) < 60_000) return
+        checking[id] = now
+        val l = linkById(id) ?: return
+        Thread { verify(base, l)?.let(then) }.start()
+    }
+
     fun auth(c: HttpURLConnection, l: Link) {
+        // 4.2.10: rahasia hanya dikirim ke alamat yang sudah membuktikan diri (±5 menit)
+        val u = c.url
+        val hp = "${u.host}:${if (u.port < 0) u.defaultPort else u.port}"
+        val key = "$hp|${l.id}"
+        val t = proven[key]
+        if (t == null || System.currentTimeMillis() - t > 300_000) {
+            verify("${u.protocol}://$hp", l) ?: throw NetError(421, "Perangkat di alamat ini tidak bisa membuktikan dirinya. Kiriman ditahan dulu.")
+            proven[key] = System.currentTimeMillis()
+        }
         c.setRequestProperty("X-DBP-From", myId)
         c.setRequestProperty("Authorization", "Bearer ${l.secret}")
     }

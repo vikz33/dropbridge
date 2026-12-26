@@ -78,8 +78,12 @@ object Recv {
         val addr = "$ip:${j.optInt("port", 8000)}"
         near[id] = Near(id, j.optString("name").take(60).ifEmpty { ip }, j.optString("kind", "laptop"), j.optString("os"), j.optString("app"), addr, System.currentTimeMillis())
         val ts = j.optString("ts").takeIf { Net.isTailscale(it) }?.let { "$it:${j.optInt("port", 8000)}" } ?: ""
-        if (Peer.link(id) != null) {
-            putMate(id, j.optString("name").take(60), j.optString("kind", "phone"), j.optString("os"), addr, ts)
+        if (Peer.linkById(id) != null) {
+            // 4.2.10: siaran bisa dipalsukan; alamat/nama baru perangkat Tepercaya dicatat setelah ia membuktikan diri
+            val m = mates().firstOrNull { it.id == id }
+            val name = j.optString("name").take(60)
+            if (m == null || m.addr != addr || m.name != name || (ts.isNotEmpty() && m.ts != ts))
+                Peer.confirmLater(id, "http://$addr") { putMate(id, name, j.optString("kind", "phone"), j.optString("os"), addr, ts) }
             if (Titip.count(id) > 0) Titip.wake() // 4.2.8: titipan untuk perangkat ini
         }
     }
@@ -145,6 +149,7 @@ class PeerServer(private val ctx: Context) {
     @Volatile var port = 0
     private var ss: ServerSocket? = null
     private val pool = Executors.newCachedThreadPool()
+    private val slots = java.util.concurrent.Semaphore(32)
     private val lock = Object()
     private val rnd = SecureRandom()
 
@@ -172,7 +177,12 @@ class PeerServer(private val ctx: Context) {
         tmpDir.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 2 * 86_400_000L) it.delete() }
         pool.execute {
             while (!s.isClosed) {
-                try { val sock = s.accept(); pool.execute { handle(sock) } } catch (e: IOException) { break }
+                try {
+                    val sock = s.accept()
+                    // 4.2.10: paling banyak 32 sambungan sekaligus, supaya HP tidak kewalahan dibanjiri
+                    if (!slots.tryAcquire()) { try { sock.close() } catch (e: IOException) { }; continue }
+                    pool.execute { try { handle(sock) } finally { slots.release() } }
+                } catch (e: IOException) { break }
             }
         }
         return true
@@ -326,7 +336,13 @@ class PeerServer(private val ctx: Context) {
     private fun route(r: Req): Pair<Int, JSONObject> {
         val p = r.path
         return when {
-            r.method == "GET" && p == "/dbp/1/info" -> 200 to Recv.hello(ctx).apply { remove("t"); put("accept_unknown", Recv.askUnknown) }
+            r.method == "GET" && p == "/dbp/1/info" -> 200 to Recv.hello(ctx).apply {
+                remove("t"); put("accept_unknown", Recv.askUnknown)
+                // 4.2.10: perangkat Tepercaya yang bertanya minta bukti bahwa ini benar HP ini
+                val from = r.h["x-dbp-from"] ?: ""; val n = r.q["nonce"] ?: ""
+                val l = if (from.isNotEmpty() && Regex("[0-9a-f]{16,64}").matches(n)) Peer.linkById(from) else null
+                if (l != null) put("proof", Peer.proof(l.secret, n, Peer.myId, from))
+            }
             r.method == "POST" && p == "/dbp/1/pair/start" -> pairStart(r)
             r.method == "POST" && p == "/dbp/1/pair/confirm" -> pairConfirm(r.body().optString("pair"))
             r.method == "DELETE" && p == "/dbp/1/pair" -> {

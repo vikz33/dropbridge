@@ -29,6 +29,30 @@ _FILE = settings.data_dir / "devices.json"
 _lock = threading.RLock()
 
 
+def proof(secret: str, nonce: str, responder: str, caller: str) -> str:
+    """4.2.10: bukti 'saya tahu rahasia pasangan' tanpa mengirim rahasianya (HMAC-SHA256)."""
+    import hmac
+    return hmac.new(secret.encode(), f"dbp1|{nonce}|{responder}|{caller}".encode(), hashlib.sha256).hexdigest()
+
+
+def mark_proves(pid: str) -> None:
+    """Perangkat ini pernah membuktikan diri: sejak itu bukti selalu diminta (versi lama tidak bisa membuktikan)."""
+    with _lock:
+        t = _trusted.get(pid)
+        if t and not t.get("proves"):
+            t["proves"] = True
+            _save()
+
+
+def rename_trusted(pid: str, name: str) -> None:
+    nm = clean_name(name)
+    with _lock:
+        t = _trusted.get(pid)
+        if t and nm and t.get("name") != nm:
+            t["name"] = nm
+            _save()
+
+
 def sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -158,12 +182,15 @@ def note_hello(msg: dict, ip: str) -> None:
     with _lock:
         _nearby[pid] = {"id": pid, "name": clean_name(str(msg.get("name") or "")) or ip, "kind": str(msg.get("kind") or "laptop"),
                         "os": str(msg.get("os") or "")[:20], "app": str(msg.get("app") or "")[:20], "addr": addr, "ts": time.time()}
-        # 4.2.9: nama baru perangkat Tepercaya ikut tercatat (pengganti ganti-nama lewat sesi PIN)
-        t, nm = _trusted.get(pid), clean_name(str(msg.get("name") or ""))
-        if t and nm and t.get("name") != nm:
-            t["name"] = nm
-            _save()
-    seen(pid, addr)
+        t = _trusted.get(pid)
+        changed = bool(t) and (not t.get("addrs") or t["addrs"][0] != addr or t.get("name") != _nearby[pid]["name"])
+    # 4.2.10: siaran UDP tidak bisa dipercaya begitu saja (siapa pun bisa mengaku perangkat ini).
+    # Alamat dan nama baru perangkat Tepercaya baru dicatat setelah ia membuktikan diri.
+    if changed:
+        from . import client
+        client.confirm_later(pid, addr)
+    elif t:
+        seen(pid)
 
 
 def nearby() -> list[dict]:

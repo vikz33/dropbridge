@@ -51,6 +51,13 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Hasil audit keamanan (PC 4.2.10 · Android 4.2.10)
+
+- Sebelum mengirim, laptop dan HP meminta perangkat tujuan membuktikan bahwa ia benar perangkat Tepercaya itu (tanpa rahasia sambungan dikirim). Perangkat lain di Wi-Fi yang sama tidak bisa lagi menyamar untuk mencegat kiriman atau mengubah nama.
+- Laptop menolak kiriman dengan pesan jelas bila disk hampir penuh.
+- Batas sambungan sekaligus di HP dan laptop; halaman laptop tidak bisa dimuat di dalam halaman lain.
+- Tampilan tidak berubah. Perangkat versi lama tetap bisa tersambung.
+
 ## Muat ulang di semua tab + cara masuk lama dibuang (PC 4.2.9 · Android 4.2.9)
 
 - Ikon ↻ di kepala layar ada di keempat tab (HP dan laptop): Perangkat = cari ulang, Kirim = cek sambungan + folder, Terima = status + Baru masuk, File = seperti dulu. Tombol "Cari lagi"/"Muat ulang" kecil di dalam halaman dihapus.

@@ -107,6 +107,7 @@ class HostServer(private val ctx: Context, val code: String) {
 
     private var server: ServerSocket? = null
     private val pool = Executors.newCachedThreadPool()
+    private val slots = java.util.concurrent.Semaphore(32)
     private val fails = ConcurrentHashMap<String, LongArray>() // ip -> [jumlah gagal, waktu kunci selesai]
 
     fun start(): Boolean {
@@ -122,7 +123,9 @@ class HostServer(private val ctx: Context, val code: String) {
             while (!s.isClosed) {
                 try {
                     val sock = s.accept()
-                    pool.execute { handle(sock) }
+                    // 4.2.10: paling banyak 32 sambungan sekaligus
+                    if (!slots.tryAcquire()) { try { sock.close() } catch (e: IOException) { }; continue }
+                    pool.execute { try { handle(sock) } finally { slots.release() } }
                 } catch (e: IOException) {
                     break
                 }

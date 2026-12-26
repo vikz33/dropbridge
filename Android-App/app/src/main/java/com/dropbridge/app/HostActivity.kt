@@ -274,8 +274,8 @@ class HostActivity : Activity() {
                 .setMessage("HP ini hilang dari daftar Tepercaya ${e.label}. Untuk tersambung lagi perlu kode sambung.")
                 .setPositiveButton("Putus") { _, _ ->
                     if (Pcs.isActive(e)) {
-                        val base = Net.current.ifEmpty { Prefs.server }; val token = Prefs.token; val id = e.id
-                        Thread { if (token.isNotEmpty()) Net.logout(base, token); Peer.unpair(base, id) }.start()
+                        val base = Net.current.ifEmpty { Prefs.server }; val id = e.id
+                        Thread { Peer.unpair(base, id) }.start()
                         Pcs.forgetLogin(); Prefs.token = ""; Prefs.pin = ""
                     }
                     Pcs.forget(e)

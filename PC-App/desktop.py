@@ -109,7 +109,7 @@ class Server:
         # ws="none": DropBridge tidak memakai WebSocket. Di Linux, paket websockets versi lama milik sistem
         # (lewat --system-site-packages) membuat uvicorn gagal jalan bila dideteksi otomatis.
         cfg = uvicorn.Config(app, host=settings.host, port=settings.port, log_level="warning",
-                             ws="none", http="h11", loop="asyncio")
+                             ws="none", http="h11", loop="asyncio", limit_concurrency=100)
         self.srv = uvicorn.Server(cfg)
         self.thread = threading.Thread(target=self._run, daemon=True)
         self.error = ""

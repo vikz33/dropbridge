@@ -282,13 +282,7 @@ class ReceiveActivity : Activity() {
         AlertDialog.Builder(this).setTitle("Nama HP ini").setMessage("Nama ini yang terlihat di laptop dan HP lain.").setView(wrap)
             .setPositiveButton("Simpan") { _, _ ->
                 Prefs.devName = box.text.toString().trim().take(40)
-                refresh()
-                Thread {
-                    try {
-                        val base = Net.ensureServer() ?: return@Thread
-                        Net.rename(base, Net.ensureToken(base), Net.deviceName())
-                    } catch (e: Exception) { /* tersimpan di HP; dikirim saat login berikutnya */ }
-                }.start()
+                refresh()  // laptop/HP lain membaca nama baru dari siaran DropBridge berikutnya
             }.setNegativeButton("Batal", null).show()
     }
 

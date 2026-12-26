@@ -71,8 +71,13 @@ def pair_code(id_a: str, id_b: str, nonce_a: str, nonce_b: str) -> str:
 
 # ---------- Info ----------
 @router.get("/info")
-def info():
-    return {**core.me(), "accept_unknown": settings.accept_unknown}
+def info(request: Request, nonce: str = ""):
+    out = {**core.me(), "accept_unknown": settings.accept_unknown}
+    # 4.2.10: perangkat Tepercaya yang bertanya minta bukti bahwa ini benar laptop ini (tanpa rahasia dikirim)
+    t = core.trusted(request.headers.get("x-dbp-from", ""))
+    if t and t.get("secret") and re.fullmatch(r"[0-9a-f]{16,64}", nonce):
+        out["proof"] = core.proof(t["secret"], nonce, out["id"], t["id"])
+    return out
 
 
 # ---------- Sambung ----------
@@ -257,6 +262,8 @@ def offer(body: OfferIn, request: Request):
     total = sum(max(0, f.size) for f in body.files)
     if t is None and total > core.UNKNOWN_MAX_BYTES:
         err(413, "too_large", "Kiriman dari perangkat yang belum dikenal maksimal 2 GB.")
+    if not storage.has_space(total):
+        err(507, "disk_full", "Disk laptop penuh. Kosongkan sebagian ruang di laptop, lalu kirim lagi.")
     for f in body.files:
         if f.size < 0 or f.size > settings.max_upload_bytes:
             err(413, "too_large", f"{f.name}: melebihi batas {settings.max_upload_mb} MB.")

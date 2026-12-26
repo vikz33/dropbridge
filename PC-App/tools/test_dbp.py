@@ -137,6 +137,9 @@ try:
     st, d = call(A, "POST", f"/api/peers/send?id={ib['id']}&folder=Besar&name=besar.bin", raw=big, token=ta)
     check("file 6 MB (jalur lanjut) utuh", d["status"] == "done" and (B_dir / "Besar" / "besar.bin").read_bytes() == big)
 
+    adev = json.loads((tmp / "A" / "local" / "DropBridge" / "data" / "devices.json").read_text(encoding="utf-8"))
+    check("4.2.10: A mengirim hanya setelah B membuktikan diri, dan mencatatnya (sejak itu bukti selalu diminta)",
+          adev.get(ib["id"], {}).get("proves") is True)
     print("Jelajah B dari A")
     _, fd = call(A, "GET", f"/api/peers/folders?id={ib['id']}", token=ta)
     check("A melihat folder B", any(f["name"] == "TCKU 6177329" for f in fd["folders"]))
@@ -255,6 +258,13 @@ try:
     st2, back = call(A, "POST", f"/dbp/1/clips/{cid}/restore", {}, headers=h2)
     st3, _ = call(A, "DELETE", "/dbp/1/clips/tidak-ada", headers=h2)
     check("4.2.9: hapus + kembalikan Teks lewat sambungan kode", st == 200 and st2 == 200 and back.get("id") == cid and st3 == 404)
+    import hmac
+    n = _s.token_hex(16)
+    inf = call(A, "GET", f"/dbp/1/info?nonce={n}", headers={"X-DBP-From": hp2["id"]})[1]
+    want = hmac.new(cf["secret"].encode(), f"dbp1|{n}|{inf['id']}|{hp2['id']}".encode(), hashlib.sha256).hexdigest()
+    anon = call(A, "GET", f"/dbp/1/info?nonce={n}", headers={"X-DBP-From": "orang-asing"})[1]
+    check("4.2.10: laptop membuktikan diri ke HP Tepercaya (rumus HMAC Kotlin), tidak ke orang asing",
+          inf.get("proof") == want and "proof" not in anon)
     st, _ = call(A, "DELETE", "/dbp/1/pair", headers=h2)
     st2, o = call(A, "POST", "/dbp/1/offer", {"from": hp2, "files": [{"fid": "z", "name": "z.jpg", "size": 1}]}, headers=h2)
     check("HP memutus: laptop lupa, kiriman berikutnya ditanya Terima/Tolak (202)", st == 200 and st2 == 202)

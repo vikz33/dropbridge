@@ -1,6 +1,9 @@
 """Memanggil perangkat DropBridge lain lewat dbp/1 (HTTP biasa sampai 4.3)."""
+import hmac
 import http.client
 import json
+import secrets
+import threading
 import time
 from urllib.parse import quote
 
@@ -13,6 +16,62 @@ UA = f"DropBridge-PC/{VERSION} ({os_label()})"
 
 class Unreachable(Exception):
     pass
+
+
+_proven: dict[tuple[str, str], float] = {}  # (alamat, id) -> waktu terbukti
+PROVEN_SECONDS = 300
+
+
+def verify(addr: str, pid: str, timeout: float = 3.0) -> dict | None:
+    """4.2.10: perangkat di alamat ini benar perangkat Tepercaya [pid]? Ia harus membuktikan tahu rahasia pasangan
+    (tanpa rahasia dikirim). Versi lama yang belum bisa membuktikan masih diterima, sampai sekali saja membuktikan."""
+    t = core.trusted(pid)
+    if not t or not t.get("secret"):
+        return None
+    nonce = secrets.token_hex(16)
+    try:
+        st, d = call(addr, "GET", f"/dbp/1/info?nonce={nonce}", timeout=timeout)
+    except Unreachable:
+        return None
+    if st != 200 or d.get("id") != pid:
+        return None
+    got = str(d.get("proof") or "")
+    if not got:
+        return None if t.get("proves") else d
+    if not hmac.compare_digest(got, core.proof(t["secret"], nonce, pid, core.me()["id"])):
+        return None
+    core.mark_proves(pid)
+    _proven[(addr, pid)] = time.time()
+    return d
+
+
+def _ensure(addr: str, peer: dict) -> None:
+    """Rahasia hanya dikirim ke alamat yang sudah membuktikan diri (±5 menit)."""
+    pid = peer.get("id", "")
+    hit = _proven.get((addr, pid))
+    if hit and time.time() - hit < PROVEN_SECONDS:
+        return
+    if verify(addr, pid) is None:
+        raise Unreachable("Perangkat di alamat ini tidak bisa membuktikan dirinya")
+    _proven.setdefault((addr, pid), time.time())
+
+
+_checking: dict[str, float] = {}
+
+
+def confirm_later(pid: str, addr: str) -> None:
+    """Siaran UDP membawa alamat/nama baru: cek di latar (paling sering sekali per menit per perangkat)."""
+    now = time.time()
+    if now - _checking.get(pid, 0) < 60:
+        return
+    _checking[pid] = now
+
+    def run():
+        d = verify(addr, pid, timeout=2.5)
+        if d is not None:
+            core.seen(pid, addr)
+            core.rename_trusted(pid, str(d.get("name") or ""))
+    threading.Thread(target=run, daemon=True).start()
 
 
 def _headers(peer: dict | None, ctype: str = "application/json") -> dict:
@@ -33,6 +92,8 @@ def _split(addr: str) -> tuple[str, int]:
 def call(addr: str, method: str, path: str, peer: dict | None = None, body=None, raw: bytes | None = None,
          timeout: float = 10.0, stream=None, length: int = 0):
     """Kembalikan (status, json). Galat jaringan → Unreachable."""
+    if peer and peer.get("secret"):
+        _ensure(addr, peer)
     host, port = _split(addr)
     conn = http.client.HTTPConnection(host, port, timeout=timeout)
     try:
@@ -68,6 +129,8 @@ def call(addr: str, method: str, path: str, peer: dict | None = None, body=None,
 
 def open_stream(addr: str, path: str, peer: dict | None, timeout: float = 20.0):
     """GET yang hasilnya dialirkan (unduh file / ZIP). Kembalikan (conn, response)."""
+    if peer and peer.get("secret"):
+        _ensure(addr, peer)
     host, port = _split(addr)
     conn = http.client.HTTPConnection(host, port, timeout=timeout)
     try:
@@ -103,10 +166,12 @@ def locate(pid: str, fresh: bool = False) -> str | None:
         if a not in cands:
             cands.append(a)
     for a in cands:
-        d = info(a, timeout=2.5)
+        d = verify(a, pid, timeout=2.5) if t else info(a, timeout=2.5)
         if d and d.get("id") == pid:
             _where[pid] = (a, time.time())
             core.seen(pid, a)
+            if t:
+                core.rename_trusted(pid, str(d.get("name") or ""))
             return a
     _where.pop(pid, None)
     return None

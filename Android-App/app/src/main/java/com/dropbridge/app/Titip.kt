@@ -99,7 +99,7 @@ object Titip {
                 val mate = Recv.mates().firstOrNull { it.id == peer }
                 val name = mate?.name ?: "perangkat"
                 val bases = listOfNotNull(Recv.near[peer]?.addr, mate?.addr, mate?.ts).filter { it.isNotEmpty() }.distinct().map { "http://$it" }
-                val base = bases.firstOrNull { b -> Peer.info(b)?.optString("id") == peer } ?: continue
+                val base = bases.firstOrNull { b -> Peer.verify(b, link) != null } ?: continue
                 val live = items.filter { File(it.path).isFile }
                 items.filter { it !in live }.forEach { remove(it.qid) }
                 if (live.isEmpty()) continue

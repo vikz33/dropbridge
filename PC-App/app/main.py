@@ -68,6 +68,8 @@ async def guard(request: Request, call_next):
             return JSONResponse(
                 {"detail": f"File terlalu besar (maks {settings.max_upload_mb} MB)."}, status_code=413
             )
+        if not storage.has_space(length):
+            return JSONResponse({"detail": "Disk laptop penuh. Kosongkan sebagian ruang di laptop, lalu kirim lagi."}, status_code=507)
 
     if request.method in ("POST", "PUT") and request.url.path in activity.UPLOADS:
         activity.begin()
@@ -78,6 +80,9 @@ async def guard(request: Request, call_next):
     else:
         response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
+    # 4.2.10: halaman DropBridge tidak boleh dimuat di dalam halaman lain (penipuan klik)
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
     if not request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-cache"
     return response
