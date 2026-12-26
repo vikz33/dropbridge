@@ -2,7 +2,7 @@
 
 > Versi yang dibahas: **PC 4.2.11 · Android 4.2.11** (26 Desember 2026).
 > Repo: `github.com/vikz33/dropbridge` (branch `main`) · lokasi kerja pemilik: `C:\Dev\DropBridge`.
-> Status uji: 4.2.x lolos tes otomatis laptop dan uji emulator; **4.2.5–4.2.10 belum diuji di perangkat sungguhan**.
+> Status uji: 4.2.x lolos tes otomatis laptop dan uji emulator; **4.2.5–4.2.11 belum diuji di perangkat sungguhan**.
 > Dokumen lain: `RINGKASAN_PROYEK.md` (detail teknis + riwayat), `PEKERJAAN_TERTUNDA.md` (TLS + perapian),
 > `design/protocol.md` (protokol antarperangkat), `README.md` (panduan pengguna + catatan per versi).
 
@@ -72,7 +72,7 @@ Menu: **Perangkat · Kirim · Terima · File**, ikon ↻ muat ulang dan ⚙ Peng
 | Uji HP | emulator Android + `adb reverse tcp:8000 tcp:8000`, atau HP sungguhan di Wi-Fi yang sama |
 | Build semua | `build_semua.bat` → `Rilis/`: `DropBridge-<v>.apk`, `DropBridge-Setup-<v>.exe`, `dropbridge_<v>_amd64.deb` (+ `.sha256`) |
 | Rilis | `git push` → `rilis_github.bat` (menolak bila ada commit belum di-push). Laptop memperbarui diri dari GitHub Releases; HP mengambil APK dari laptop yang tersambung |
-| Naikkan versi | `PC-App/app/version.py` dan `Android-App/app/build.gradle.kts` (`versionName` + `versionCode`, mis. 4.2.10 = `40210`) |
+| Naikkan versi | `PC-App/app/version.py` dan `Android-App/app/build.gradle.kts` (`versionName` + `versionCode`, mis. 4.2.11 = `40211`) |
 
 **Kunci tanda tangan APK**: `Android-App/kunci/dropbridge.keystore` (tidak ikut Git). Wajib dicadangkan dan diserahkan
 dengan aman ke penerus. Hilang = semua HP harus hapus aplikasi dulu sebelum bisa memasang versi baru.
@@ -110,7 +110,7 @@ Jangan mengubah pencegah duplikat tanpa memahami lanjut-unggah: keduanya bergant
 
 ## 8. Yang tertunda dan langkah berikutnya
 
-1. **Uji di gudang** untuk 4.2.5–4.2.10 di HP dan laptop sungguhan (daftar di `RINGKASAN_PROYEK.md` bagian 9).
+1. **Uji di gudang** untuk 4.2.5–4.2.11 di HP dan laptop sungguhan (daftar di `RINGKASAN_PROYEK.md` bagian 9).
    Prioritas pertama; perbaiki yang dilaporkan sebelum pekerjaan lain.
 2. **TLS antar-aplikasi (4.3)**: ditunda selama dipakai di Wi-Fi kantor + hotspot sendiri. Rancangan lengkap di
    `PEKERJAAN_TERTUNDA.md` bagian T1.

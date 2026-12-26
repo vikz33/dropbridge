@@ -3,8 +3,8 @@
 > Dokumen serah-terima teknis (untuk tim penerus dan Claude di sesi lain). Baca seluruhnya sebelum mengerjakan apa pun.
 > Ringkasan non-teknis untuk tim: `PANDUAN_TIM.md`. Pekerjaan yang ditunda + rancangan rinci: `PEKERJAAN_TERTUNDA.md`.
 > Kondisi per **26 Desember 2026**, versi terakhir **PC 4.2.11 · Android 4.2.11** (4.0–4.2.11 selesai di kode; exe, deb, APK 4.2.11 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
-> 4.2.5–4.2.10 belum diuji di perangkat sungguhan (daftar cek di bagian 9).
-> **Arah 4 "Semua perangkat setara" berjalan sampai 4.2.10. Tertunda (sengaja): TLS 4.3 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
+> 4.2.5–4.2.11 belum diuji di perangkat sungguhan (daftar cek di bagian 9).
+> **Arah 4 "Semua perangkat setara" berjalan sampai 4.2.11. Tertunda (sengaja): TLS 4.3 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
 
 ---
 
@@ -51,7 +51,7 @@ DropBridge/
 │  ├─ tools/          build_deb.py (.deb dari Windows), make_icon.py, uji otomatis:
 │  │                  test_dbp.py (57 butir, dua server sungguhan), test_security.py (26), test_updater.py
 │  └─ app/
-│     ├─ version.py   VERSION = "4.2.10"
+│     ├─ version.py   VERSION = "4.2.11"
 │     ├─ main.py      app FastAPI, memasang semua router; middleware `guard` (hanya LAN, batas ukuran + ruang disk, header keamanan)
 │     ├─ auth.py      PIN, sesi, izin perangkat (trusted.json, rahasia per perangkat), hak send/view/get/full, known_phones()
 │     ├─ config.py    settings (data_dir di AppData / ~/.local/share/DropBridge, config.json)
@@ -176,7 +176,7 @@ Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kiri
 | **4.1.0** | HP ikut cara baru: naik kelas otomatis dari PIN, tab Perangkat di aplikasi, sambung kode dari HP, kirim sekali ke yang belum dikenal — bagian 9g |
 | **4.0.0** | Semua perangkat setara (PC): dbp/1, Tepercaya/Sekitar, kode 4 angka, Terima/Tolak, antrean laptop; mode tamu & relay dihapus — bagian 9f |
 
-Catatan: 4.2.5–4.2.10 lolos tes otomatis laptop + emulator, belum di perangkat sungguhan (bagian 9).
+Catatan: 4.2.5–4.2.11 lolos tes otomatis laptop + emulator, belum di perangkat sungguhan (bagian 9).
 
 ---
 
@@ -239,17 +239,18 @@ Catatan: 4.2.5–4.2.10 lolos tes otomatis laptop + emulator, belum di perangkat
 - `git push` + `rilis_github.bat` untuk rilis yang belum diunggah; perbarui semua HP (dari laptop) dan laptop.
 - Cadangkan `Android-App/kunci/dropbridge.keystore` di luar laptop dan serahkan dengan aman bila proyek dioper.
 
-### Daftar cek uji di perangkat (4.2.5 → 4.2.10)
+### Daftar cek uji di perangkat (4.2.5 → 4.2.11)
 1. Buka aplikasi → tab **Perangkat**; hanya yang terjangkau; Kelola perangkat berisi semua Tepercaya (bahkan yang mati).
 2. HP yang dulu masuk dengan PIN → kartu oranye **Laptop perlu disambung ulang** → Sambung ulang → kode cocok di dua layar.
 3. Foto langsung ke folder dokumen; laptop dimatikan → masuk antrean → laptop nyala → terkirim sendiri.
-4. Kirim laptop → HP dan HP ↔ HP (keduanya 4.2.10); tidak ada pesan "tidak bisa membuktikan dirinya".
+4. Kirim laptop → HP dan HP ↔ HP (keduanya 4.2.11); tidak ada pesan "tidak bisa membuktikan dirinya".
 5. Titip: kirim ke HP yang mati → baris "⏳ Titip N file" → HP itu nyala → masuk sendiri, notifikasi muncul.
 6. ↻ di Perangkat, Kirim, Terima, File (HP dan laptop) → "Diperbarui HH.mm".
 7. Ganti nama laptop dan nama HP → nama baru muncul di perangkat lain (lewat siaran, dicek bukti identitas).
 8. Hapus + kembalikan Teks dari HP; Salin info masalah di HP dan laptop.
 9. Dua laptop (Windows ↔ Mint): sambung kode, kirim bolak-balik; pembaruan otomatis di Windows, Mint, Ubuntu.
-10. Disk laptop hampir penuh (opsional) → pesan "Disk laptop penuh".
+10. Kirim teks dari HP → di laptop **Kirim › Teks** teks itu ada di daftar (Salin/Hapus); tulis teks → Pilih tujuan → ketuk perangkat (4.2.11).
+11. Disk laptop hampir penuh (opsional) → pesan "Disk laptop penuh".
 
 ## Arsip catatan per versi (9b–9j)
 

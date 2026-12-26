@@ -36,7 +36,7 @@ Protokol antarperangkat: `../design/protocol.md` (`dbp/1`).
 
 Butuh JDK 17 dan Android SDK.
 
-1. Naikkan `versionName`/`versionCode` di `app/build.gradle.kts` (major.minor sama dengan PC; 4.2.10 = `40210`).
+1. Naikkan `versionName`/`versionCode` di `app/build.gradle.kts` (major.minor sama dengan PC; 4.2.11 = `40211`).
 2. Klik dua kali `build_apk.bat` (atau `build_semua.bat` di root). Hasil: `..\Rilis\DropBridge-<versi>.apk`.
 3. APK ditandatangani dengan kunci tetap `kunci/dropbridge.keystore` (**tidak ikut Git, wajib dicadangkan**).
    Sidik jari SHA-256 sertifikat diawali `00:B4:1A:52:8E:AB:11:19:C8:76`.

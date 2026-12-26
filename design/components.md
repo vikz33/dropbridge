@@ -1,6 +1,6 @@
 # DropBridge 3 · Komponen
 
-> Ditulis untuk 3.x; aturan token dan ukuran masih berlaku di 4.2.10. Tampilan 4.x yang disetujui ada di kanvas
+> Ditulis untuk 3.x; aturan token dan ukuran masih berlaku di 4.2.11. Tampilan 4.x yang disetujui ada di kanvas
 > "DropBridge 4.0 · Semua perangkat setara" (https://claude.ai/artifact/PF7hHJ2uCf8Y9h5EHdyniZ, papan 1–51).
 
 Satu spesifikasi untuk Web (`Web/`), jendela laptop (Windows/Linux, memakai Web) dan Android (`Ui.kt`).
