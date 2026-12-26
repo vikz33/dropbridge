@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.2.10 · Android 4.2.10**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.2.11 · Android 4.2.11**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,11 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Perbaikan Teks di laptop (PC 4.2.11 · Android 4.2.11)
+
+- Tombol **Teks** di tab Kirim laptop kembali membuka lembar Teks lengkap: kolom tulis + daftar semua teks (termasuk dari HP) dengan Salin, Pilih sebagian, Hapus. **Pilih tujuan** = kirim teks ke perangkat yang diketuk.
+- Android tidak berubah (hanya ikut nomor versi).
 
 ## Hasil audit keamanan (PC 4.2.10 · Android 4.2.10)
 

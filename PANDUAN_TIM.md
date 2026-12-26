@@ -1,6 +1,6 @@
 # DropBridge — Panduan Serah Terima untuk Tim
 
-> Versi yang dibahas: **PC 4.2.10 · Android 4.2.10** (26 Desember 2026, commit `00ef43d`).
+> Versi yang dibahas: **PC 4.2.11 · Android 4.2.11** (26 Desember 2026).
 > Repo: `github.com/vikz33/dropbridge` (branch `main`) · lokasi kerja pemilik: `C:\Dev\DropBridge`.
 > Status uji: 4.2.x lolos tes otomatis laptop dan uji emulator; **4.2.5–4.2.10 belum diuji di perangkat sungguhan**.
 > Dokumen lain: `RINGKASAN_PROYEK.md` (detail teknis + riwayat), `PEKERJAAN_TERTUNDA.md` (TLS + perapian),
@@ -86,7 +86,7 @@ Linux `~/.local/share/DropBridge`; file kiriman bawaan di `Documents\DropBridge`
 1. **Diskusi dulu**, kerjakan setelah perintah eksplisit ("gas", "kerjakan", "lanjut").
 2. **Perubahan tampilan disetujui lewat ilustrasi** dulu, baru kode.
 3. Web dan Android **dibuat semirip mungkin**; fitur baru untuk keduanya.
-4. Sebut versi per sisi, mis. "PC 4.2.10 · Android 4.2.10"; **major.minor PC dan Android selalu sama**.
+4. Sebut versi per sisi, mis. "PC 4.2.11 · Android 4.2.11"; **major.minor PC dan Android selalu sama**.
 5. **Lokasi simpan hanya bisa diganti dari laptop.**
 6. **Jangan menyentuh struktur folder Documents 01–99 milik pemilik.**
 7. Linux (Mint + Ubuntu) tidak boleh tertinggal.

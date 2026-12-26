@@ -1401,12 +1401,16 @@
     } catch (e) { toast(e.message, 'err'); }
   }
 
-  function openText() {
+  // 4.2.11: dari tab Kirim laptop, lembar Teks juga dipakai untuk mengirim teks ke perangkat yang diketuk
+  // (dulu hanya kotak prompt, sehingga riwayat Teks dari HP tidak bisa dilihat di laptop).
+  let textStage = false;
+  function openText(toDevice = false) {
+    textStage = toDevice === true;
     const full = myRole === 'full';
     $('#clipHead').hidden = !full;
     $('#clipList').hidden = !full;
     $('#clipLocked').hidden = full;
-    $('#clipSendLabel').textContent = isOnPc ? 'Kirim' : 'Kirim ke laptop';
+    $('#clipSendLabel').textContent = textStage ? 'Pilih tujuan' : isOnPc ? 'Kirim' : 'Kirim ke laptop';
     $('#clipPaste').hidden = !(navigator.clipboard && navigator.clipboard.readText && window.isSecureContext);
     $('#textDlg').showModal();
     if (full) loadClips().catch(() => {});
@@ -1423,6 +1427,13 @@
     const ta = $('#clipText');
     const text = ta.value.trim();
     if (!text) { ta.focus(); return; }
+    if (textStage) {
+      stage([new File([text], `teks-${stamp()}.txt`, { type: 'text/plain' })]);
+      ta.value = '';
+      $('#textDlg').close();
+      toast('Ketuk perangkat tujuan');
+      return;
+    }
     try {
       await api('/api/clips', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ text, source: deviceKind }) });
       ta.value = '';
@@ -1881,7 +1892,7 @@
   });
   renderShrink();
   $('#tAll').addEventListener('click', () => { location.hash = '#/folders'; });
-  $('#tText').addEventListener('click', openText);
+  $('#tText').addEventListener('click', () => openText());
   $('#tStore').addEventListener('click', changeStorage);
   $('#tAdd').addEventListener('click', () => { location.hash = '#/ekosistem'; });
 
@@ -2378,11 +2389,7 @@
     toast(`${files.length} file ke ${p.name}` + (p.paired ? '' : ' (penerima ditanya Terima/Tolak)'));
   }
   $('#kPickFile').addEventListener('click', () => pickInto(kInput, stage));
-  $('#kPickText').addEventListener('click', () => {
-    const t = prompt('Teks yang akan dikirim:');
-    if (!t || !t.trim()) return;
-    stage([new File([t], `teks-${stamp()}.txt`, { type: 'text/plain' })]);
-  });
+  $('#kPickText').addEventListener('click', () => openText(true));
   $('#kPickPaste').addEventListener('click', async () => {
     try {
       const items = await navigator.clipboard.read();

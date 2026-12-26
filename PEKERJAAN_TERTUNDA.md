@@ -1,6 +1,6 @@
 # DropBridge — Pekerjaan Tertunda (detail teknis)
 
-> Per **26 Desember 2026**, versi terakhir **PC 4.2.10 · Android 4.2.10** (commit `00ef43d`).
+> Per **26 Desember 2026**, versi terakhir **PC 4.2.11 · Android 4.2.11**.
 > Kedua pekerjaan di bawah **sengaja ditunda** oleh pemilik. Tidak ada yang rusak tanpa keduanya.
 > Kerjakan hanya bila pemicunya terjadi atau pemilik meminta. Baca juga `RINGKASAN_PROYEK.md` (aturan kerja, bagian 0)
 > dan `design/protocol.md` (protokol `dbp/1`).

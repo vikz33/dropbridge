@@ -1,4 +1,4 @@
-# DropBridge Android (4.2.10)
+# DropBridge Android (4.2.11)
 
 Aplikasi Android DropBridge. Kotlin, **minSdk 21, tanpa AndroidX dan tanpa pustaka tambahan**, UI dibuat di kode
 (`Ui.kt`, warna dari `Tokens.kt` hasil `design/build_tokens.py`). Laptop: `../PC-App`, tampilan web: `../Web`.
