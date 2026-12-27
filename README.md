@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.2.14 · Android 4.2.14**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.2.15 · Android 4.2.15**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,15 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Bahasa English di HP (PC 4.2.15 · Android 4.2.15)
+
+- **Aplikasi Android dua bahasa**: Pengaturan › Tampilan › **Bahasa: Ikuti HP · Indonesia · English**. Ikuti HP: bahasa HP Indonesia → Indonesia, selain itu → English.
+  - HP yang diperbarui dari versi lama tetap Indonesia; pasang baru mengikuti bahasa HP.
+  - Pesan dari laptop ikut diterjemahkan di HP.
+- **Nama file otomatis** mengikuti bahasa: `Foto 01` / `Photo 01`, hanya untuk kiriman baru. Folder dan file yang sudah ada tidak disentuh.
+- **Halaman untuk HP tanpa aplikasi** (kirim/terima lewat QR) dan **halaman unduh APK** mengikuti bahasa browser HP teman.
+- Laptop: hanya naik nomor versi.
 
 ## Tab di bawah (dock) + bahasa English (PC 4.2.14 · Android 4.2.14)
 

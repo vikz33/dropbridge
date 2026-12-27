@@ -39,7 +39,7 @@ class PeerSendActivity : Activity() {
         }
         @Suppress("DEPRECATION")
         try { startActivityForResult(i, 10) } catch (e: Exception) {
-            Toast.makeText(this, "Pemilih file tidak tersedia", Toast.LENGTH_LONG).show(); finish()
+            Toast.makeText(this, L.t("Pemilih file tidak tersedia"), Toast.LENGTH_LONG).show(); finish()
         }
     }
 
@@ -59,15 +59,15 @@ class PeerSendActivity : Activity() {
         val c: Context = this
         val base = intent.getStringExtra("base") ?: ""
         val id = intent.getStringExtra("id") ?: ""
-        val name = intent.getStringExtra("name") ?: "perangkat"
+        val name = intent.getStringExtra("name") ?: L.t("perangkat")
         val phone = intent.getStringExtra("kind") == "phone"
         val offline = intent.getBooleanExtra("offline", false)
         val link = if (id.isNotEmpty()) Peer.linkById(id) else null
         if (offline && link == null) { finish(); return }
-        val msg = Ui.text(c, "Menyiapkan file…", 15f, false, Ui.INK).apply { setPadding(Ui.dp(c, 24), Ui.dp(c, 12), Ui.dp(c, 24), 0) }
+        val msg = Ui.text(c, L.t("Menyiapkan file…"), 15f, false, Ui.INK).apply { setPadding(Ui.dp(c, 24), Ui.dp(c, 12), Ui.dp(c, 24), 0) }
         var stop = false
-        val dlg = AlertDialog.Builder(this).setTitle(if (offline) "Titip untuk $name" else "Kirim ke $name").setView(msg)
-            .setNegativeButton("Tutup") { _, _ -> stop = true; finish() }.setCancelable(false).show()
+        val dlg = AlertDialog.Builder(this).setTitle(if (offline) L.f("Titip untuk {}", name) else L.f("Kirim ke {}", name)).setView(msg)
+            .setNegativeButton(L.t("Tutup")) { _, _ -> stop = true; finish() }.setCancelable(false).show()
         Thread {
             val dir = java.io.File(cacheDir, "kirim-sekali-" + System.currentTimeMillis()).apply { mkdirs() }
             var keep = false
@@ -85,12 +85,12 @@ class PeerSendActivity : Activity() {
                     val ok = try { contentResolver.openInputStream(u)?.use { ins -> dst.outputStream().use { ins.copyTo(it) } } != null } catch (e: Exception) { false }
                     if (ok) dst to nm else null
                 }
-                if (files.isEmpty()) throw java.io.IOException("File tidak bisa dibaca.")
+                if (files.isEmpty()) throw java.io.IOException(L.t("File tidak bisa dibaca."))
                 rest = files
-                if (offline) throw java.io.IOException("$name tidak terjangkau.")
+                if (offline) throw java.io.IOException(L.f("{} tidak terjangkau.", name))
                 val n = Peer.sendEach(base, link, name, files, { t -> if (!stop) runOnUiThread { msg.text = t } }) { i -> done.add(i) }
                 rest = emptyList()
-                runOnUiThread { msg.text = if (phone) "$n file terkirim ke $name." else "$n file terkirim ke $name, masuk folder Masuk." }
+                runOnUiThread { msg.text = if (phone) L.f("{} file terkirim ke {}.", n, name) else L.f("{} file terkirim ke {}, masuk folder Masuk.", n, name) }
             } catch (e: Exception) {
                 // 4.2.8: tepercaya tidak terjangkau / terputus → tawarkan titip sisa file (papan 43)
                 val left = rest.filterIndexed { i, _ -> i !in done }
@@ -100,9 +100,9 @@ class PeerSendActivity : Activity() {
                         dlg.dismiss()
                         Titip.offer(this, id, name, left) { dir.deleteRecursively(); finish() }
                     }
-                } else runOnUiThread { msg.text = e.message ?: "Gagal mengirim." }
+                } else runOnUiThread { msg.text = L.tn(e.message) ?: L.t("Gagal mengirim.") }
             } finally { if (!keep) dir.deleteRecursively() }
-            if (!keep) runOnUiThread { dlg.getButton(AlertDialog.BUTTON_NEGATIVE)?.text = "Selesai" }
+            if (!keep) runOnUiThread { dlg.getButton(AlertDialog.BUTTON_NEGATIVE)?.text = L.t("Selesai") }
         }.start()
     }
 }

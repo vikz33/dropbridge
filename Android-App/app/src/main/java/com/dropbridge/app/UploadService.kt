@@ -38,7 +38,7 @@ class UploadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Prefs.init(this)
         Queue.init(this)
-        val n = notif("Menyiapkan pengiriman...", -1)
+        val n = notif(L.t("Menyiapkan pengiriman..."), -1)
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         else startForeground(NOTIF_ID, n)
 
@@ -70,7 +70,7 @@ class UploadService : Service() {
     private fun notif(text: String, pct: Int): Notification {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Pengiriman file", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, L.t("Pengiriman file"), NotificationManager.IMPORTANCE_LOW))
         }
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
         val pi = PendingIntent.getActivity(
@@ -90,6 +90,6 @@ class UploadService : Service() {
 
     private fun update(text: String, pct: Int) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NOTIF_ID, notif(text, pct))
+        nm.notify(NOTIF_ID, notif(L.t(text), pct))
     }
 }

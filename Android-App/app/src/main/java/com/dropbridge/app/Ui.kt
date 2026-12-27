@@ -456,13 +456,17 @@ object Ui {
     }
 
     /** Pilihan tema berubah sejak layar dibuat? Layar perlu dibuat ulang. */
-    fun themeStale(a: Activity, builtDark: Boolean): Boolean = wantDark(a) != builtDark
+    fun themeStale(a: Activity, builtDark: Boolean): Boolean = wantDark(a) != builtDark || builtEn[a] != L.en
+
+    /** 4.2.15: bahasa saat layar dibuat; berubah = layar dibuat ulang (seperti tema). */
+    private val builtEn = java.util.WeakHashMap<Activity, Boolean>()
 
     /** Tentukan terang/gelap untuk layar ini. Dipanggil oleh screen() sebelum tampilan dibuat. */
     fun applyTheme(a: Context) {
         loadFonts(a)
         dark = wantDark(a)
         setColors()
+        if (a is Activity) builtEn[a] = L.en
         if (a is Activity) a.setTheme(if (dark) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
     }
 
@@ -474,7 +478,7 @@ object Ui {
     /** 4.2.9: kabar singkat setelah ↻ ("Diperbarui 12.40"). */
     fun updated(c: Context) {
         val t = java.text.SimpleDateFormat("HH.mm", java.util.Locale.getDefault()).format(java.util.Date())
-        android.widget.Toast.makeText(c, "Diperbarui $t", android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast.makeText(c, L.f("Diperbarui {}", t), android.widget.Toast.LENGTH_SHORT).show()
     }
 
     fun dp(c: Context, v: Int): Int = (v * c.resources.displayMetrics.density + 0.5f).toInt()
@@ -616,7 +620,7 @@ object Ui {
             val b = FrameLayout(a).apply {
                 isClickable = true
                 isFocusable = true
-                contentDescription = "Kembali"
+                contentDescription = L.t("Kembali")
                 setOnClickListener { @Suppress("DEPRECATION") a.onBackPressed() }
                 addView(IconView(a, Icon.BACK, INK, 24, 2.1f), FrameLayout.LayoutParams(dp(a, 24), dp(a, 24), Gravity.CENTER))
             }
@@ -649,7 +653,7 @@ object Ui {
             val r = FrameLayout(a).apply {
                 isClickable = true
                 isFocusable = true
-                contentDescription = "Muat ulang"
+                contentDescription = L.t("Muat ulang")
                 background = ripple(a, CARD, 12, LINE)
                 setOnClickListener { onRefresh() }
                 addView(ic, FrameLayout.LayoutParams(dp(a, 22), dp(a, 22), Gravity.CENTER))
@@ -660,7 +664,7 @@ object Ui {
             val g = FrameLayout(a).apply {
                 isClickable = true
                 isFocusable = true
-                contentDescription = "Pengaturan"
+                contentDescription = L.t("Pengaturan")
                 background = ripple(a, CARD, 12, LINE)
                 setOnClickListener { a.startActivity(android.content.Intent(a, MoreActivity::class.java)) }
                 addView(IconView(a, Icon.GEAR, INK, 22, 2f), FrameLayout.LayoutParams(dp(a, 22), dp(a, 22), Gravity.CENTER))
@@ -736,10 +740,10 @@ object Ui {
             setBackgroundColor(CARD)
         }
         val items = listOf(
-            Triple("Perangkat", Icon.LAPTOP, TAB_HOST),
-            Triple("Kirim", Icon.SEND, TAB_SEND),
-            Triple("Terima", Icon.DOWN, TAB_RECV),
-            Triple("File", Icon.FOLDER, TAB_FILES),
+            Triple(L.t("Perangkat"), Icon.LAPTOP, TAB_HOST),
+            Triple(L.t("Kirim"), Icon.SEND, TAB_SEND),
+            Triple(if (L.en) "Receive" else "Terima", Icon.DOWN, TAB_RECV),
+            Triple(L.t("File"), Icon.FOLDER, TAB_FILES),
         )
         for ((label, icon, tab) in items) {
             if (tab == TAB_FILES && Prefs.role == "send" && active != TAB_FILES) continue  // HP "hanya kirim": tanpa menu File
@@ -790,7 +794,7 @@ object Ui {
                 gravity = Gravity.CENTER_HORIZONTAL
                 isClickable = true
                 isFocusable = true
-                contentDescription = t.label + when (t.on) { true -> ", hidup"; false -> ", mati"; else -> "" } + (t.badge?.let { ", $it" } ?: "")
+                contentDescription = t.label + when (t.on) { true -> L.t(", hidup"); false -> L.t(", mati"); else -> "" } + (t.badge?.let { ", $it" } ?: "")
                 background = ripple(c, CARD, 12)
                 setPadding(dp(c, 2), dp(c, 6), dp(c, 2), dp(c, 6))
                 setOnClickListener { t.click(it) }
@@ -831,7 +835,7 @@ object Ui {
         box.addView(View(c).apply { background = rounded(c, LINE, 4) }, LinearLayout.LayoutParams(dp(c, 40), dp(c, 4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(c, 8) })
         val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(c, 44) }
         head.addView(text(c, title, 20f, true), LinearLayout.LayoutParams(0, WRAP, 1f))
-        head.addView(text(c, "Tutup", 15f, true, ACCENT).apply {
+        head.addView(text(c, L.t("Tutup"), 15f, true, ACCENT).apply {
             minimumHeight = dp(c, 44)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(c, 12), 0, dp(c, 4), 0)

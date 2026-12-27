@@ -74,18 +74,18 @@ class SendActivity : Activity() {
         known = Prefs.folders
 
         val c: android.content.Context = this
-        sendBtn = Ui.button(c, "Kirim", Ui.Kind.PRIMARY, 56) { send() }
+        sendBtn = Ui.button(c, L.t("Kirim"), Ui.Kind.PRIMARY, 56) { send() }
         val bar = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        bar.addView(Ui.button(c, "Batal", Ui.Kind.OUTLINE, 56) { finish() }, Ui.lp(c, 0, Ui.WRAP, r = 6, weight = 1f))
+        bar.addView(Ui.button(c, L.t("Batal"), Ui.Kind.OUTLINE, 56) { finish() }, Ui.lp(c, 0, Ui.WRAP, r = 6, weight = 1f))
         bar.addView(sendBtn, Ui.lp(c, 0, Ui.WRAP, l = 6, weight = 2f))
         val fromShare = uris.isNotEmpty()
-        val s = Ui.screen(this, if (fromShare) "Kirim ke…" else "Kirim ke PC", null, back = true, bottom = bar)
+        val s = Ui.screen(this, if (fromShare) L.t("Kirim ke…") else L.t("Kirim ke PC"), null, back = true, bottom = bar)
         val col = s.content
 
         if (fromShare) {
             // Dari menu Bagikan: pilih tujuan. HP lain = host di HP ini, teman scan QR.
-            col.addView(Ui.iconButton(c, Icon.PHONE, "Ke HP lain (tanpa aplikasi)", Ui.Kind.PRIMARY, 60, 16f) { toOtherPhone() }, Ui.lp(c, b = 12))
-            col.addView(Ui.caption(c, "Atau kirim ke PC"), Ui.lp(c, b = 8))
+            col.addView(Ui.iconButton(c, Icon.PHONE, L.t("Ke HP lain (tanpa aplikasi)"), Ui.Kind.PRIMARY, 60, 16f) { toOtherPhone() }, Ui.lp(c, b = 12))
+            col.addView(Ui.caption(c, L.t("Atau kirim ke PC")), Ui.lp(c, b = 8))
         }
 
         val summary = Ui.card(c, Ui.CARD, 14)
@@ -110,7 +110,7 @@ class SendActivity : Activity() {
         // Folder tujuan: sama seperti tab Kirim (ikon folder = panel Pilih folder dengan subfolder)
         val fcard = Ui.card(c, pad = 14)
         val fhead = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-        fhead.addView(Ui.text(c, "Folder tujuan di PC", 13f, true, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        fhead.addView(Ui.text(c, L.t("Folder tujuan di PC"), 13f, true, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         folderHint = Ui.text(c, "", 12f, true, Ui.ACCENT)
         fhead.addView(folderHint)
         fcard.addView(fhead)
@@ -128,7 +128,7 @@ class SendActivity : Activity() {
                 override fun afterTextChanged(s: Editable?) { updateHint() }
             })
         }
-        Ui.styleInput(c, folderEdit, "Ketik atau pilih folder")
+        Ui.styleInput(c, folderEdit, L.t("Ketik atau pilih folder"))
         folderEdit.textSize = 18f
         folderEdit.setTypeface(folderEdit.typeface, android.graphics.Typeface.BOLD)
         folderEdit.minimumHeight = Ui.dp(c, 54)
@@ -137,7 +137,7 @@ class SendActivity : Activity() {
         frow.addView(android.widget.FrameLayout(c).apply {
             isClickable = true
             isFocusable = true
-            contentDescription = "Pilih folder"
+            contentDescription = L.t("Pilih folder")
             background = Ui.ripple(c, Ui.SOFT2, 14)
             setOnClickListener { openPicker() }
             addView(IconView(c, Icon.FOLDER, Ui.ACCENT, 24, 2f), android.widget.FrameLayout.LayoutParams(Ui.dp(c, 24), Ui.dp(c, 24), android.view.Gravity.CENTER))
@@ -161,8 +161,8 @@ class SendActivity : Activity() {
         val shrinkCard = Ui.card(c, Ui.CARD, 14)
         val shrinkRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         val shrinkTexts = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        shrinkTexts.addView(Ui.text(c, "Kecilkan foto (maks 512 KB)", 16f, true, Ui.INK))
-        shrinkTexts.addView(Ui.text(c, "Matikan untuk kirim resolusi penuh, mis. foto liburan.", 13f, false, Ui.MUTED))
+        shrinkTexts.addView(Ui.text(c, L.t("Kecilkan foto (maks 512 KB)"), 16f, true, Ui.INK))
+        shrinkTexts.addView(Ui.text(c, L.t("Matikan untuk kirim resolusi penuh, mis. foto liburan."), 13f, false, Ui.MUTED))
         shrinkRow.addView(shrinkTexts, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         shrinkSwitch = android.widget.Switch(c).apply {
             isChecked = Prefs.shrinkPhotos
@@ -223,7 +223,7 @@ class SendActivity : Activity() {
     /** Teruskan file ke mode host. Disalin dulu, karena izin baca dari aplikasi lain bisa berakhir. */
     private fun toOtherPhone() {
         sendBtn.isEnabled = false
-        info2.text = "Menyiapkan file untuk HP lain..."
+        info2.text = L.t("Menyiapkan file untuk HP lain...")
         val list = uris
         val app = applicationContext
         Thread {
@@ -231,7 +231,7 @@ class SendActivity : Activity() {
             for (u in list) HostFiles.copyIn(app, u)?.let { copied.add(it) }
             runOnUiThread {
                 if (copied.isEmpty()) {
-                    Toast.makeText(this, "File tidak bisa dibaca", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, L.t("File tidak bisa dibaca"), Toast.LENGTH_LONG).show()
                     sendBtn.isEnabled = true
                     return@runOnUiThread
                 }
@@ -246,22 +246,22 @@ class SendActivity : Activity() {
     private fun updateInfo() {
         when {
             uris.isNotEmpty() -> {
-                info.text = "${uris.size} file dipilih"
-                info2.text = "Siap dikirim ke PC"
-                sendBtn.text = "Kirim ${uris.size} file"
+                info.text = L.f("{} file dipilih", uris.size)
+                info2.text = L.t("Siap dikirim ke PC")
+                sendBtn.text = L.f("Kirim {} file", uris.size)
                 sendBtn.isEnabled = true
                 renderName()
             }
             sharedText.isNotEmpty() -> {
-                info.text = "Teks dibagikan"
+                info.text = L.t("Teks dibagikan")
                 info2.text = sharedText.take(120)
-                sendBtn.text = "Kirim teks ke PC"
+                sendBtn.text = L.t("Kirim teks ke PC")
                 sendBtn.isEnabled = true
             }
             else -> {
-                info.text = "Belum ada file"
-                info2.text = "Pilih file dulu"
-                sendBtn.text = "Kirim"
+                info.text = L.t("Belum ada file")
+                info2.text = L.t("Pilih file dulu")
+                sendBtn.text = L.t("Kirim")
                 sendBtn.isEnabled = false
             }
         }
@@ -272,7 +272,7 @@ class SendActivity : Activity() {
         val c: android.content.Context = this
         val list = known.take(6)
         chipScroll.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
-        if (list.isNotEmpty()) chips.addView(Ui.text(c, "Terakhir:", 13f, false, Ui.MUTED), Ui.lp(c, Ui.WRAP, Ui.WRAP, r = 8))
+        if (list.isNotEmpty()) chips.addView(Ui.text(c, L.t("Terakhir:"), 13f, false, Ui.MUTED), Ui.lp(c, Ui.WRAP, Ui.WRAP, r = 8))
         for (n in list) {
             chips.addView(Ui.text(c, pathLabel(n), 14f, true, Ui.DEEP).apply {
                 background = Ui.rounded(c, Ui.SOFT, 999)
@@ -316,17 +316,17 @@ class SendActivity : Activity() {
         val exists = t.isNotEmpty() && known.any { it.equals(t, ignoreCase = true) }
         val depth = if (t.isEmpty()) 0 else t.count { it == '/' } + 1
         folderHint.text = when {
-            isRoot -> "Langsung di penyimpanan"
+            isRoot -> L.t("Langsung di penyimpanan")
             t.isEmpty() -> ""
-            depth > MAX_DEPTH -> "Maks. $MAX_DEPTH tingkat"
-            exists -> "Sudah ada di PC"
-            t.contains('/') -> "Subfolder baru"
-            else -> "Folder baru"
+            depth > MAX_DEPTH -> L.f("Maks. {} tingkat", MAX_DEPTH)
+            exists -> L.t("Sudah ada di PC")
+            t.contains('/') -> L.t("Subfolder baru")
+            else -> L.t("Folder baru")
         }
         folderHint.setTextColor(if (depth > MAX_DEPTH) Ui.DANGER else if (exists || isRoot) Ui.ACCENT else Ui.MUTED)
         // Peringatan salah ketik: nama hampir sama dengan folder yang sudah ada
         val similar = if (!exists && !isRoot && t.length >= 4) known.filter { withinOneEdit(it, t) }.take(3) else emptyList()
-        hint.text = "Mirip dengan: ${similar.joinToString(", ") { pathLabel(it) }}. Salah ketik?"
+        hint.text = L.f("Mirip dengan: {}. Salah ketik?", similar.joinToString(", ") { pathLabel(it) })
         hint.visibility = if (similar.isEmpty()) View.GONE else View.VISIBLE
         if (nameMode == "otomatis") renderName()
     }
@@ -357,20 +357,20 @@ class SendActivity : Activity() {
         if (uris.isEmpty()) return
         val c: android.content.Context = this
         nameCard.removeAllViews()
-        nameCard.addView(Ui.text(c, "Nama file", 16f, true, Ui.INK))
+        nameCard.addView(Ui.text(c, L.t("Nama file"), 16f, true, Ui.INK))
         val seg = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             background = Ui.rounded(c, Ui.FIELD, 12)
             setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4))
         }
-        for ((key, label) in listOf("asli" to "Asli", "otomatis" to "Otomatis", "sendiri" to "Sendiri")) {
+        for ((key, label) in listOf("asli" to L.t("Asli"), "otomatis" to L.t("Otomatis"), "sendiri" to L.t("Sendiri"))) {
             val on = nameMode == key
             seg.addView(Ui.text(c, label, 14f, true, if (on) Ui.INK else Ui.MUTED).apply {
                 gravity = android.view.Gravity.CENTER
                 minimumHeight = Ui.dp(c, 44)
                 isClickable = true
                 isFocusable = true
-                contentDescription = "Nama file $label" + if (on) ", dipilih" else ""
+                contentDescription = L.f("Nama file {}", label) + if (on) L.t(", dipilih") else ""
                 background = if (on) Ui.rounded(c, Ui.CARD, 9, Ui.LINE) else null
                 setOnClickListener { if (!on) chooseNameMode(key) }
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
@@ -384,7 +384,7 @@ class SendActivity : Activity() {
             "otomatis" -> {
                 val eff = effectivePattern(folder)
                 val chipRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-                for ((key, label) in listOf("folder" to "Nama folder 01", "foto" to "Foto 01", "tanggal" to "Tanggal 01")) {
+                for ((key, label) in listOf("folder" to L.t("Nama folder 01"), "foto" to L.t("Foto 01"), "tanggal" to L.t("Tanggal 01"))) {
                     val off = key == "folder" && folder.isEmpty()
                     val on = !off && eff == key
                     chipRow.addView(Ui.text(c, label, 14f, true, if (on) Ui.DEEP else Ui.MUTED).apply {
@@ -393,7 +393,7 @@ class SendActivity : Activity() {
                         alpha = if (off) 0.5f else 1f
                         isClickable = !off
                         isFocusable = !off
-                        contentDescription = label + if (off) ", aktif bila memilih folder" else if (on) ", dipilih" else ""
+                        contentDescription = label + if (off) L.t(", aktif bila memilih folder") else if (on) L.t(", dipilih") else ""
                         setOnClickListener { Prefs.namePattern = key; renderName() }
                     }, Ui.lp(c, Ui.WRAP, Ui.WRAP, r = 8))
                 }
@@ -401,12 +401,12 @@ class SendActivity : Activity() {
                     isHorizontalScrollBarEnabled = false
                     addView(chipRow)
                 }, Ui.lp(c, t = 10))
-                if (folder.isEmpty()) nameCard.addView(Ui.text(c, "\"Nama folder 01\" aktif bila memilih folder.", 12f, false, Ui.MUTED), Ui.lp(c, t = 6))
-                note = "Nomor diberikan PC saat file sampai, dan lanjut dari nomor terakhir di folder."
+                if (folder.isEmpty()) nameCard.addView(Ui.text(c, L.t("\"Nama folder 01\" aktif bila memilih folder."), 12f, false, Ui.MUTED), Ui.lp(c, t = 6))
+                note = L.t("Nomor diberikan PC saat file sampai, dan lanjut dari nomor terakhir di folder.")
             }
             "sendiri" -> {
-                nameCard.addView(Ui.caption(c, "Nama dasar"), Ui.lp(c, t = 12))
-                nameCard.addView(Ui.input(c, "Mis. Lembar muat", InputType.TYPE_CLASS_TEXT, customBase).apply {
+                nameCard.addView(Ui.caption(c, L.t("Nama dasar")), Ui.lp(c, t = 12))
+                nameCard.addView(Ui.input(c, L.t("Mis. Lembar muat"), InputType.TYPE_CLASS_TEXT, customBase).apply {
                     addTextChangedListener(object : TextWatcher {
                         override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
                         override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
@@ -416,9 +416,9 @@ class SendActivity : Activity() {
                         }
                     })
                 }, Ui.lp(c, t = 6))
-                note = "Kosong = nama asli. Nomor diberikan PC saat file sampai."
+                note = L.t("Kosong = nama asli. Nomor diberikan PC saat file sampai.")
             }
-            else -> note = "Nama tetap seperti di HP. Pilihan bawaan."
+            else -> note = L.t("Nama tetap seperti di HP. Pilihan bawaan.")
         }
 
         val pv = Ui.mono(Ui.text(c, previewText(), 13f, false, Ui.INK)).apply {
@@ -426,11 +426,11 @@ class SendActivity : Activity() {
             setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10))
         }
         previewBox = pv
-        nameCard.addView(Ui.caption(c, "Hasilnya di PC"), Ui.lp(c, t = 12))
+        nameCard.addView(Ui.caption(c, L.t("Hasilnya di PC")), Ui.lp(c, t = 12))
         nameCard.addView(pv, Ui.lp(c, t = 6))
         nameCard.addView(Ui.text(c, note, 12f, false, Ui.MUTED), Ui.lp(c, t = 6))
         if (nameMode == "sendiri") {
-            nameCard.addView(Ui.text(c, "Ubah satu per satu ›", 14f, true, Ui.ACCENT).apply {
+            nameCard.addView(Ui.text(c, L.t("Ubah satu per satu ›"), 14f, true, Ui.ACCENT).apply {
                 minimumHeight = Ui.dp(c, 44)
                 gravity = android.view.Gravity.CENTER_VERTICAL
                 isClickable = true
@@ -452,9 +452,9 @@ class SendActivity : Activity() {
                 when (nameMode) {
                     "otomatis" -> {
                         val base = when (effectivePattern(folder)) {
-                            "folder" -> folder.substringAfterLast('/').trim().ifEmpty { "Foto" }
+                            "folder" -> folder.substringAfterLast('/').trim().ifEmpty { L.t("Foto") }
                             "tanggal" -> java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                            else -> "Foto"
+                            else -> L.t("Foto")
                         }
                         base + " " + String.format(java.util.Locale.US, "%02d", i + 1) + ext
                     }
@@ -468,7 +468,7 @@ class SendActivity : Activity() {
                 }
             )
         }
-        if (n > 3) lines.add("… dan ${n - 3} file lain")
+        if (n > 3) lines.add(L.f("… dan {} file lain", n - 3))
         return lines.joinToString("\n")
     }
 
@@ -484,7 +484,7 @@ class SendActivity : Activity() {
             val orig = origName(i)
             val ext = Queue.ext(orig)
             val stem = if (ext.isEmpty()) orig else orig.removeSuffix(ext)
-            val e = Ui.input(c, "Nama file", InputType.TYPE_CLASS_TEXT, perFile[i] ?: stem)
+            val e = Ui.input(c, L.t("Nama file"), InputType.TYPE_CLASS_TEXT, perFile[i] ?: stem)
             edits.add(e)
             val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
             row.addView(e, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
@@ -492,9 +492,9 @@ class SendActivity : Activity() {
             box.addView(row, Ui.lp(c, t = 8))
         }
         android.app.AlertDialog.Builder(this)
-            .setTitle("Ubah nama satu per satu")
+            .setTitle(L.t("Ubah nama satu per satu"))
             .setView(android.widget.ScrollView(c).apply { addView(box) })
-            .setPositiveButton("Simpan") { _, _ ->
+            .setPositiveButton(L.t("Simpan")) { _, _ ->
                 perFile.clear()
                 for (i in edits.indices) {
                     val orig = origName(i)
@@ -505,7 +505,7 @@ class SendActivity : Activity() {
                 }
                 renderName()
             }
-            .setNegativeButton("Batal", null)
+            .setNegativeButton(L.t("Batal"), null)
             .show()
     }
 
@@ -538,13 +538,13 @@ class SendActivity : Activity() {
                 try {
                     val base = Net.ensureServer()
                     if (base == null) {
-                        msg = "PC tidak ditemukan."
+                        msg = L.t("PC tidak ditemukan.")
                     } else {
                         Net.sendText(base, Net.ensureToken(base), text)
-                        msg = "Teks terkirim ke PC."
+                        msg = L.t("Teks terkirim ke PC.")
                     }
                 } catch (e: Exception) {
-                    msg = "Gagal: ${e.message}"
+                    msg = L.f("Gagal: {}", L.tn(e.message))
                 }
                 runOnUiThread {
                     Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
@@ -558,15 +558,15 @@ class SendActivity : Activity() {
         if (FolderPicker.isRoot(folderEdit.text.toString())) { queueAndFinish(""); return }  // dipilih "Tanpa folder"
         val folder = cleanPath(folderEdit.text.toString())
         if (folder.count { it == '/' } + 1 > MAX_DEPTH) {
-            Toast.makeText(this, "Folder maksimal $MAX_DEPTH tingkat", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, L.f("Folder maksimal {} tingkat", MAX_DEPTH), Toast.LENGTH_SHORT).show()
             return
         }
         if (folder.isEmpty()) {
             android.app.AlertDialog.Builder(this)
-                .setTitle("Folder tujuan belum diisi")
-                .setMessage("Kirim file ini ke \"Tanpa folder\" (langsung di folder penyimpanan PC), atau isi nama folder dulu?")
-                .setPositiveButton("Kirim tanpa folder") { _, _ -> queueAndFinish("") }
-                .setNegativeButton("Isi folder dulu") { _, _ -> folderEdit.requestFocus() }
+                .setTitle(L.t("Folder tujuan belum diisi"))
+                .setMessage(L.t("Kirim file ini ke \"Tanpa folder\" (langsung di folder penyimpanan PC), atau isi nama folder dulu?"))
+                .setPositiveButton(L.t("Kirim tanpa folder")) { _, _ -> queueAndFinish("") }
+                .setNegativeButton(L.t("Isi folder dulu")) { _, _ -> folderEdit.requestFocus() }
                 .show()
             return
         }
@@ -575,11 +575,11 @@ class SendActivity : Activity() {
 
     private fun queueAndFinish(folder: String) {
         sendBtn.isEnabled = false
-        info2.text = "Menyalin file ke antrean..."
+        info2.text = L.t("Menyalin file ke antrean...")
         val list = uris
         val app = applicationContext
         val shrink = shrinkSwitch.isChecked
-        val label = if (folder.isEmpty()) "Tanpa folder" else pathLabel(folder)
+        val label = if (folder.isEmpty()) L.t("Tanpa folder") else pathLabel(folder)
         val mode = nameMode
         val auto = if (mode == "otomatis") effectivePattern(folder) else ""
         val base = customBase.trim()
@@ -602,9 +602,9 @@ class SendActivity : Activity() {
             runOnUiThread {
                 if (n > 0) {
                     UploadService.start(app)
-                    Toast.makeText(this, "$n file masuk antrean, dikirim ke $label", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, L.f("{} file masuk antrean, dikirim ke {}", n, label), Toast.LENGTH_LONG).show()
                 } else {
-                    Toast.makeText(this, "File tidak bisa dibaca", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, L.t("File tidak bisa dibaca"), Toast.LENGTH_LONG).show()
                 }
                 finish()
             }

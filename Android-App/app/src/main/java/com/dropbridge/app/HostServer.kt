@@ -48,11 +48,11 @@ class Guest(val name: String) {
             val dev = when {
                 ua.contains("iPad") -> "iPad"
                 ua.contains("iPhone") || ua.contains("iPod") -> "iPhone"
-                ua.contains("Android") -> "HP Android"
-                ua.contains("Windows") -> "Laptop Windows"
+                ua.contains("Android") -> L.t("HP Android")
+                ua.contains("Windows") -> L.t("Laptop Windows")
                 ua.contains("Macintosh") || ua.contains("Mac OS") -> "Mac"
-                ua.contains("Linux") || ua.contains("X11") -> "Laptop Linux"
-                else -> "Perangkat"
+                ua.contains("Linux") || ua.contains("X11") -> L.t("Laptop Linux")
+                else -> L.t("Perangkat")
             }
             val br = when {
                 ua.contains("SamsungBrowser") -> "Samsung Internet"
@@ -73,8 +73,8 @@ class Received(val name: String, val size: Long, val time: Long) {
     val mime: String get() = FileSaver.mimeOf(name)
     /** Lokasi simpan: foto ke Galeri (Pictures), video ke Movies, lainnya ke Download. */
     val where: String get() = when {
-        mime.startsWith("image/") -> "Galeri › DropBridge"
-        mime.startsWith("video/") -> "Galeri (Movies) › DropBridge"
+        mime.startsWith("image/") -> L.t("Galeri › DropBridge")
+        mime.startsWith("video/") -> L.t("Galeri (Movies) › DropBridge")
         else -> "Download › DropBridge"
     }
 }
@@ -321,7 +321,7 @@ class HostServer(private val ctx: Context, val code: String) {
                     if (q["inline"] != "1") {
                         s.taken++
                         guest?.let { it.got++ }
-                        lastEvent = "Diambil: ${s.name}"
+                        lastEvent = L.f("Diambil: {}", s.name)
                     }
                 }
 
@@ -335,7 +335,7 @@ class HostServer(private val ctx: Context, val code: String) {
                     out.write(h.toByteArray())
                     val items = shared.map { sh -> Pair(sh.name, { ctx.contentResolver.openInputStream(sh.uri) }) }
                     writeZip(out, items)
-                    lastEvent = "Diambil sebagai ZIP (${shared.size} file)"
+                    lastEvent = L.f("Diambil sebagai ZIP ({} file)", shared.size)
                     guest?.let { it.got += shared.size }
                 }
 
@@ -348,13 +348,13 @@ class HostServer(private val ctx: Context, val code: String) {
                     val name = cleanName(q["name"] ?: "file")
                     val (saved, uri) = FileSaver.saveUri(ctx, "DropBridge", name, len, input)
                     // 4.2.3: satu daftar "Baru masuk" di tab Terima untuk semua sumber
-                    Recv.add(Recv.Got(saved, guest?.name ?: "HP tanpa aplikasi", uri?.toString() ?: "", len, System.currentTimeMillis(), "", "web-$ip-" + System.currentTimeMillis() / 300_000))
+                    Recv.add(Recv.Got(saved, guest?.name ?: L.t("HP tanpa aplikasi"), uri?.toString() ?: "", len, System.currentTimeMillis(), "", "web-$ip-" + System.currentTimeMillis() / 300_000))
                     Ui.syncDots()
                     received++
                     guest?.let { it.sent++ }
                     receivedList.add(0, Received(saved, len, System.currentTimeMillis()))
                     while (receivedList.size > 30) receivedList.removeAt(receivedList.size - 1)
-                    lastEvent = "Diterima: $saved"
+                    lastEvent = L.f("Diterima: {}", saved)
                     json(out, 200, JSONObject().put("ok", true).put("name", saved))
                 }
 

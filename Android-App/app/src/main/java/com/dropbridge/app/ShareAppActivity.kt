@@ -45,7 +45,7 @@ class ShareAppActivity : Activity() {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         val c: Context = this
-        val s = Ui.screen(this, "Bagikan aplikasi", null, back = true)
+        val s = Ui.screen(this, L.t("Bagikan aplikasi"), null, back = true)
         builtDark = Ui.dark
         val col = s.content
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -63,29 +63,29 @@ class ShareAppActivity : Activity() {
         card.addView(qrSub, Ui.lp(c, t = 4))
         net = Ui.text(c, "", 12f, true, Ui.OK).apply { gravity = Gravity.CENTER }
         card.addView(net, Ui.lp(c, t = 6))
-        nextBtn = Ui.button(c, "Teman sudah masuk Wi-Fi → QR unduh", Ui.Kind.SOFT, 44) { wifiStep = false; shownKey = ""; refresh() }.apply { textSize = 14f }
+        nextBtn = Ui.button(c, L.t("Teman sudah masuk Wi-Fi → QR unduh"), Ui.Kind.SOFT, 44) { wifiStep = false; shownKey = ""; refresh() }.apply { textSize = 14f }
         card.addView(nextBtn, Ui.lp(c, t = 12))
         col.addView(card, Ui.lp(c, t = 4))
 
         // Yang mengunduh
-        dlCap = Ui.caption(c, "YANG MENGUNDUH").apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) }
+        dlCap = Ui.caption(c, L.t("YANG MENGUNDUH")).apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) }
         col.addView(dlCap, Ui.lp(c, t = 16))
         dlBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; background = Ui.rounded(c, Ui.CARD, 18, Ui.LINE) }
         col.addView(dlBox, Ui.lp(c))
 
         // Langkah teman
-        col.addView(Ui.caption(c, "DI HP TEMAN").apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) }, Ui.lp(c, t = 16))
+        col.addView(Ui.caption(c, L.t("DI HP TEMAN")).apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) }, Ui.lp(c, t = 16))
         col.addView(Ui.group(c, listOf(
-            Ui.settingRow(c, "1. Scan QR", "Pakai kamera HP teman, lalu buka tautannya"),
-            Ui.settingRow(c, "2. Unduh", "Tekan Unduh aplikasi (${mb()} MB)"),
-            Ui.settingRow(c, "3. Pasang", "Izinkan \"Instal aplikasi tak dikenal\" sekali saja"),
+            Ui.settingRow(c, L.t("1. Scan QR"), L.t("Pakai kamera HP teman, lalu buka tautannya")),
+            Ui.settingRow(c, L.t("2. Unduh"), L.f("Tekan Unduh aplikasi ({} MB)", mb())),
+            Ui.settingRow(c, L.t("3. Pasang"), L.t("Izinkan \"Instal aplikasi tak dikenal\" sekali saja")),
         )), Ui.lp(c))
 
         // Beda Wi-Fi
-        wifiRow = Ui.settingRow(c, "Teman beda Wi-Fi / tidak ada Wi-Fi?", "Buat Wi-Fi dari HP ini (2 QR)",
+        wifiRow = Ui.settingRow(c, L.t("Teman beda Wi-Fi / tidak ada Wi-Fi?"), L.t("Buat Wi-Fi dari HP ini (2 QR)"),
             IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { makeWifi() }
         col.addView(Ui.group(c, listOf(wifiRow)), Ui.lp(c, t = 12))
-        col.addView(Ui.text(c, "Berbagi berhenti saat layar ini ditutup.", 12f, false, Ui.MUTED).apply { gravity = Gravity.CENTER }, Ui.lp(c, t = 12, b = 8))
+        col.addView(Ui.text(c, L.t("Berbagi berhenti saat layar ini ditutup."), 12f, false, Ui.MUTED).apply { gravity = Gravity.CENTER }, Ui.lp(c, t = 12, b = 8))
         refresh()
     }
 
@@ -94,8 +94,8 @@ class ShareAppActivity : Activity() {
     private fun makeWifi() {
         if (Hotspot.active) { wifiStep = true; shownKey = ""; refresh(); return }
         if (!Hotspot.supported()) {
-            AlertDialog.Builder(this).setTitle("Buat Wi-Fi").setMessage("HP ini (Android lama) tidak bisa membuat Wi-Fi sendiri. Nyalakan hotspot biasa dari Pengaturan HP, lalu teman menyambung ke situ dan scan QR lagi.")
-                .setPositiveButton("Oke", null).show()
+            AlertDialog.Builder(this).setTitle(L.t("Buat Wi-Fi")).setMessage(L.t("HP ini (Android lama) tidak bisa membuat Wi-Fi sendiri. Nyalakan hotspot biasa dari Pengaturan HP, lalu teman menyambung ke situ dan scan QR lagi."))
+                .setPositiveButton(L.t("Oke"), null).show()
             return
         }
         val need = Hotspot.permissions().filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
@@ -115,7 +115,7 @@ class ShareAppActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != 23) return
         if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) startHotspot()
-        else android.widget.Toast.makeText(this, "Izin ditolak, jadi HP ini tidak bisa membuat Wi-Fi sendiri.", android.widget.Toast.LENGTH_LONG).show()
+        else android.widget.Toast.makeText(this, L.t("Izin ditolak, jadi HP ini tidak bisa membuat Wi-Fi sendiri."), android.widget.Toast.LENGTH_LONG).show()
     }
 
     private fun refresh() {
@@ -130,31 +130,31 @@ class ShareAppActivity : Activity() {
         if (key != shownKey) {
             shownKey = key
             when {
-                s == null -> { qr.matrix = null; qrTitle.text = "Tidak bisa mulai berbagi"; qrSub.text = "Tutup layar ini lalu coba lagi." }
+                s == null -> { qr.matrix = null; qrTitle.text = L.t("Tidak bisa mulai berbagi"); qrSub.text = L.t("Tutup layar ini lalu coba lagi.") }
                 showWifi && Hotspot.active -> {
                     qr.matrix = QrCode.encode(Hotspot.wifiQr())
-                    qrTitle.text = "1 · Masuk Wi-Fi HP ini"
-                    qrSub.text = "Scan dengan kamera HP teman, ketuk Sambungkan. Tanpa kuota internet."
+                    qrTitle.text = L.t("1 · Masuk Wi-Fi HP ini")
+                    qrSub.text = L.t("Scan dengan kamera HP teman, ketuk Sambungkan. Tanpa kuota internet.")
                 }
-                showWifi -> { qr.matrix = null; qrTitle.text = "Membuat Wi-Fi…"; qrSub.text = "" }
+                showWifi -> { qr.matrix = null; qrTitle.text = L.t("Membuat Wi-Fi…"); qrSub.text = "" }
                 link.isEmpty() -> {
                     qr.matrix = null
-                    qrTitle.text = "Belum ada jaringan"
-                    qrSub.text = "Sambungkan Wi-Fi, atau ketuk \"Buat Wi-Fi dari HP ini\" di bawah." + if (Hotspot.error.isNotEmpty()) "\n${Hotspot.error}" else ""
+                    qrTitle.text = L.t("Belum ada jaringan")
+                    qrSub.text = L.t("Sambungkan Wi-Fi, atau ketuk \"Buat Wi-Fi dari HP ini\" di bawah.") + if (Hotspot.error.isNotEmpty()) "\n${Hotspot.error}" else ""
                 }
                 else -> {
                     qr.matrix = QrCode.encode(link)
-                    qrTitle.text = (if (wifiStep) "2 · " else "") + "Scan dengan kamera HP teman"
-                    qrSub.text = "DropBridge ${Ui.appVersion(this)} · ${mb()} MB · langsung dari HP ini, tanpa internet\n$ip:${s.port}"
+                    qrTitle.text = (if (wifiStep) "2 · " else "") + L.t("Scan dengan kamera HP teman")
+                    qrSub.text = L.f("DropBridge {} · {} MB · langsung dari HP ini, tanpa internet\n{}:{}", Ui.appVersion(this), mb(), ip, s.port)
                 }
             }
         }
         net.text = when {
             showWifi && Hotspot.active -> "● Wi-Fi: ${Hotspot.ssid}"
-            Hotspot.active -> "● Wi-Fi HP ini: ${Hotspot.ssid}"
+            Hotspot.active -> L.f("● Wi-Fi HP ini: {}", Hotspot.ssid)
             ip == null -> ""
-            Net.isTailscale(ip) -> "● Lewat Tailscale: HP teman perlu Tailscale juga"
-            else -> "● Teman harus satu Wi-Fi dengan HP ini"
+            Net.isTailscale(ip) -> L.t("● Lewat Tailscale: HP teman perlu Tailscale juga")
+            else -> L.t("● Teman harus satu Wi-Fi dengan HP ini")
         }
         fillDownloads(s?.list().orEmpty())
     }
@@ -169,9 +169,9 @@ class ShareAppActivity : Activity() {
         val c: Context = this
         list.forEachIndexed { i, d ->
             val pct = (d.sent * 100 / maxOf(1, d.total)).toInt()
-            val right: View = if (d.done) Ui.text(c, "✓ Selesai", 13f, true, Ui.OK)
+            val right: View = if (d.done) Ui.text(c, L.t("✓ Selesai"), 13f, true, Ui.OK)
                 else Ui.text(c, "$pct%", 13f, true)
-            val row = Ui.settingRow(c, d.name, if (d.done) "Selesai diunduh. Tinggal dipasang." else "Mengunduh…", right)
+            val row = Ui.settingRow(c, d.name, if (d.done) L.t("Selesai diunduh. Tinggal dipasang.") else L.t("Mengunduh…"), right)
             if (!d.done) {
                 val bar = ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = pct }
                 (row.getChildAt(0) as LinearLayout).addView(bar, Ui.lp(c, t = 4))

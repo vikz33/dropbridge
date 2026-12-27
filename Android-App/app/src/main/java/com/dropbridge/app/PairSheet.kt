@@ -18,8 +18,8 @@ object PairSheet {
         var pairing: Peer.Pairing? = null
         var waiting = false
         var closed = false
-        val (d, box) = Ui.sheet(act, "Sambung ke $name") { closed = true }
-        val help = Ui.text(c, "Menghubungi $name…", 14f, false, Ui.MUTED)
+        val (d, box) = Ui.sheet(act, L.f("Sambung ke {}", name)) { closed = true }
+        val help = Ui.text(c, L.f("Menghubungi {}…", name), 14f, false, Ui.MUTED)
         box.addView(help, Ui.lp(c, t = 4))
         val digits = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; visibility = View.INVISIBLE }
         val cells = (0 until 4).map {
@@ -32,11 +32,11 @@ object PairSheet {
         val state = Ui.text(c, "", 14f, true, Ui.MUTED).apply { gravity = Gravity.CENTER }
         box.addView(state, Ui.lp(c, b = 8))
         val phone = f.kind == "phone"
-        box.addView(Ui.text(c, if (phone) "Setelah tersambung, kiriman antara HP ini dan $name langsung diterima tanpa ditanya. Bisa diputus kapan saja di tab Perangkat."
-            else "Setelah tersambung, kiriman ke $name langsung diterima dan kamu bisa melihat isi foldernya " +
-            "(sesuai hak yang dipilih di laptop). Bisa diputus kapan saja di tab Perangkat.", 12f, false, Ui.MUTED), Ui.lp(c, b = 12))
+        box.addView(Ui.text(c, if (phone) L.f("Setelah tersambung, kiriman antara HP ini dan {} langsung diterima tanpa ditanya. Bisa diputus kapan saja di tab Perangkat.", name)
+            else L.f("Setelah tersambung, kiriman ke {} langsung diterima dan kamu bisa melihat isi foldernya ", name) +
+            L.t("(sesuai hak yang dipilih di laptop). Bisa diputus kapan saja di tab Perangkat."), 12f, false, Ui.MUTED), Ui.lp(c, b = 12))
         val btns = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        val ok = Ui.button(c, "Kode cocok", Ui.Kind.PRIMARY, 52) {}.apply { isEnabled = false; alpha = 0.5f }
+        val ok = Ui.button(c, L.t("Kode cocok"), Ui.Kind.PRIMARY, 52) {}.apply { isEnabled = false; alpha = 0.5f }
         btns.addView(ok, Ui.lp(c, 0, Ui.WRAP, l = 5, weight = 1f))
         box.addView(btns)
 
@@ -52,7 +52,7 @@ object PairSheet {
             waiting = true
             ok.isEnabled = false; ok.alpha = 0.5f
             state.setTextColor(Ui.MUTED)
-            state.text = "Menunggu $name menekan Sambung…"
+            state.text = L.f("Menunggu {} menekan Sambung…", name)
             Thread {
                 val end = System.currentTimeMillis() + 130_000
                 try {
@@ -61,16 +61,16 @@ object PairSheet {
                             if (phone) Recv.putMate(p.laptopId, p.name.ifEmpty { name }, "phone", "android", f.base.removePrefix("http://"))
                             else Pcs.startPaired(f.base, p.pcId.ifEmpty { f.id }, p.name.ifEmpty { name }, f.os, f.version)
                             act.runOnUiThread {
-                                android.widget.Toast.makeText(act, "Tersambung dengan ${p.name}", android.widget.Toast.LENGTH_SHORT).show()
+                                android.widget.Toast.makeText(act, L.f("Tersambung dengan {}", p.name), android.widget.Toast.LENGTH_SHORT).show()
                                 if (d.isShowing) d.dismiss()
                                 done()
                             }
                             return@Thread
                         }
                     }
-                    if (!closed) act.runOnUiThread { error("Waktu sambung habis. Tutup lalu coba lagi.") }
+                    if (!closed) act.runOnUiThread { error(L.t("Waktu sambung habis. Tutup lalu coba lagi.")) }
                 } catch (e: Exception) {
-                    act.runOnUiThread { error(e.message ?: "Gagal menyambung.") }
+                    act.runOnUiThread { error(L.tn(e.message) ?: L.t("Gagal menyambung.")) }
                 } finally { waiting = false }
             }.start()
         }
@@ -82,19 +82,19 @@ object PairSheet {
                 act.runOnUiThread {
                     if (closed) return@runOnUiThread
                     pairing = p
-                    help.text = "Pastikan kode yang sama tampil di ${p.name}, lalu tekan Kode cocok. Di ${p.name} tekan Sambung." +
-                        if (phone) " (Di HP itu muncul notifikasi Sambung.)" else ""
+                    help.text = L.f("Pastikan kode yang sama tampil di {}, lalu tekan Kode cocok. Di {} tekan Sambung.", p.name, p.name) +
+                        if (phone) L.t(" (Di HP itu muncul notifikasi Sambung.)") else ""
                     p.code.forEachIndexed { i, ch -> cells[i].text = ch.toString() }
                     digits.visibility = View.VISIBLE
-                    digits.contentDescription = "Kode sambung " + p.code.toCharArray().joinToString(" ")
+                    digits.contentDescription = L.t("Kode sambung ") + p.code.toCharArray().joinToString(" ")
                     ok.isEnabled = true; ok.alpha = 1f
                 }
             } catch (e: NetError) {
                 act.runOnUiThread {
-                    help.text = ""; error(e.message ?: "Gagal menghubungi $name.")
+                    help.text = ""; error(L.tn(e.message) ?: L.f("Gagal menghubungi {}.", name))
                 }
             } catch (e: Exception) {
-                act.runOnUiThread { help.text = ""; error("$name tidak terjangkau. Pastikan satu Wi-Fi.") }
+                act.runOnUiThread { help.text = ""; error(L.f("{} tidak terjangkau. Pastikan satu Wi-Fi.", name)) }
             }
         }.start()
     }

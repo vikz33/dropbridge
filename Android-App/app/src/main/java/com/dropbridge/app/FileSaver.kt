@@ -38,7 +38,7 @@ object FileSaver {
         var left = len
         while (left > 0) {
             val n = input.read(buf, 0, minOf(buf.size.toLong(), left).toInt())
-            if (n < 0) throw IOException("Koneksi terputus")
+            if (n < 0) throw IOException(L.t("Koneksi terputus"))
             out.write(buf, 0, n)
             left -= n
         }
@@ -73,9 +73,9 @@ object FileSaver {
                 put(MediaStore.MediaColumns.RELATIVE_PATH, "${folderFor(mime)}/$subdir")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
-            val uri = resolver.insert(collectionFor(mime), values) ?: throw IOException("Gagal membuat file")
+            val uri = resolver.insert(collectionFor(mime), values) ?: throw IOException(L.t("Gagal membuat file"))
             try {
-                val os = resolver.openOutputStream(uri) ?: throw IOException("Gagal menulis file")
+                val os = resolver.openOutputStream(uri) ?: throw IOException(L.t("Gagal menulis file"))
                 os.use { copy(input, it, len) }
                 val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
                 resolver.update(uri, done, null, null)

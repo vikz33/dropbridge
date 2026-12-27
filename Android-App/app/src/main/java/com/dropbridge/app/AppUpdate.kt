@@ -68,10 +68,10 @@ object AppUpdate {
         top.addView(col, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         card.addView(top)
         val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        row.addView(Ui.button(c, "Nanti", Ui.Kind.OUTLINE, 44) {
+        row.addView(Ui.button(c, L.t("Nanti"), Ui.Kind.OUTLINE, 44) {
             Prefs.put("apkSkip", available(c)); card.visibility = View.GONE; onHide()
         }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.dp(c, 5) })
-        row.addView(Ui.button(c, "Perbarui", Ui.Kind.PRIMARY, 44) { open(a) },
+        row.addView(Ui.button(c, L.t("Perbarui"), Ui.Kind.PRIMARY, 44) { open(a) },
             LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.dp(c, 5) })
         card.addView(row, Ui.lp(c, t = 12))
         card.tag = Pair(title, sub)
@@ -88,9 +88,9 @@ object AppUpdate {
         @Suppress("UNCHECKED_CAST")
         val tv = card.tag as Pair<android.widget.TextView, android.widget.TextView>
         val (title, sub) = tv
-        title.text = "Versi baru $v tersedia"
+        title.text = L.f("Versi baru {} tersedia", v)
         val size = Prefs.get("apkSize").toLongOrNull() ?: 0
-        sub.text = listOf("Dari ${Prefs.pcName.ifEmpty { "laptop" }}", if (size > 0) Xfer.size(size) else "", "tanpa internet")
+        sub.text = listOf(L.f("Dari {}", Prefs.pcName.ifEmpty { "laptop" }), if (size > 0) Xfer.size(size) else "", L.t("tanpa internet"))
             .filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
@@ -99,43 +99,43 @@ object AppUpdate {
     /** Lembar Perbarui: izin (sekali), unduh dari laptop, lalu layar pasang Android. */
     fun open(a: Activity) {
         val v = available(a)
-        if (v.isEmpty()) { Toast.makeText(a, "Aplikasi sudah versi terbaru dari laptop ini", Toast.LENGTH_SHORT).show(); return }
+        if (v.isEmpty()) { Toast.makeText(a, L.t("Aplikasi sudah versi terbaru dari laptop ini"), Toast.LENGTH_SHORT).show(); return }
         val c: Context = a
         if (!canInstall(a)) {
-            val (d, box) = Ui.sheet(a, "Satu izin dulu")
-            box.addView(Ui.text(c, "Supaya bisa memperbarui diri, DropBridge perlu izin \"Instal aplikasi tak dikenal\". Nyalakan sekali, lalu tekan Kembali dan ketuk Perbarui lagi.", 15f, false, Ui.MUTED), Ui.lp(c, t = 4))
-            box.addView(Ui.button(c, "Buka pengaturan", Ui.Kind.PRIMARY, 52) {
+            val (d, box) = Ui.sheet(a, L.t("Satu izin dulu"))
+            box.addView(Ui.text(c, L.t("Supaya bisa memperbarui diri, DropBridge perlu izin \"Instal aplikasi tak dikenal\". Nyalakan sekali, lalu tekan Kembali dan ketuk Perbarui lagi."), 15f, false, Ui.MUTED), Ui.lp(c, t = 4))
+            box.addView(Ui.button(c, L.t("Buka pengaturan"), Ui.Kind.PRIMARY, 52) {
                 d.dismiss()
                 try {
                     a.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${a.packageName}")))
                 } catch (x: Exception) {
-                    Toast.makeText(a, "Buka Setelan › Aplikasi › DropBridge › Instal aplikasi tak dikenal", Toast.LENGTH_LONG).show()
+                    Toast.makeText(a, L.t("Buka Setelan › Aplikasi › DropBridge › Instal aplikasi tak dikenal"), Toast.LENGTH_LONG).show()
                 }
             }, Ui.lp(c, t = 14))
-            box.addView(Ui.button(c, "Batal", Ui.Kind.OUTLINE, 52) { d.dismiss() }, Ui.lp(c, t = 10))
+            box.addView(Ui.button(c, L.t("Batal"), Ui.Kind.OUTLINE, 52) { d.dismiss() }, Ui.lp(c, t = 10))
             d.show()
             return
         }
         var cancelled = false
-        val (d, box) = Ui.sheet(a, "Perbarui DropBridge") { cancelled = true }
+        val (d, box) = Ui.sheet(a, L.t("Perbarui DropBridge")) { cancelled = true }
         box.addView(Ui.mono(Ui.text(c, "${Ui.appVersion(c)}  →  $v", 16f, true, Ui.DEEP)), Ui.lp(c, t = 2))
-        val msg = Ui.text(c, "Mengunduh dari ${Prefs.pcName.ifEmpty { "laptop" }}…", 14f, true)
+        val msg = Ui.text(c, L.f("Mengunduh dari {}…", Prefs.pcName.ifEmpty { "laptop" }), 14f, true)
         box.addView(msg, Ui.lp(c, t = 14))
         val bar = ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = 0 }
         box.addView(bar, Ui.lp(c, t = 6))
-        box.addView(Ui.text(c, "Antrean foto tetap aman. Setelah dipasang, aplikasi lanjut mengirim sendiri.", 13f, false, Ui.DEEP).apply {
+        box.addView(Ui.text(c, L.t("Antrean foto tetap aman. Setelah dipasang, aplikasi lanjut mengirim sendiri."), 13f, false, Ui.DEEP).apply {
             background = Ui.rounded(c, Ui.SOFT, 12)
             setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10))
         }, Ui.lp(c, t = 14))
-        box.addView(Ui.button(c, "Batal", Ui.Kind.OUTLINE, 52) { cancelled = true; d.dismiss() }, Ui.lp(c, t = 14))
+        box.addView(Ui.button(c, L.t("Batal"), Ui.Kind.OUTLINE, 52) { cancelled = true; d.dismiss() }, Ui.lp(c, t = 14))
         d.show()
         Thread {
             val out = File(CaptureProvider.dir(a.applicationContext), FILE)
             val err = try {
-                val base = Net.ensureServer() ?: throw Exception("laptop tidak terjangkau")
+                val base = Net.ensureServer() ?: throw Exception(L.t("laptop tidak terjangkau"))
                 val conn = URL("$base/api/app/android").openConnection() as HttpURLConnection
                 conn.connectTimeout = 8000; conn.readTimeout = 30000
-                if (conn.responseCode != 200) throw Exception("laptop belum punya APK (${conn.responseCode})")
+                if (conn.responseCode != 200) throw Exception(L.f("laptop belum punya APK ({})", conn.responseCode))
                 val total = conn.contentLengthLong
                 var done = 0L
                 conn.inputStream.use { inp ->
@@ -149,14 +149,14 @@ object AppUpdate {
                         }
                     }
                 }
-                if (total > 0 && done != total) throw Exception("unduhan terputus")
+                if (total > 0 && done != total) throw Exception(L.t("unduhan terputus"))
                 null
-            } catch (e: Exception) { e.message ?: "gagal" }
+            } catch (e: Exception) { L.tn(e.message) ?: L.t("gagal") }
             a.runOnUiThread {
                 if (cancelled) { out.delete(); return@runOnUiThread }
                 if (err != null) {
                     out.delete()
-                    msg.text = "Gagal mengunduh: $err"
+                    msg.text = L.f("Gagal mengunduh: {}", err)
                     msg.setTextColor(Ui.WARN_TX)
                     return@runOnUiThread
                 }
@@ -166,7 +166,7 @@ object AppUpdate {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 try { a.startActivity(i) } catch (x: Exception) {
-                    Toast.makeText(a, "Tidak bisa membuka pemasang: ${x.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(a, L.f("Tidak bisa membuka pemasang: {}", x.message), Toast.LENGTH_LONG).show()
                 }
             }
         }.start()

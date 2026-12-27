@@ -63,7 +63,7 @@ class RecvService : Service() {
         Titip.init(this)
         light = !Recv.on
         if (!light) {
-            val n = RecvNote.base(this, "DropBridge siap menerima", "Bisa ditemukan di Wi-Fi ini · ketuk untuk membuka")
+            val n = RecvNote.base(this, L.t("DropBridge siap menerima"), L.t("Bisa ditemukan di Wi-Fi ini · ketuk untuk membuka"))
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             else startForeground(NOTIF_ID, n)
         }
@@ -206,13 +206,13 @@ object RecvNote {
     /** Ada permintaan baru: lembar bila aplikasi terbuka, selalu juga notifikasi (bisa dijawab dari situ). */
     fun ask(c: Context) {
         val a = Recv.asks().lastOrNull() ?: return
-        val title = if (a.pair) "${a.fromName} ingin tersambung" else "${a.fromName} ingin mengirim"
-        val text = if (a.pair) "Kode ${a.code} · cocokkan dengan layar ${a.fromName}"
-            else if (a.count == 0) "Teks · belum dikenal" else "${a.count} file · ${Xfer.size(a.total)} · belum dikenal"
+        val title = if (a.pair) L.f("{} ingin tersambung", a.fromName) else L.f("{} ingin mengirim", a.fromName)
+        val text = if (a.pair) L.f("Kode {} · cocokkan dengan layar {}", a.code, a.fromName)
+            else if (a.count == 0) L.t("Teks · belum dikenal") else L.f("{} file · {} · belum dikenal", a.count, Xfer.size(a.total))
         val b = builder(c, CH_ASK).setContentTitle(title).setContentText(text).setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentIntent(open(c, PromptActivity::class.java, 2)).setAutoCancel(true)
-            .addAction(Notification.Action.Builder(0, "Tolak", act(c, a.id, false, 10)).build())
-            .addAction(Notification.Action.Builder(0, if (a.pair) "Sambung" else "Terima", act(c, a.id, true, 11)).build())
+            .addAction(Notification.Action.Builder(0, L.t("Tolak"), act(c, a.id, false, 10)).build())
+            .addAction(Notification.Action.Builder(0, if (a.pair) L.t("Sambung") else L.t("Terima"), act(c, a.id, true, 11)).build())
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(120_000)
         try { nm(c).notify(ASK_ID, b.build()) } catch (e: Exception) { /* izin notifikasi belum ada */ }
         Ui.syncDots()
@@ -229,15 +229,15 @@ object RecvNote {
     fun progress(c: Context, from: String, i: Int, n: Int) {
         Recv.live = Recv.Live(from, i, n, System.currentTimeMillis())
         if (!RecvService.running || RecvService.light) return
-        try { nm(c).notify(RecvService.NOTIF_ID, base(c, "Menerima dari $from", if (n > 1) "$i dari $n file" else "1 file")) } catch (e: Exception) { /* abaikan */ }
+        try { nm(c).notify(RecvService.NOTIF_ID, base(c, L.f("Menerima dari {}", from), if (n > 1) L.f("{} dari {} file", i, n) else L.t("1 file"))) } catch (e: Exception) { /* abaikan */ }
     }
 
     fun finished(c: Context, from: String, n: Int, photos: Boolean) {
         val what = if (n == 1) "1 ${if (photos) "foto" else "file"}" else "$n ${if (photos) "foto" else "file"}"
         Recv.live = null
         Ui.syncDots()
-        if (RecvService.running && !RecvService.light) try { nm(c).notify(RecvService.NOTIF_ID, base(c, "DropBridge siap menerima", "Terakhir: $what dari $from")) } catch (e: Exception) { /* abaikan */ }
-        val b = builder(c, CH_DONE).setContentTitle("$what dari $from").setContentText("Tersimpan di ${if (photos) "Galeri · Pictures" else "Download"} › DropBridge")
+        if (RecvService.running && !RecvService.light) try { nm(c).notify(RecvService.NOTIF_ID, base(c, L.t("DropBridge siap menerima"), L.f("Terakhir: {} dari {}", what, from))) } catch (e: Exception) { /* abaikan */ }
+        val b = builder(c, CH_DONE).setContentTitle(L.f("{} dari {}", what, from)).setContentText(L.f("Tersimpan di {} › DropBridge", if (photos) "Galeri · Pictures" else "Download"))
             .setSmallIcon(android.R.drawable.stat_sys_download_done).setContentIntent(open(c, ReceiveActivity::class.java, 3)).setAutoCancel(true)
         try { nm(c).notify(DONE_ID, b.build()) } catch (e: Exception) { /* abaikan */ }
     }
@@ -247,10 +247,10 @@ object RecvNote {
         Ui.syncDots()
         val copy = PendingIntent.getBroadcast(c, 12, Intent(c, RecvActionReceiver::class.java).putExtra("copy", text),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val b = builder(c, CH_DONE).setContentTitle("Teks dari $from").setContentText(text.take(120))
+        val b = builder(c, CH_DONE).setContentTitle(L.f("Teks dari {}", from)).setContentText(text.take(120))
             .setStyle(Notification.BigTextStyle().bigText(text.take(1000))).setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentIntent(open(c, ReceiveActivity::class.java, 4)).setAutoCancel(true)
-            .addAction(Notification.Action.Builder(0, "Salin", copy).build())
+            .addAction(Notification.Action.Builder(0, L.t("Salin"), copy).build())
         try { nm(c).notify(TEXT_ID, b.build()) } catch (e: Exception) { /* abaikan */ }
     }
 }
@@ -262,7 +262,7 @@ class RecvActionReceiver : BroadcastReceiver() {
         val copy = i.getStringExtra("copy")
         if (copy != null) {
             (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("DropBridge", copy))
-            android.widget.Toast.makeText(c, "Teks disalin", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(c, L.t("Teks disalin"), android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         val id = i.getStringExtra("id") ?: return

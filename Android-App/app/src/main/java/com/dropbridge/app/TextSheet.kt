@@ -23,11 +23,11 @@ object TextSheet {
 
     fun open(act: Activity) {
         val c: Context = act
-        val (d, box) = Ui.sheet(act, "Teks")
+        val (d, box) = Ui.sheet(act, L.t("Teks"))
         val full = Prefs.role != "send"
 
         val input = EditText(c).apply {
-            hint = "Tulis atau tempel teks…"
+            hint = L.t("Tulis atau tempel teks…")
             setHintTextColor(Ui.HINT)
             setTextColor(Ui.INK)
             textSize = 16f
@@ -42,30 +42,30 @@ object TextSheet {
         box.addView(input, Ui.lp(c, t = 4))
 
         val btns = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        btns.addView(Ui.iconButton(c, Icon.PASTE, "Tempel", Ui.Kind.OUTLINE, 48) {
+        btns.addView(Ui.iconButton(c, Icon.PASTE, L.t("Tempel"), Ui.Kind.OUTLINE, 48) {
             val cm = c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(c)?.toString().orEmpty()
-            if (t.isEmpty()) Toast.makeText(c, "Papan klip kosong", Toast.LENGTH_SHORT).show()
+            if (t.isEmpty()) Toast.makeText(c, L.t("Papan klip kosong"), Toast.LENGTH_SHORT).show()
             else { input.setText(t); input.setSelection(t.length) }
         }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.dp(c, 5) })
 
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        val count = Ui.caption(c, "Semua teks")
+        val count = Ui.caption(c, L.t("Semua teks"))
         lateinit var load: () -> Unit
 
-        btns.addView(Ui.iconButton(c, Icon.UP, "Kirim ke laptop", Ui.Kind.PRIMARY, 48) {
+        btns.addView(Ui.iconButton(c, Icon.UP, L.t("Kirim ke laptop"), Ui.Kind.PRIMARY, 48) {
             val t = input.text.toString().trim()
             if (t.isEmpty()) { input.requestFocus(); return@iconButton }
             Thread {
                 val msg = try {
-                    val base = Net.ensureServer() ?: throw java.io.IOException("Laptop tidak terjangkau")
+                    val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Laptop tidak terjangkau"))
                     Net.sendText(base, Net.ensureToken(base), t)
                     null
-                } catch (e: Exception) { "Gagal: ${e.message}" }
+                } catch (e: Exception) { L.f("Gagal: {}", L.tn(e.message)) }
                 act.runOnUiThread {
                     if (msg == null) {
                         input.setText("")
-                        Toast.makeText(c, "Teks terkirim ke laptop", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(c, L.t("Teks terkirim ke laptop"), Toast.LENGTH_SHORT).show()
                         if (full) load()
                     } else Toast.makeText(c, msg, Toast.LENGTH_LONG).show()
                 }
@@ -81,7 +81,7 @@ object TextSheet {
                 setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
             }
             note.addView(IconView(c, Icon.LOCK, Ui.MUTED, 20, 2f))
-            note.addView(Ui.text(c, "HP ini berhak Hanya kirim. Daftar teks hanya terlihat di HP berakses Penuh.", 14f, false, Ui.MUTED).apply {
+            note.addView(Ui.text(c, L.t("HP ini berhak Hanya kirim. Daftar teks hanya terlihat di HP berakses Penuh."), 14f, false, Ui.MUTED).apply {
                 setPadding(Ui.dp(c, 10), 0, 0, 0)
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             box.addView(note, Ui.lp(c, t = 14))
@@ -91,7 +91,7 @@ object TextSheet {
 
         val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         head.addView(count, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        head.addView(Ui.caption(c, "terbaru di atas"))
+        head.addView(Ui.caption(c, L.t("terbaru di atas")))
         box.addView(head, Ui.lp(c, t = 14, b = 4))
         val h = (c.resources.displayMetrics.heightPixels * 0.45f).toInt()
         box.addView(ScrollView(c).apply { addView(list) }, LinearLayout.LayoutParams(Ui.MATCH, h))
@@ -99,26 +99,26 @@ object TextSheet {
         fun copy(cl: Net.Clip) {
             val cm = c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("DropBridge", cl.text))
-            Toast.makeText(c, "Disalin. Tempel di aplikasi lain.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(c, L.t("Disalin. Tempel di aplikasi lain."), Toast.LENGTH_SHORT).show()
         }
 
         fun remove(cl: Net.Clip) {
             Thread {
                 val err = try {
-                    val base = Net.ensureServer() ?: throw java.io.IOException("Laptop tidak terjangkau")
+                    val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Laptop tidak terjangkau"))
                     Net.deleteClip(base, Net.ensureToken(base), cl.id); null
-                } catch (e: Exception) { e.message }
+                } catch (e: Exception) { L.tn(e.message) }
                 act.runOnUiThread {
-                    if (err != null) { Toast.makeText(c, "Gagal: $err", Toast.LENGTH_LONG).show(); return@runOnUiThread }
+                    if (err != null) { Toast.makeText(c, L.f("Gagal: {}", err), Toast.LENGTH_LONG).show(); return@runOnUiThread }
                     load()
-                    Undo.show(act, box, "Teks dihapus") {
+                    Undo.show(act, box, L.t("Teks dihapus")) {
                         Thread {
                             try {
                                 val base = Net.ensureServer() ?: throw java.io.IOException()
                                 Net.restoreClip(base, Net.ensureToken(base), cl.id)
                                 act.runOnUiThread { load() }
                             } catch (e: Exception) {
-                                act.runOnUiThread { Toast.makeText(c, "Sudah tidak bisa dikembalikan", Toast.LENGTH_SHORT).show() }
+                                act.runOnUiThread { Toast.makeText(c, L.t("Sudah tidak bisa dikembalikan"), Toast.LENGTH_SHORT).show() }
                             }
                         }.start()
                     }
@@ -147,19 +147,19 @@ object TextSheet {
             r.addView(left, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
 
             val acts = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
-            acts.addView(Ui.iconButton(c, Icon.COPY, "Salin", Ui.Kind.SOFT, 40, 14f) { copy(cl) }.apply { setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 12), 0) })
+            acts.addView(Ui.iconButton(c, Icon.COPY, L.t("Salin"), Ui.Kind.SOFT, 40, 14f) { copy(cl) }.apply { setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 12), 0) })
             val dots = android.widget.FrameLayout(c).apply {
                 isClickable = true
                 isFocusable = true
-                contentDescription = "Pilihan teks"
+                contentDescription = L.t("Pilihan teks")
                 background = Ui.ripple(c, Ui.CARD, 12)
                 addView(IconView(c, Icon.DOTS, Ui.MUTED, 18, 2f), android.widget.FrameLayout.LayoutParams(Ui.dp(c, 18), Ui.dp(c, 18), Gravity.CENTER))
             }
             dots.setOnClickListener {
                 val m = PopupMenu(c, dots)
-                m.menu.add(0, 1, 0, "Salin")
-                m.menu.add(0, 2, 1, "Pilih sebagian")
-                m.menu.add(0, 3, 2, "Hapus")
+                m.menu.add(0, 1, 0, L.t("Salin"))
+                m.menu.add(0, 2, 1, L.t("Pilih sebagian"))
+                m.menu.add(0, 3, 2, L.t("Hapus"))
                 m.setOnMenuItemClickListener { mi ->
                     when (mi.itemId) {
                         1 -> copy(cl)
@@ -178,18 +178,18 @@ object TextSheet {
         load = {
             Thread {
                 val got = try {
-                    val base = Net.ensureServer() ?: throw java.io.IOException("Laptop tidak terjangkau")
+                    val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Laptop tidak terjangkau"))
                     Net.clips(base, Net.ensureToken(base))
                 } catch (e: Exception) { null }
                 act.runOnUiThread {
                     list.removeAllViews()
                     if (got == null) {
-                        list.addView(Ui.text(c, "Daftar teks tidak bisa dimuat. Cek sambungan ke laptop.", 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
+                        list.addView(Ui.text(c, L.t("Daftar teks tidak bisa dimuat. Cek sambungan ke laptop."), 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
                         return@runOnUiThread
                     }
-                    count.text = "SEMUA TEKS · ${got.size}"
+                    count.text = L.f("SEMUA TEKS · {}", got.size)
                     if (got.isEmpty()) {
-                        list.addView(Ui.text(c, "Belum ada teks. Tulis di atas, lalu salin di perangkat lain.", 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
+                        list.addView(Ui.text(c, L.t("Belum ada teks. Tulis di atas, lalu salin di perangkat lain."), 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
                     }
                     got.forEachIndexed { i, cl ->
                         list.addView(View(c).apply { setBackgroundColor(Ui.LINE) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1)))
@@ -198,7 +198,7 @@ object TextSheet {
                 }
             }.start()
         }
-        list.addView(Ui.text(c, "Memuat teks dari laptop...", 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
+        list.addView(Ui.text(c, L.t("Memuat teks dari laptop..."), 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
         d.show()
         load()
     }
@@ -206,11 +206,11 @@ object TextSheet {
     private fun ago(ts: Double): String {
         val d = System.currentTimeMillis() / 1000.0 - ts
         return when {
-            d < 45 -> "baru saja"
-            d < 3600 -> "${(d / 60).toInt()} mnt lalu"
+            d < 45 -> L.t("baru saja")
+            d < 3600 -> L.f("{} mnt lalu", (d / 60).toInt())
             d < 86400 -> java.text.SimpleDateFormat("HH.mm", java.util.Locale("id")).format(java.util.Date((ts * 1000).toLong()))
-            d < 172800 -> "Kemarin"
-            else -> java.text.SimpleDateFormat("d MMM", java.util.Locale("id")).format(java.util.Date((ts * 1000).toLong()))
+            d < 172800 -> L.t("Kemarin")
+            else -> java.text.SimpleDateFormat("d MMM", L.locale()).format(java.util.Date((ts * 1000).toLong()))
         }
     }
 }
@@ -228,7 +228,7 @@ object Undo {
         }
         bar.addView(Ui.text(c, msg, 14f, true, Ui.GROUND), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         var done = false
-        bar.addView(Ui.text(c, "Urungkan", 14f, true, if (Ui.dark) Ui.ACCENT else Ui.SOFT).apply {
+        bar.addView(Ui.text(c, L.t("Urungkan"), 14f, true, if (Ui.dark) Ui.ACCENT else Ui.SOFT).apply {
             minimumHeight = Ui.dp(c, 44)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0)

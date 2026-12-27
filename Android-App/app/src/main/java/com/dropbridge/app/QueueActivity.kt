@@ -49,27 +49,27 @@ class QueueActivity : Activity() {
         Prefs.init(this)
         Queue.init(this)
         val c: Context = this
-        scr = Ui.screen(this, "Antrean", null, back = true)
+        scr = Ui.screen(this, L.t("Antrean"), null, back = true)
         builtDark = Ui.dark
         val col = scr.content
 
         val top = Ui.card(c)
         statusView = Ui.text(c, "", 14f, false, Ui.INK)
         top.addView(statusView)
-        top.addView(Ui.button(c, "Kirim sekarang", Ui.Kind.PRIMARY, 48) {
+        top.addView(Ui.button(c, L.t("Kirim sekarang"), Ui.Kind.PRIMARY, 48) {
             if (Queue.all().isEmpty()) Status.line = "Antrean kosong."
             else if (Prefs.paused) Uploader.resume(this)
             else UploadService.start(this)
             refresh()
         }, Ui.lp(c, t = 12))
         val ctl = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        pauseBtn = Ui.button(c, "Jeda", Ui.Kind.OUTLINE, 44) {
+        pauseBtn = Ui.button(c, L.t("Jeda"), Ui.Kind.OUTLINE, 44) {
             if (Prefs.paused) Uploader.resume(this) else Uploader.pause(this)
             refresh()
         }
-        routeBtn = Ui.button(c, "Cari jalur terbaik", Ui.Kind.OUTLINE, 44) {
+        routeBtn = Ui.button(c, L.t("Cari jalur terbaik"), Ui.Kind.OUTLINE, 44) {
             Uploader.bestRoute(this)
-            Toast.makeText(this, "Mencari jalur terbaik. Antrean tidak berubah.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, L.t("Mencari jalur terbaik. Antrean tidak berubah."), Toast.LENGTH_SHORT).show()
             refresh()
         }
         ctl.addView(pauseBtn, Ui.lp(c, 0, Ui.WRAP, r = 6, weight = 1f))
@@ -80,7 +80,7 @@ class QueueActivity : Activity() {
         heads = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         countView = Ui.caption(c, "")
         heads.addView(countView, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        toggleAll = Ui.text(c, "Buka semua", 14f, true, Ui.ACCENT).apply {
+        toggleAll = Ui.text(c, L.t("Buka semua"), 14f, true, Ui.ACCENT).apply {
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
             minimumHeight = Ui.dp(c, 44)
             isClickable = true
@@ -92,22 +92,22 @@ class QueueActivity : Activity() {
 
         list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(list, Ui.lp(c))
-        emptyView = Ui.text(c, "Antrean kosong. Semua file sudah terkirim.", 14f, false, Ui.MUTED).apply {
+        emptyView = Ui.text(c, L.t("Antrean kosong. Semua file sudah terkirim."), 14f, false, Ui.MUTED).apply {
             gravity = Gravity.CENTER
             setPadding(0, Ui.dp(c, 24), 0, Ui.dp(c, 24))
         }
         col.addView(emptyView, Ui.lp(c))
 
-        clearBtn = Ui.button(c, "Kosongkan semua antrean", Ui.Kind.DANGER, 48) {
+        clearBtn = Ui.button(c, L.t("Kosongkan semua antrean"), Ui.Kind.DANGER, 48) {
             AlertDialog.Builder(this)
-                .setMessage("Hapus semua file di antrean? File yang belum terkirim tidak akan dikirim.")
-                .setPositiveButton("Hapus") { _, _ ->
+                .setMessage(L.t("Hapus semua file di antrean? File yang belum terkirim tidak akan dikirim."))
+                .setPositiveButton(L.t("Hapus")) { _, _ ->
                     val keep = Uploader.currentId
                     Queue.removeAll(Queue.all().map { it.id }.filter { it != keep })
                     shown = "-"
                     refresh()
                 }
-                .setNegativeButton("Batal", null)
+                .setNegativeButton(L.t("Batal"), null)
                 .show()
         }
         col.addView(clearBtn, Ui.lp(c, t = 16))
@@ -142,7 +142,7 @@ class QueueActivity : Activity() {
     private fun askFolder(title: String, current: String, ids: List<String>) {
         val ok = movable(ids)
         if (ok.isEmpty()) {
-            Toast.makeText(this, "File ini sedang dikirim, tunggu sebentar.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, L.t("File ini sedang dikirim, tunggu sebentar."), Toast.LENGTH_SHORT).show()
             return
         }
         val c: Context = this
@@ -153,7 +153,7 @@ class QueueActivity : Activity() {
             setText(current)
             setSelection(current.length)
         }
-        Ui.styleInput(c, box, "Nama folder, kosongkan = Tanpa folder")
+        Ui.styleInput(c, box, L.t("Nama folder, kosongkan = Tanpa folder"))
         val wrap = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(Ui.dp(c, 20), Ui.dp(c, 8), Ui.dp(c, 20), 0)
@@ -162,31 +162,31 @@ class QueueActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle(title)
             .setView(wrap)
-            .setPositiveButton("Pindahkan") { _, _ ->
+            .setPositiveButton(L.t("Pindahkan")) { _, _ ->
                 val f = box.text.toString().trim()
                 Queue.setFolder(ok, f)
                 shown = "-"
                 refresh()
-                Toast.makeText(this, "${ok.size} file akan dikirim ke ${Queue.label(f)}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, L.f("{} file akan dikirim ke {}", ok.size, Queue.label(f)), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Batal", null)
+            .setNegativeButton(L.t("Batal"), null)
             .show()
     }
 
     private fun askRemove(msg: String, ids: List<String>) {
         val ok = movable(ids)
         if (ok.isEmpty()) {
-            Toast.makeText(this, "File ini sedang dikirim, tunggu sebentar.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, L.t("File ini sedang dikirim, tunggu sebentar."), Toast.LENGTH_SHORT).show()
             return
         }
         AlertDialog.Builder(this)
             .setMessage(msg)
-            .setPositiveButton("Hapus") { _, _ ->
+            .setPositiveButton(L.t("Hapus")) { _, _ ->
                 Queue.removeAll(ok)
                 shown = "-"
                 refresh()
             }
-            .setNegativeButton("Batal", null)
+            .setNegativeButton(L.t("Batal"), null)
             .show()
     }
 
@@ -204,31 +204,31 @@ class QueueActivity : Activity() {
         val groups = Queue.groups()
         val cur = Uploader.currentId
         val total = groups.sumOf { it.second.size }
-        pauseBtn.text = if (Prefs.paused) "Lanjut" else "Jeda"
+        pauseBtn.text = if (Prefs.paused) L.t("Lanjut") else L.t("Jeda")
         val ctlOn = total > 0
         pauseBtn.visibility = if (ctlOn) View.VISIBLE else View.GONE
         routeBtn.visibility = if (ctlOn) View.VISIBLE else View.GONE
         val route = when {
             Net.current.isEmpty() -> ""
-            Net.viaRemote -> "\nJalur: Tailscale (lewat internet, bisa lebih lambat)"
-            else -> "\nJalur: jaringan lokal"
+            Net.viaRemote -> L.t("\nJalur: Tailscale (lewat internet, bisa lebih lambat)")
+            else -> L.t("\nJalur: jaringan lokal")
         }
         statusView.text = when {
-            total == 0 -> "Tidak ada file yang menunggu."
-            Prefs.paused -> "Dijeda. $total file menunggu. Ketuk Lanjut untuk mengirim.$route"
-            UploadService.running || cur.isNotEmpty() -> "$total file di antrean · ${Status.line}$route"
-            Prefs.autoSend -> "$total file menunggu PC. Terkirim sendiri begitu PC terjangkau."
-            else -> "$total file menunggu PC. Ketuk Kirim sekarang saat PC terjangkau."
+            total == 0 -> L.t("Tidak ada file yang menunggu.")
+            Prefs.paused -> L.f("Dijeda. {} file menunggu. Ketuk Lanjut untuk mengirim.{}", total, route)
+            UploadService.running || cur.isNotEmpty() -> L.f("{} file di antrean · {}{}", total, L.t(Status.line), route)
+            Prefs.autoSend -> L.f("{} file menunggu PC. Terkirim sendiri begitu PC terjangkau.", total)
+            else -> L.f("{} file menunggu PC. Ketuk Kirim sekarang saat PC terjangkau.", total)
         }
         emptyView.visibility = if (total == 0) View.VISIBLE else View.GONE
         clearBtn.visibility = if (total == 0) View.GONE else View.VISIBLE
 
         val folders = groups.map { it.first }
         val opened = effectiveOpen(folders)
-        countView.text = "${groups.size} FOLDER · $total FILE"
+        countView.text = L.f("{} FOLDER · {} FILE", groups.size, total)
         heads.visibility = if (total == 0) View.GONE else View.VISIBLE
         toggleAll.visibility = if (groups.size < 2) View.GONE else View.VISIBLE
-        toggleAll.text = if (opened.size >= groups.size) "Ciutkan semua" else "Buka semua"
+        toggleAll.text = if (opened.size >= groups.size) L.t("Ciutkan semua") else L.t("Buka semua")
         for ((_, bar) in bars) bar.progress = Xfer.percent()
 
         val sig = groups.joinToString("|") { g -> g.first + ":" + g.second.joinToString(",") { it.id } } + "#" + cur + "#" + opened.sorted().joinToString(",")
@@ -247,13 +247,13 @@ class QueueActivity : Activity() {
                 minimumHeight = Ui.dp(c, 52)
                 isClickable = true
                 isFocusable = true
-                contentDescription = "${Queue.label(folder)}, ${items.size} file, " + if (isOpen) "terbuka. Ketuk untuk menutup." else "tertutup. Ketuk untuk membuka."
+                contentDescription = L.f("{}, {} file, ", Queue.label(folder), items.size) + if (isOpen) L.t("terbuka. Ketuk untuk menutup.") else L.t("tertutup. Ketuk untuk membuka.")
                 setOnClickListener { toggleFolder(folder, folders) }
             }
             head.addView(IconView(c, Icon.FOLDER, Ui.ACCENT, 24, 2f))
             val ht = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 8), 0) }
             ht.addView(Ui.text(c, Queue.label(folder), 17f, true))
-            ht.addView(Ui.text(c, "${items.size} file · ${Xfer.size(items.sumOf { it.size })}", 13f, false, Ui.MUTED))
+            ht.addView(Ui.text(c, L.f("{} file · {}", items.size, Xfer.size(items.sumOf { it.size })), 13f, false, Ui.MUTED))
             if (sending && !isOpen) {
                 val bar = android.widget.ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal).apply {
                     max = 100
@@ -264,7 +264,7 @@ class QueueActivity : Activity() {
                 ht.addView(bar, Ui.lp(c, h = Ui.dp(c, 8), t = 6))
             }
             head.addView(ht, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            head.addView(Ui.text(c, if (sending) "Mengirim" else "Menunggu", 12f, true, if (sending) Ui.DEEP else Ui.MUTED).apply {
+            head.addView(Ui.text(c, if (sending) L.t("Mengirim") else L.t("Menunggu"), 12f, true, if (sending) Ui.DEEP else Ui.MUTED).apply {
                 background = Ui.rounded(c, if (sending) Ui.SOFT else Ui.FIELD, 999)
                 setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4))
             }, Ui.lp(c, Ui.WRAP, Ui.WRAP, r = 6))
@@ -273,11 +273,11 @@ class QueueActivity : Activity() {
 
             if (isOpen) {
                 val acts = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-                acts.addView(Ui.button(c, "Ganti folder", Ui.Kind.OUTLINE, 42) {
-                    askFolder("Pindahkan ${items.size} file dari ${Queue.label(folder)} ke", folder, items.map { it.id })
+                acts.addView(Ui.button(c, L.t("Ganti folder"), Ui.Kind.OUTLINE, 42) {
+                    askFolder(L.f("Pindahkan {} file dari {} ke", items.size, Queue.label(folder)), folder, items.map { it.id })
                 }, Ui.lp(c, 0, Ui.WRAP, r = 6, weight = 1f))
-                acts.addView(Ui.button(c, "Hapus folder ini", Ui.Kind.OUTLINE, 42) {
-                    askRemove("Hapus ${items.size} file tujuan ${Queue.label(folder)} dari antrean?", items.map { it.id })
+                acts.addView(Ui.button(c, L.t("Hapus folder ini"), Ui.Kind.OUTLINE, 42) {
+                    askRemove(L.f("Hapus {} file tujuan {} dari antrean?", items.size, Queue.label(folder)), items.map { it.id })
                 }, Ui.lp(c, 0, Ui.WRAP, l = 6, weight = 1f))
                 card.addView(acts, Ui.lp(c, t = 12))
 
@@ -286,12 +286,12 @@ class QueueActivity : Activity() {
                     val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                     val rt = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
                     rt.addView(Ui.text(c, Queue.shown(it), 14f, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE })
-                    rt.addView(Ui.text(c, Xfer.size(it.size) + if (it.id == cur) " · sedang dikirim" else "", 12f, false, if (it.id == cur) Ui.ACCENT else Ui.MUTED))
+                    rt.addView(Ui.text(c, Xfer.size(it.size) + if (it.id == cur) L.t(" · sedang dikirim") else "", 12f, false, if (it.id == cur) Ui.ACCENT else Ui.MUTED))
                     row.addView(rt, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
                     if (it.id != cur) {
                         val item = it
-                        row.addView(smallBtn(c, "Pindah", Ui.ACCENT) { askFolder("Pindahkan ${Queue.shown(item)} ke", item.folder, listOf(item.id)) })
-                        row.addView(smallBtn(c, "Hapus", Ui.DANGER) { askRemove("Hapus ${Queue.shown(item)} dari antrean?", listOf(item.id)) })
+                        row.addView(smallBtn(c, L.t("Pindah"), Ui.ACCENT) { askFolder(L.f("Pindahkan {} ke", Queue.shown(item)), item.folder, listOf(item.id)) })
+                        row.addView(smallBtn(c, L.t("Hapus"), Ui.DANGER) { askRemove(L.f("Hapus {} dari antrean?", Queue.shown(item)), listOf(item.id)) })
                     }
                     card.addView(row, Ui.lp(c, t = 6))
                 }

@@ -189,7 +189,7 @@ object Peer {
         val key = "$hp|${l.id}"
         val t = proven[key]
         if (t == null || System.currentTimeMillis() - t > 300_000) {
-            verify("${u.protocol}://$hp", l) ?: throw NetError(421, "Perangkat di alamat ini tidak bisa membuktikan dirinya. Kiriman ditahan dulu.")
+            verify("${u.protocol}://$hp", l) ?: throw NetError(421, L.t("Perangkat di alamat ini tidak bisa membuktikan dirinya. Kiriman ditahan dulu."))
             proven[key] = System.currentTimeMillis()
         }
         c.setRequestProperty("X-DBP-From", myId)
@@ -197,7 +197,7 @@ object Peer {
     }
 
     private fun fail(code: Int, j: JSONObject, fallback: String): NetError {
-        if (code == 401 && j.optString("error") == "not_paired") return NetError(401, "Sambungan diputus laptop. Sambungkan lagi di tab Perangkat.")
+        if (code == 401 && j.optString("error") == "not_paired") return NetError(401, L.t("Sambungan diputus laptop. Sambungkan lagi di tab Perangkat."))
         return NetError(code, j.optString("message").ifEmpty { j.optString("detail").ifEmpty { fallback } })
     }
 
@@ -218,10 +218,10 @@ object Peer {
     }
 
     fun pairStart(base: String): Pairing {
-        val inf = info(base) ?: throw NetError(404, "Laptop ini masih DropBridge versi lama. Perbarui dulu DropBridge di laptop.")
+        val inf = info(base) ?: throw NetError(404, L.t("Laptop ini masih DropBridge versi lama. Perbarui dulu DropBridge di laptop."))
         val nonce = hex(ByteArray(16).also { SecureRandom().nextBytes(it) })
         val r = http("POST", "$base/dbp/1/pair/start", JSONObject().put("from", who()).put("nonce", nonce), null)
-        if (r.first != 200) throw fail(r.first, r.second, "Laptop menolak permintaan sambung (${r.first}).")
+        if (r.first != 200) throw fail(r.first, r.second, L.f("Laptop menolak permintaan sambung ({}).", r.first))
         val id = r.second.optString("id")
         return Pairing(base, r.second.optString("pair"), code(myId, id, nonce, r.second.optString("nonce")), id,
             r.second.optString("name").ifEmpty { inf.optString("name") }, inf.optString("pc_id"))
@@ -235,8 +235,8 @@ object Peer {
             return true
         }
         if (r.first == 200) return false
-        if (r.first == 403) throw NetError(403, "${p.name} menolak permintaan sambung.")
-        throw fail(r.first, r.second, "Waktu sambung habis. Coba lagi.")
+        if (r.first == 403) throw NetError(403, L.f("{} menolak permintaan sambung.", p.name))
+        throw fail(r.first, r.second, L.t("Waktu sambung habis. Coba lagi."))
     }
 
     /** Putus: beri tahu laptop (bila terjangkau), lalu hapus di HP. */
@@ -307,18 +307,18 @@ object Peer {
         if (folder != null) body.put("folder", folder)
         if (item != null && item.mode.isNotEmpty()) body.put("name_mode", "otomatis").put("seq", Queue.seqBase(item))
         val r = http("POST", "$base/dbp/1/offer", body, l, timeout = 15000)
-        if (r.first !in 200..299) throw fail(r.first, r.second, "Kiriman ditolak (${r.first}).")
+        if (r.first !in 200..299) throw fail(r.first, r.second, L.f("Kiriman ditolak ({}).", r.first))
         var o = r.second
         val end = System.currentTimeMillis() + 130_000
         while (o.optString("status") == "pending" && System.currentTimeMillis() < end) {
             val s = http("GET", "$base/dbp/1/offer/${o.optString("offer")}", null, l, timeout = 35000)
-            if (s.first !in 200..299) throw fail(s.first, s.second, "Kiriman habis waktunya.")
+            if (s.first !in 200..299) throw fail(s.first, s.second, L.t("Kiriman habis waktunya."))
             o = s.second.put("offer", o.optString("offer"))
         }
         when (o.optString("status")) {
             "accepted" -> return o
-            "rejected" -> throw NetError(403, "Kiriman ditolak.")
-            else -> throw NetError(408, "Tidak dijawab. Coba lagi.")
+            "rejected" -> throw NetError(403, L.t("Kiriman ditolak."))
+            else -> throw NetError(408, L.t("Tidak dijawab. Coba lagi."))
         }
     }
 
@@ -361,7 +361,7 @@ object Peer {
                 val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
                 val j = try { JSONObject(text) } catch (e: Exception) { JSONObject() }
                 if (code == 409 && j.has("received") && tries < 4) { offset = j.optLong("received"); continue }
-                if (code !in 200..299) throw fail(code, j, "Gagal ($code)")
+                if (code !in 200..299) throw fail(code, j, L.f("Gagal ({})", code))
                 if (!j.has("saved") && tries < 4) { offset = j.optLong("received", offset); continue }
                 return j
             } finally {
@@ -397,14 +397,14 @@ object Peer {
     fun sendEach(base: String, l: Link?, name: String, files: List<Pair<File, String>>, onStep: (String) -> Unit, onSent: (Int) -> Unit): Int {
         val arr = JSONArray()
         files.forEachIndexed { i, (f, nm) -> arr.put(JSONObject().put("fid", "f${i + 1}").put("name", nm).put("size", f.length())) }
-        onStep(if (l == null) "Menunggu $name menekan Terima…" else "Menghubungi $name…")
+        onStep(if (l == null) L.f("Menunggu {} menekan Terima…", name) else L.f("Menghubungi {}…", name))
         val o = offer(base, l, arr, null, null)
         val skip = o.optJSONArray("skip")?.let { s -> (0 until s.length()).map { s.optString(it) }.toSet() } ?: emptySet()
         var n = 0
         files.forEachIndexed { i, (f, name) ->
             val fid = "f${i + 1}"
             if (fid in skip) { onSent(i); return@forEachIndexed }
-            onStep("Mengirim ${i + 1} dari ${files.size}: $name")
+            onStep(L.f("Mengirim {} dari {}: {}", i + 1, files.size, name))
             put(base, l, o.optString("offer"), fid, f) {}
             onSent(i)
             n++

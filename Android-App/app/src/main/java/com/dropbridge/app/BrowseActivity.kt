@@ -80,8 +80,8 @@ class BrowseActivity : Activity() {
         get() = sp.getBoolean("ggrid", true) // isi folder: foto paling enak dilihat sebagai kotak
         set(v) { sp.edit().putBoolean("ggrid", v).apply() }
 
-    private val folderSorts = listOf("new" to "Terbaru diubah", "old" to "Terlama diubah", "az" to "Nama A–Z", "za" to "Nama Z–A", "big" to "Ukuran terbesar")
-    private val fileSorts = listOf("new" to "Terbaru diambil", "old" to "Terlama diambil", "az" to "Nama A–Z", "za" to "Nama Z–A", "big" to "Ukuran terbesar")
+    private val folderSorts = listOf("new" to L.t("Terbaru diubah"), "old" to L.t("Terlama diubah"), "az" to L.t("Nama A–Z"), "za" to L.t("Nama Z–A"), "big" to L.t("Ukuran terbesar"))
+    private val fileSorts = listOf("new" to L.t("Terbaru diambil"), "old" to L.t("Terlama diambil"), "az" to L.t("Nama A–Z"), "za" to L.t("Nama Z–A"), "big" to L.t("Ukuran terbesar"))
     private val coll: Collator = Collator.getInstance(Locale("id")).apply { strength = Collator.PRIMARY }
 
     // ---------- Format ----------
@@ -89,17 +89,17 @@ class BrowseActivity : Activity() {
         if (ts <= 0) return ""
         val d = System.currentTimeMillis() / 1000.0 - ts
         return when {
-            d < 45 -> "baru saja"
-            d < 3600 -> "${(d / 60).toInt()} mnt lalu"
-            d < 86400 -> "${(d / 3600).toInt()} jam lalu"
-            else -> SimpleDateFormat("d MMM, HH.mm", Locale("id")).format(Date((ts * 1000).toLong()))
+            d < 45 -> L.t("baru saja")
+            d < 3600 -> L.f("{} mnt lalu", (d / 60).toInt())
+            d < 86400 -> L.f("{} jam lalu", (d / 3600).toInt())
+            else -> SimpleDateFormat("d MMM, HH.mm", L.locale()).format(Date((ts * 1000).toLong()))
         }
     }
 
     private fun setStatus(msg: String) {
         val c: Context = this
         val bad = msg.contains("GAGAL") || msg.contains("Gagal") || msg.contains("tidak ditemukan")
-        status.text = msg
+        status.text = L.t(msg)
         status.setTextColor(if (bad) Ui.AMBER_TX else Ui.DEEP)
         status.background = Ui.rounded(c, if (bad) Ui.AMBER_BG else Ui.SOFT, 14)
         status.visibility = if (msg.isEmpty()) View.GONE else View.VISIBLE
@@ -109,7 +109,7 @@ class BrowseActivity : Activity() {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         val c: Context = this
-        scr = Ui.screen(this, "File di PC", "Menyambung ke PC...", back = false, nav = Ui.TAB_FILES, onRefresh = { reload() })
+        scr = Ui.screen(this, L.t("File di PC"), L.t("Menyambung ke PC..."), back = false, nav = Ui.TAB_FILES, onRefresh = { reload() })
         builtDark = Ui.dark
         status = Ui.text(c, "", 14f, true, Ui.DEEP).apply {
             setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
@@ -149,7 +149,7 @@ class BrowseActivity : Activity() {
 
     private var loadedAt = 0L
     private fun stamp(): String =
-        if (loadedAt == 0L) "" else " · diperbarui " + java.text.SimpleDateFormat("HH.mm", java.util.Locale("id")).format(java.util.Date(loadedAt))
+        if (loadedAt == 0L) "" else L.t(" · diperbarui ") + java.text.SimpleDateFormat("HH.mm", java.util.Locale("id")).format(java.util.Date(loadedAt))
 
     private fun connectAndLoad() {
         scr.spin(true)
@@ -171,7 +171,7 @@ class BrowseActivity : Activity() {
 
     private fun load() {
         scr.subtitle.visibility = View.VISIBLE
-        if (folder == null) scr.subtitle.text = "Memuat..."
+        if (folder == null) scr.subtitle.text = L.t("Memuat...")
         val f = folder
         Thread {
             try {
@@ -186,7 +186,7 @@ class BrowseActivity : Activity() {
                         o.optString("parent", if (name.contains('/')) name.substringBeforeLast('/') else ""), o.optInt("subs")))
                 }
                 val r = d.optJSONObject("root")
-                val rootRow = if (r != null && r.optInt("count") > 0) FolderRow("Tanpa folder", r.optInt("count"), r.optLong("size"), r.optDouble("modified", 0.0), true) else null
+                val rootRow = if (r != null && r.optInt("count") > 0) FolderRow(L.t("Tanpa folder"), r.optInt("count"), r.optLong("size"), r.optDouble("modified", 0.0), true) else null
                 Prefs.folders = rows.map { it.name }
                 loadedAt = System.currentTimeMillis()
                 if (f == null) {
@@ -239,7 +239,7 @@ class BrowseActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             isClickable = true
             isFocusable = true
-            contentDescription = "Urutkan: $sortLabel"
+            contentDescription = L.f("Urutkan: {}", sortLabel)
             background = Ui.ripple(c, Color.TRANSPARENT, 12)
             minimumHeight = Ui.dp(c, 44)
             setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 8), 0)
@@ -253,7 +253,7 @@ class BrowseActivity : Activity() {
             row.addView(FrameLayout(c).apply {
                 isClickable = true
                 isFocusable = true
-                contentDescription = "Folder baru di sini"
+                contentDescription = L.t("Folder baru di sini")
                 background = Ui.ripple(c, Ui.CARD, 12, Ui.LINE)
                 setOnClickListener { onNew() }
                 addView(icon(c, Icon.FOLDER_PLUS, Ui.ACCENT, 20), FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), Gravity.CENTER))
@@ -264,7 +264,7 @@ class BrowseActivity : Activity() {
             background = Ui.rounded(c, Ui.CARD, 12, Ui.LINE)
             setPadding(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3))
         }
-        for ((isGrid, ic, label) in listOf(Triple(false, Icon.LIST, "Tampilan daftar"), Triple(true, Icon.GRID, "Tampilan ikon"))) {
+        for ((isGrid, ic, label) in listOf(Triple(false, Icon.LIST, L.t("Tampilan daftar")), Triple(true, Icon.GRID, L.t("Tampilan ikon")))) {
             val on = isGrid == grid
             seg.addView(FrameLayout(c).apply {
                 isClickable = true
@@ -292,7 +292,7 @@ class BrowseActivity : Activity() {
             setPadding(Ui.dp(c, 20), Ui.dp(c, 10), Ui.dp(c, 20), Ui.dp(c, 24))
         }
         box.addView(View(c).apply { background = Ui.rounded(c, Ui.LINE, 4) }, LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = Ui.dp(c, 12) })
-        box.addView(Ui.text(c, "Urutkan", 18f, true), Ui.lp(c, b = 4))
+        box.addView(Ui.text(c, L.t("Urutkan"), 18f, true), Ui.lp(c, b = 4))
         for ((i, o) in opts.withIndex()) {
             val on = o.first == cur
             if (i > 0) box.addView(View(c).apply { setBackgroundColor(Ui.DIVIDER) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1)))
@@ -304,7 +304,7 @@ class BrowseActivity : Activity() {
                 minimumHeight = Ui.dp(c, 52)
                 setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 8), 0)
                 background = Ui.ripple(c, Ui.CARD, 10)
-                contentDescription = o.second + if (on) ", dipilih" else ""
+                contentDescription = o.second + if (on) L.t(", dipilih") else ""
                 setOnClickListener { d.dismiss(); if (!on) pick(o.first) }
             }
             row.addView(Ui.text(c, o.second, 16f, on), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
@@ -353,25 +353,25 @@ class BrowseActivity : Activity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT
             setSingleLine()
         }
-        Ui.styleInput(c, box, "Nama folder, mis. 30-4")
+        Ui.styleInput(c, box, L.t("Nama folder, mis. 30-4"))
         val wrap = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(Ui.dp(c, 20), Ui.dp(c, 4), Ui.dp(c, 20), 0)
-            addView(Ui.text(c, "di " + if (parent.isEmpty()) "File (tingkat atas)" else "File › " + pathLabel(parent), 13f, false, Ui.MUTED), Ui.lp(c, b = 10))
+            addView(Ui.text(c, L.t("di ") + if (parent.isEmpty()) L.t("File (tingkat atas)") else L.t("File › ") + pathLabel(parent), 13f, false, Ui.MUTED), Ui.lp(c, b = 10))
             addView(box, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         }
         val dlg = android.app.AlertDialog.Builder(this)
-            .setTitle("Folder baru")
+            .setTitle(L.t("Folder baru"))
             .setView(wrap)
-            .setPositiveButton("Buat", null)
-            .setNegativeButton("Batal", null)
+            .setPositiveButton(L.t("Buat"), null)
+            .setNegativeButton(L.t("Batal"), null)
             .create()
         dlg.setOnShowListener {
             box.requestFocus()
             dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val nm = box.text.toString().trim()
                 if (nm.isEmpty() || nm.contains('/') || nm.contains('\\')) {
-                    box.error = if (nm.isEmpty()) "Isi nama folder" else "Nama tidak boleh berisi / atau \\"
+                    box.error = if (nm.isEmpty()) L.t("Isi nama folder") else L.t("Nama tidak boleh berisi / atau \\")
                     return@setOnClickListener
                 }
                 val full = if (parent.isEmpty()) nm else "$parent/$nm"
@@ -380,13 +380,13 @@ class BrowseActivity : Activity() {
                         val made = Net.createFolder(base, token, full)
                         runOnUiThread {
                             dlg.dismiss()
-                            Toast.makeText(c, "Folder dibuat: ${pathLabel(made)}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(c, L.f("Folder dibuat: {}", pathLabel(made)), Toast.LENGTH_SHORT).show()
                             folder = made
                             showFilesLoading()
                             load()
                         }
                     } catch (e: Exception) {
-                        runOnUiThread { box.error = e.message ?: "Gagal membuat folder" }
+                        runOnUiThread { box.error = L.tn(e.message) ?: L.t("Gagal membuat folder") }
                     }
                 }.start()
             }
@@ -412,11 +412,11 @@ class BrowseActivity : Activity() {
     private fun showFolders() {
         val c: Context = this
         body.removeAllViews()
-        scr.title.text = "File di PC"
+        scr.title.text = L.t("File di PC")
         scr.subtitle.visibility = View.VISIBLE
         val top = folders.count { it.parent.isEmpty() }
-        scr.subtitle.text = (if (folders.isEmpty() && root == null) "Belum ada folder di PC" else "$top folder") + stamp()
-        val search = Ui.input(c, "Cari folder", android.text.InputType.TYPE_CLASS_TEXT, query)
+        scr.subtitle.text = (if (folders.isEmpty() && root == null) L.t("Belum ada folder di PC") else L.f("{} folder", top)) + stamp()
+        val search = Ui.input(c, L.t("Cari folder"), android.text.InputType.TYPE_CLASS_TEXT, query)
         body.addView(search, Ui.lp(c, b = 6))
         body.addView(toolbar(c, folderSorts.first { it.first == folderSort }.second, folderGrid,
             onSort = { sortSheet(folderSorts, folderSort) { folderSort = it; showFolders() } },
@@ -429,9 +429,9 @@ class BrowseActivity : Activity() {
             // Tanpa pencarian: folder tingkat atas. Dengan pencarian: semua tingkat, tampil jalur lengkap.
             val shown = ArrayList(sorted(folders.filter { if (q.isEmpty()) it.parent.isEmpty() else it.name.lowercase().contains(q) }, folderSort, { it.name }, { it.size }, { it.modified }))
             val r = root
-            if (r != null && (q.isEmpty() || "tanpa folder".contains(q))) shown.add(0, r)  // "Tanpa folder" selalu paling atas
+            if (r != null && (q.isEmpty() || ("tanpa folder".contains(q) || L.t("Tanpa folder").lowercase().contains(q)))) shown.add(0, r)  // "Tanpa folder" selalu paling atas
             if (shown.isEmpty()) {
-                list.addView(Ui.text(c, if (q.isEmpty()) "Belum ada folder. Kirim file ke sebuah nama folder dan folder itu dibuat otomatis." else "Tidak ada folder yang cocok.", 14f, false, Ui.MUTED).apply {
+                list.addView(Ui.text(c, if (q.isEmpty()) L.t("Belum ada folder. Kirim file ke sebuah nama folder dan folder itu dibuat otomatis.") else L.t("Tidak ada folder yang cocok."), 14f, false, Ui.MUTED).apply {
                     gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 24), 0, Ui.dp(c, 24))
                 })
                 return
@@ -466,7 +466,7 @@ class BrowseActivity : Activity() {
 
     private fun folderSub(f: FolderRow, withTime: Boolean): String {
         val t = if (withTime && !f.root) fmtTime(f.modified) else ""
-        return (if (f.subs > 0) "${f.subs} folder · " else "") + "${f.count} file · ${Xfer.size(f.size)}" + if (t.isNotEmpty()) " · $t" else ""
+        return (if (f.subs > 0) L.f("{} folder · ", f.subs) else "") + L.f("{} file · {}", f.count, Xfer.size(f.size)) + if (t.isNotEmpty()) " · $t" else ""
     }
 
     private fun folderIcon(c: Context, f: FolderRow, box: Int, ic: Int): FrameLayout =
@@ -492,7 +492,7 @@ class BrowseActivity : Activity() {
         col.addView(Ui.text(c, folderSub(f, true), 12f, false, Ui.MUTED).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
         main.addView(col, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         row.addView(main, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        row.addView(dotsButton(c, "Pilihan untuk ${f.name}") { folderMenu(f, it) }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)))
+        row.addView(dotsButton(c, L.f("Pilihan untuk {}", f.name)) { folderMenu(f, it) }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)))
         return row
     }
 
@@ -508,9 +508,9 @@ class BrowseActivity : Activity() {
         }
         main.addView(folderIcon(c, f, 0, 34), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 78)).apply { bottomMargin = Ui.dp(c, 10) })
         main.addView(Ui.text(c, if (full) pathLabel(f.name) else f.label, 14f, true).apply { maxLines = 2; minLines = 2; ellipsize = TextUtils.TruncateAt.END })
-        main.addView(Ui.text(c, (if (f.subs > 0) "${f.subs} folder · " else "") + "${f.count} file", 12f, false, Ui.MUTED))
+        main.addView(Ui.text(c, (if (f.subs > 0) L.f("{} folder · ", f.subs) else "") + L.f("{} file", f.count), 12f, false, Ui.MUTED))
         frame.addView(main, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-        frame.addView(dotsButton(c, "Pilihan untuk ${f.name}") { folderMenu(f, it) }.apply { background = Ui.ripple(c, Ui.CARD, 22) },
+        frame.addView(dotsButton(c, L.f("Pilihan untuk {}", f.name)) { folderMenu(f, it) }.apply { background = Ui.ripple(c, Ui.CARD, 22) },
             FrameLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44), Gravity.TOP or Gravity.END).apply { topMargin = Ui.dp(c, 4); rightMargin = Ui.dp(c, 2) })
         return frame
     }
@@ -519,16 +519,16 @@ class BrowseActivity : Activity() {
     private fun showFilesLoading() {
         files = emptyList()
         body.removeAllViews()
-        body.addView(Ui.text(this, "Memuat...", 14f, false, Ui.MUTED), Ui.lp(this))
+        body.addView(Ui.text(this, L.t("Memuat..."), 14f, false, Ui.MUTED), Ui.lp(this))
     }
 
     private fun showFiles(f: String) {
         val c: Context = this
         body.removeAllViews()
         slots.clear()
-        scr.title.text = "File di PC"
-        scr.subtitle.text = "${folders.count { it.parent.isEmpty() }} folder" + stamp()
-        val label = if (f.isEmpty()) "Tanpa folder" else f.substringAfterLast('/')
+        scr.title.text = L.t("File di PC")
+        scr.subtitle.text = L.f("{} folder", folders.count { it.parent.isEmpty() }) + stamp()
+        val label = if (f.isEmpty()) L.t("Tanpa folder") else f.substringAfterLast('/')
         val parentPath = if (f.contains('/')) f.substringBeforeLast('/') else null
         val subs = if (f.isEmpty()) emptyList() else sorted(folders.filter { it.parent == f }, folderSort, { it.name }, { it.size }, { it.modified })
 
@@ -547,7 +547,7 @@ class BrowseActivity : Activity() {
                     setOnClickListener { folder = target; if (target != null) showFilesLoading(); load() }
                 }
             }
-            crumbs.addView(crumb("File", null, false))
+            crumbs.addView(crumb(L.t("File"), null, false))
             parts.forEachIndexed { i, x ->
                 crumbs.addView(Ui.text(c, "  ›  ", 13f, false, Ui.MUTED))
                 crumbs.addView(crumb(x, parts.take(i + 1).joinToString("/"), i == parts.size - 1))
@@ -560,23 +560,23 @@ class BrowseActivity : Activity() {
         head.addView(FrameLayout(c).apply {
             isClickable = true
             isFocusable = true
-            contentDescription = if (parentPath != null) "Kembali ke ${pathLabel(parentPath)}" else "Kembali ke semua folder"
+            contentDescription = if (parentPath != null) L.f("Kembali ke {}", pathLabel(parentPath)) else L.t("Kembali ke semua folder")
             background = Ui.ripple(c, Ui.CARD, 14, Ui.LINE)
             setOnClickListener { folder = parentPath; if (parentPath != null) showFilesLoading(); load() }
             addView(icon(c, Icon.BACK, Ui.INK, 22, 2.2f), FrameLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22), Gravity.CENTER))
         }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)).apply { rightMargin = Ui.dp(c, 12) })
         val tcol = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         tcol.addView(Ui.text(c, label, 19f, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
-        tcol.addView(Ui.text(c, (if (subs.isNotEmpty()) "${subs.size} folder · " else "") + "${files.size} file · ${Xfer.size(files.sumOf { it.size })}", 13f, false, Ui.MUTED))
+        tcol.addView(Ui.text(c, (if (subs.isNotEmpty()) L.f("{} folder · ", subs.size) else "") + L.f("{} file · {}", files.size, Xfer.size(files.sumOf { it.size })), 13f, false, Ui.MUTED))
         head.addView(tcol, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         if (f.isNotEmpty()) {
-            head.addView(dotsButton(c, "Pilihan folder", Ui.INK) { v ->
+            head.addView(dotsButton(c, L.t("Pilihan folder"), Ui.INK) { v ->
                 popup(v, listOf("Unduh semua (ZIP)" to { enqueue("$base/api/folders/${encPath(f)}/zip", "$label.zip", "DropBridge") },
                     "Unduh semua file" to { for (r in files) download(f, r.name, r.size) }))
             }.apply { background = Ui.ripple(c, Ui.CARD, 14, Ui.LINE) }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)).apply { leftMargin = Ui.dp(c, 8) })
         }
         body.addView(head, Ui.lp(c, b = 12))
-        body.addView(Ui.iconButton(c, Icon.UP, "Kirim ke folder ini", Ui.Kind.PRIMARY, 52) { sendHere(f) }, Ui.lp(c, b = 6))
+        body.addView(Ui.iconButton(c, Icon.UP, L.t("Kirim ke folder ini"), Ui.Kind.PRIMARY, 52) { sendHere(f) }, Ui.lp(c, b = 6))
         body.addView(toolbar(c, fileSorts.first { it.first == fileSort }.second, fileGrid,
             onSort = { sortSheet(fileSorts, fileSort) { fileSort = it; showFiles(f) } },
             onView = { fileGrid = it; showFiles(f) },
@@ -584,12 +584,12 @@ class BrowseActivity : Activity() {
 
         // Subfolder di atas, file di bawah
         if (subs.isNotEmpty()) {
-            body.addView(Ui.text(c, "Folder", 13f, true, Ui.MUTED), Ui.lp(c, t = 4, b = 6))
+            body.addView(Ui.text(c, L.t("Folder"), 13f, true, Ui.MUTED), Ui.lp(c, t = 4, b = 6))
             folderList(c, body, subs, false)
-            if (files.isNotEmpty()) body.addView(Ui.text(c, "File", 13f, true, Ui.MUTED), Ui.lp(c, t = 10, b = 6))
+            if (files.isNotEmpty()) body.addView(Ui.text(c, L.t("File"), 13f, true, Ui.MUTED), Ui.lp(c, t = 10, b = 6))
         }
         if (files.isEmpty()) {
-            if (subs.isEmpty()) body.addView(Ui.text(c, "Folder ini kosong. Ketuk Kirim ke folder ini, atau buat subfolder dengan ikon folder+.", 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 24), 0, Ui.dp(c, 24)) }, Ui.lp(c))
+            if (subs.isEmpty()) body.addView(Ui.text(c, L.t("Folder ini kosong. Ketuk Kirim ke folder ini, atau buat subfolder dengan ikon folder+."), 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 24), 0, Ui.dp(c, 24)) }, Ui.lp(c))
             return
         }
         val shown = sorted(files, fileSort, { it.name }, { it.size }, { it.modified })
@@ -615,7 +615,7 @@ class BrowseActivity : Activity() {
         if (isImage(r)) { viewer(f, shown.filter { isImage(it) }, r); return }
         val e = Downloaded.get(this, f, r.name)
         when {
-            Downloaded.running.containsKey(Downloaded.key(f, r.name)) -> Toast.makeText(this, "Masih diunduh...", Toast.LENGTH_SHORT).show()
+            Downloaded.running.containsKey(Downloaded.key(f, r.name)) -> Toast.makeText(this, L.t("Masih diunduh..."), Toast.LENGTH_SHORT).show()
             e != null -> localSheet(f, r, e)
             else -> download(f, r.name, r.size)
         }
@@ -625,10 +625,10 @@ class BrowseActivity : Activity() {
         val e = Downloaded.get(this, f, r.name)
         val items = ArrayList<Pair<String, () -> Unit>>()
         if (e != null) {
-            items.add((if (Downloaded.isApk(e.name)) "Pasang" else "Buka di HP") to { Downloaded.open(this, e) })
+            items.add((if (Downloaded.isApk(e.name)) L.t("Pasang") else L.t("Buka di HP")) to { Downloaded.open(this, e) })
             items.add("Buka lokasi file" to { Downloaded.showLocation(this, e) })
         }
-        items.add((if (e != null) "Unduh ulang" else "Unduh") to { if (e != null) Downloaded.deleteLocal(this, e); download(f, r.name, r.size) })
+        items.add((if (e != null) L.t("Unduh ulang") else L.t("Unduh")) to { if (e != null) Downloaded.deleteLocal(this, e); download(f, r.name, r.size) })
         items.add("Bagikan" to { if (e != null) Downloaded.share(this, e) else share(f, r.name) })
         popup(anchor, items)
     }
@@ -685,39 +685,39 @@ class BrowseActivity : Activity() {
     private fun localSheet(f: String, r: FileRow, e: Downloaded.Entry) {
         val c: Context = this
         val newer = e.size != r.size
-        val (d, box) = Ui.sheet(this, if (newer) "Ada versi baru" else "Sudah di HP")
+        val (d, box) = Ui.sheet(this, if (newer) L.t("Ada versi baru") else L.t("Sudah di HP"))
         val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val pic = withIndicator(c, f, r, picView(c, f, r, 12f).apply { background = Ui.rounded(c, Ui.FIELD, 12) }, 56, register = false)
         head.addView(pic, LinearLayout.LayoutParams(Ui.dp(c, 60), Ui.dp(c, 60)).apply { rightMargin = Ui.dp(c, 12) })
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(Ui.text(c, r.name, 16f, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.MIDDLE })
         if (newer) {
-            col.addView(Ui.text(c, "Ada versi baru di laptop", 13f, true, Ui.WARN_TX))
-            col.addView(Ui.text(c, "Di HP ${Xfer.size(e.size)} · di laptop ${Xfer.size(r.size)} (${fmtTime(r.modified)})", 12f, false, Ui.MUTED))
+            col.addView(Ui.text(c, L.t("Ada versi baru di laptop"), 13f, true, Ui.WARN_TX))
+            col.addView(Ui.text(c, L.f("Di HP {} · di laptop {} ({})", Xfer.size(e.size), Xfer.size(r.size), fmtTime(r.modified)), 12f, false, Ui.MUTED))
         } else {
-            col.addView(Ui.text(c, Xfer.size(r.size) + " · sudah di HP", 13f, false, Ui.MUTED))
+            col.addView(Ui.text(c, Xfer.size(r.size) + L.t(" · sudah di HP"), 13f, false, Ui.MUTED))
             col.addView(Ui.mono(Ui.text(c, e.rel.trimEnd('/') + "/", 12f, false, Ui.MUTED)))
         }
         head.addView(col, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         box.addView(head, Ui.lp(c, t = 4, b = 6))
         val apk = Downloaded.isApk(e.name)
         if (newer) {
-            box.addView(Ui.iconButton(c, Icon.DOWN, "Unduh versi baru", Ui.Kind.PRIMARY, 56) {
+            box.addView(Ui.iconButton(c, Icon.DOWN, L.t("Unduh versi baru"), Ui.Kind.PRIMARY, 56) {
                 d.dismiss(); Downloaded.deleteLocal(this, e); download(f, r.name, r.size)
             }, Ui.lp(c, t = 8))
             val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-            row.addView(Ui.button(c, if (apk) "Pasang yang di HP" else "Buka yang di HP", Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.open(this, e) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.dp(c, 5) })
-            row.addView(Ui.button(c, "Lokasi file", Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.showLocation(this, e) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.dp(c, 5) })
+            row.addView(Ui.button(c, if (apk) L.t("Pasang yang di HP") else L.t("Buka yang di HP"), Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.open(this, e) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.dp(c, 5) })
+            row.addView(Ui.button(c, L.t("Lokasi file"), Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.showLocation(this, e) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.dp(c, 5) })
             box.addView(row, Ui.lp(c, t = 10))
-            box.addView(Ui.button(c, "Bagikan", Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.share(this, e) }, Ui.lp(c, t = 10))
+            box.addView(Ui.button(c, L.t("Bagikan"), Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.share(this, e) }, Ui.lp(c, t = 10))
         } else {
-            box.addView(Ui.iconButton(c, if (apk) Icon.DOWN else Icon.FOLDER, if (apk) "Pasang" else "Buka", Ui.Kind.PRIMARY, 56) { d.dismiss(); Downloaded.open(this, e) }, Ui.lp(c, t = 8))
-            box.addView(Ui.iconButton(c, Icon.FOLDER, "Buka lokasi file", Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.showLocation(this, e) }, Ui.lp(c, t = 10))
+            box.addView(Ui.iconButton(c, if (apk) Icon.DOWN else Icon.FOLDER, if (apk) L.t("Pasang") else L.t("Buka"), Ui.Kind.PRIMARY, 56) { d.dismiss(); Downloaded.open(this, e) }, Ui.lp(c, t = 8))
+            box.addView(Ui.iconButton(c, Icon.FOLDER, L.t("Buka lokasi file"), Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.showLocation(this, e) }, Ui.lp(c, t = 10))
             val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-            row.addView(Ui.button(c, "Bagikan", Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.share(this, e) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.dp(c, 5) })
-            row.addView(Ui.button(c, "Unduh ulang", Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.deleteLocal(this, e); download(f, r.name, r.size) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.dp(c, 5) })
+            row.addView(Ui.button(c, L.t("Bagikan"), Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.share(this, e) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.dp(c, 5) })
+            row.addView(Ui.button(c, L.t("Unduh ulang"), Ui.Kind.OUTLINE, 52) { d.dismiss(); Downloaded.deleteLocal(this, e); download(f, r.name, r.size) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.dp(c, 5) })
             box.addView(row, Ui.lp(c, t = 10))
-            if (apk) box.addView(Ui.text(c, "Pertama kali, Android meminta izin \"Pasang aplikasi dari DropBridge\". Cukup sekali.", 13f, false, Ui.MUTED), Ui.lp(c, t = 10))
+            if (apk) box.addView(Ui.text(c, L.t("Pertama kali, Android meminta izin \"Pasang aplikasi dari DropBridge\". Cukup sekali."), 13f, false, Ui.MUTED), Ui.lp(c, t = 10))
         }
         d.show()
     }
@@ -743,7 +743,7 @@ class BrowseActivity : Activity() {
             col.addView(Ui.text(c, r.name, 11f, true).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE; gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 6), 0, 0) })
             sq.addView(col, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         }
-        val dots = dotsButton(c, "Pilihan untuk ${r.name}", if (r.thumb) Ui.WHITE else Ui.MUTED) { fileMenu(f, r, it) }
+        val dots = dotsButton(c, L.f("Pilihan untuk {}", r.name), if (r.thumb) Ui.WHITE else Ui.MUTED) { fileMenu(f, r, it) }
         if (r.thumb) dots.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.argb(115, 11, 31, 28)) }
         sq.addView(dots, FrameLayout.LayoutParams(Ui.dp(c, 34), Ui.dp(c, 34), Gravity.TOP or Gravity.END).apply { topMargin = Ui.dp(c, 4); rightMargin = Ui.dp(c, 4) })
         return sq
@@ -766,7 +766,7 @@ class BrowseActivity : Activity() {
         col.addView(Ui.text(c, Xfer.size(r.size) + " · " + fmtTime(r.modified), 12f, false, Ui.MUTED))
         main.addView(col, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         row.addView(main, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        row.addView(dotsButton(c, "Pilihan untuk ${r.name}") { fileMenu(f, r, it) }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)))
+        row.addView(dotsButton(c, L.f("Pilihan untuk {}", r.name)) { fileMenu(f, r, it) }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)))
         return row
     }
 
@@ -826,9 +826,9 @@ class BrowseActivity : Activity() {
         bar.addView(title)
         bar.addView(pos, Ui.lp(c, b = 10))
         val acts = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        acts.addView(Ui.iconButton(c, Icon.DOWN, "Unduh", Ui.Kind.PRIMARY, 46) { download(f, list[idx].name) }, Ui.lp(c, 0, Ui.WRAP, r = 6, weight = 1f))
-        acts.addView(Ui.iconButton(c, Icon.SHARE, "Bagikan", Ui.Kind.SOFT, 46) { share(f, list[idx].name) }, Ui.lp(c, 0, Ui.WRAP, l = 6, r = 6, weight = 1f))
-        acts.addView(Ui.button(c, "Tutup", Ui.Kind.OUTLINE, 46) { d.dismiss() }, Ui.lp(c, Ui.WRAP, Ui.WRAP, l = 6))
+        acts.addView(Ui.iconButton(c, Icon.DOWN, L.t("Unduh"), Ui.Kind.PRIMARY, 46) { download(f, list[idx].name) }, Ui.lp(c, 0, Ui.WRAP, r = 6, weight = 1f))
+        acts.addView(Ui.iconButton(c, Icon.SHARE, L.t("Bagikan"), Ui.Kind.SOFT, 46) { share(f, list[idx].name) }, Ui.lp(c, 0, Ui.WRAP, l = 6, r = 6, weight = 1f))
+        acts.addView(Ui.button(c, L.t("Tutup"), Ui.Kind.OUTLINE, 46) { d.dismiss() }, Ui.lp(c, Ui.WRAP, Ui.WRAP, l = 6))
         bar.addView(acts)
         root.addView(bar, Ui.lp(c))
 
@@ -836,7 +836,7 @@ class BrowseActivity : Activity() {
         fun show() {
             val r = list[idx]
             title.text = r.name
-            pos.text = "${idx + 1} dari ${list.size} · geser untuk foto lain"
+            pos.text = L.f("{} dari {} · geser untuk foto lain", idx + 1, list.size)
             iv.contentDescription = r.name
             val key = "$f/${r.name}"
             iv.tag = key
@@ -853,7 +853,7 @@ class BrowseActivity : Activity() {
                         val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = s }) ?: return@execute
                         iv.post { if (iv.tag == key) iv.setImageBitmap(bmp) }
                     } catch (e: Exception) {
-                        iv.post { if (iv.tag == key) Toast.makeText(c, "Foto gagal dimuat", Toast.LENGTH_SHORT).show() }
+                        iv.post { if (iv.tag == key) Toast.makeText(c, L.t("Foto gagal dimuat"), Toast.LENGTH_SHORT).show() }
                     }
                 }
             } catch (e: java.util.concurrent.RejectedExecutionException) { /* abaikan */ }
@@ -892,8 +892,8 @@ class BrowseActivity : Activity() {
     private fun whereSaved(name: String, subdir: String, saved: String): String {
         val mime = FileSaver.mimeOf(name)
         val top = when {
-            mime.startsWith("image/") -> "Galeri (Pictures)"
-            mime.startsWith("video/") -> "Galeri (Movies)"
+            mime.startsWith("image/") -> L.t("Galeri (Pictures)")
+            mime.startsWith("video/") -> L.t("Galeri (Movies)")
             else -> "Download"
         }
         return "$top/$subdir/$saved"
@@ -914,9 +914,9 @@ class BrowseActivity : Activity() {
                     val code = conn.responseCode
                     if (code == 401) {
                         token = Net.ensureToken(base, true)
-                        throw java.io.IOException("Sesi diperbarui, ketuk lagi")
+                        throw java.io.IOException(L.t("Sesi diperbarui, ketuk lagi"))
                     }
-                    if (code != 200) throw java.io.IOException("PC menjawab HTTP $code")
+                    if (code != 200) throw java.io.IOException(L.f("PC menjawab HTTP {}", code))
                     val len = conn.contentLengthLong
                     val meter = Rate()
                     val counted = CountingInputStream(conn.inputStream) { got ->
@@ -941,8 +941,8 @@ class BrowseActivity : Activity() {
                         if (dkey != null) updateSlot(srcFolder!!, name, srcSize)
                         val e = if (srcFolder != null) Downloaded.get(this, srcFolder, name) else null
                         if (e != null) {
-                            Snack.show(this, "$saved selesai diunduh", if (Downloaded.isApk(saved)) "Pasang" else "Buka") { Downloaded.open(this, e) }
-                        } else Toast.makeText(this, "Tersimpan: ${whereSaved(name, subdir, saved)}", Toast.LENGTH_LONG).show()
+                            Snack.show(this, L.f("{} selesai diunduh", saved), if (Downloaded.isApk(saved)) L.t("Pasang") else L.t("Buka")) { Downloaded.open(this, e) }
+                        } else Toast.makeText(this, L.f("Tersimpan: {}", whereSaved(name, subdir, saved)), Toast.LENGTH_LONG).show()
                     }
                 } finally {
                     conn.disconnect()
@@ -959,7 +959,7 @@ class BrowseActivity : Activity() {
 
     /** Ambil file ke cache aplikasi lalu buka lembar Bagikan Android (WhatsApp, Drive, dll). */
     private fun share(f: String, name: String) {
-        Toast.makeText(this, "Menyiapkan $name...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, L.f("Menyiapkan {}...", name), Toast.LENGTH_SHORT).show()
         val url = "$base/api/files/${Uri.encode(name)}?folder=${Uri.encode(f)}"
         worker.execute {
             try {
@@ -972,16 +972,16 @@ class BrowseActivity : Activity() {
                     putExtra(Intent.EXTRA_STREAM, uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                runOnUiThread { startActivity(Intent.createChooser(send, "Bagikan $name")) }
+                runOnUiThread { startActivity(Intent.createChooser(send, L.f("Bagikan {}", name))) }
             } catch (e: Exception) {
-                runOnUiThread { Toast.makeText(this, "Gagal menyiapkan file: ${e.message}", Toast.LENGTH_LONG).show() }
+                runOnUiThread { Toast.makeText(this, L.f("Gagal menyiapkan file: {}", L.tn(e.message)), Toast.LENGTH_LONG).show() }
             }
         }
     }
 
     private fun showProgress(msg: String) {
         setStatus("$msg\n(selesai: $okCount, gagal: $failCount, menunggu: $pending)")
-        if (!msg.startsWith("Mengunduh")) Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        if (!msg.startsWith("Mengunduh")) Toast.makeText(this, L.t(msg), Toast.LENGTH_LONG).show()
     }
 
     override fun onResume() {

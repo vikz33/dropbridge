@@ -97,7 +97,7 @@ object Titip {
                 val link = Peer.linkById(peer)
                 if (link == null) { cancel(peer); continue } // sudah diputus: titipan dibuang
                 val mate = Recv.mates().firstOrNull { it.id == peer }
-                val name = mate?.name ?: "perangkat"
+                val name = mate?.name ?: L.t("perangkat")
                 val bases = listOfNotNull(Recv.near[peer]?.addr, mate?.addr, mate?.ts).filter { it.isNotEmpty() }.distinct().map { "http://$it" }
                 val base = bases.firstOrNull { b -> Peer.verify(b, link) != null } ?: continue
                 val live = items.filter { File(it.path).isFile }
@@ -108,7 +108,7 @@ object Titip {
                     Peer.sendEach(base, link, name, live.map { File(it.path) to it.name }, {}) { i -> remove(live[i].qid); sent++ }
                 } catch (e: Exception) { /* dicoba lagi nanti */ }
                 if (sent > 0) {
-                    Notify.titip(c, "$sent file titipan terkirim ke $name")
+                    Notify.titip(c, L.f("{} file titipan terkirim ke {}", sent, name))
                     Status.line = "$sent file titipan terkirim ke $name"
                 }
             }
@@ -135,14 +135,14 @@ object Titip {
     // ---------- Papan 43: tawaran titip ----------
     fun offer(a: Activity, peer: String, name: String, files: List<Pair<File, String>>, after: (Boolean) -> Unit) {
         val n = files.size
-        AlertDialog.Builder(a).setTitle("$name tidak terjangkau")
-            .setMessage("$n file dititipkan di HP ini dan terkirim sendiri saat $name tersambung lagi (satu Wi-Fi atau Tailscale).\n\nTetap jalan walau aplikasi ditutup. Bisa dibatalkan di Kelola perangkat.")
-            .setPositiveButton("Titipkan $n file") { _, _ ->
+        AlertDialog.Builder(a).setTitle(L.f("{} tidak terjangkau", name))
+            .setMessage(L.f("{} file dititipkan di HP ini dan terkirim sendiri saat {} tersambung lagi (satu Wi-Fi atau Tailscale).\n\nTetap jalan walau aplikasi ditutup. Bisa dibatalkan di Kelola perangkat.", n, name))
+            .setPositiveButton(L.f("Titipkan {} file", n)) { _, _ ->
                 val k = add(a, peer, files)
-                android.widget.Toast.makeText(a, "$k file dititipkan untuk $name", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(a, L.f("{} file dititipkan untuk {}", k, name), android.widget.Toast.LENGTH_LONG).show()
                 after(true)
             }
-            .setNegativeButton("Batal") { _, _ -> after(false) }
+            .setNegativeButton(L.t("Batal")) { _, _ -> after(false) }
             .setOnCancelListener { after(false) }
             .show()
     }
@@ -150,7 +150,7 @@ object Titip {
     // ---------- Papan 45: daftar titipan ----------
     fun sheet(a: Activity, peer: String, name: String, changed: () -> Unit) {
         val c: Context = a
-        val (d, box) = Ui.sheet(a, "Titipan ke $name") { changed() }
+        val (d, box) = Ui.sheet(a, L.f("Titipan ke {}", name)) { changed() }
         fun mb(b: Long) = String.format("%.1f MB", b / 1048576.0).replace('.', ',')
         val info = Ui.text(c, "", 13f, false, Ui.MUTED)
         box.addView(info, Ui.lp(c, b = 10))
@@ -159,32 +159,32 @@ object Titip {
         fun render() {
             val items = of(peer)
             if (items.isEmpty()) { d.dismiss(); return }
-            info.text = "${items.size} file · ${mb(items.sumOf { it.size })} · menunggu $name tersambung. Dicoba lagi tiap kali terlihat."
+            info.text = L.f("{} file · {} · menunggu {} tersambung. Dicoba lagi tiap kali terlihat.", items.size, mb(items.sumOf { it.size }), name)
             list.removeAllViews()
             for (t in items) {
                 val x = TextView(c).apply {
                     text = "✕"; textSize = 18f; setTextColor(Ui.MUTED); gravity = android.view.Gravity.CENTER
-                    minimumWidth = Ui.dp(c, 44); minimumHeight = Ui.dp(c, 44); contentDescription = "Hapus dari titipan"
+                    minimumWidth = Ui.dp(c, 44); minimumHeight = Ui.dp(c, 44); contentDescription = L.t("Hapus dari titipan")
                 }
-                val row = Ui.settingRow(c, t.name, mb(t.size) + " · menunggu", x)
+                val row = Ui.settingRow(c, t.name, mb(t.size) + L.t(" · menunggu"), x)
                 x.setOnClickListener { remove(t.qid); render() }
                 list.addView(row)
             }
         }
         render()
         val btns = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        btns.addView(Ui.button(c, "Batalkan semua", Ui.Kind.OUTLINE, 48) {
-            AlertDialog.Builder(a).setTitle("Batalkan semua titipan ke $name?")
-                .setMessage("Salinan file di HP ini dihapus. File asli di Galeri tidak tersentuh.")
-                .setPositiveButton("Batalkan semua") { _, _ -> cancel(peer); d.dismiss() }
-                .setNegativeButton("Kembali", null).show()
+        btns.addView(Ui.button(c, L.t("Batalkan semua"), Ui.Kind.OUTLINE, 48) {
+            AlertDialog.Builder(a).setTitle(L.f("Batalkan semua titipan ke {}?", name))
+                .setMessage(L.t("Salinan file di HP ini dihapus. File asli di Galeri tidak tersentuh."))
+                .setPositiveButton(L.t("Batalkan semua")) { _, _ -> cancel(peer); d.dismiss() }
+                .setNegativeButton(L.t("Kembali"), null).show()
         }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.dp(c, 8) })
-        btns.addView(Ui.button(c, "Coba sekarang", Ui.Kind.PRIMARY, 48) {
-            info.text = "Mencari $name…"
-            kick(a) { a.runOnUiThread { if (count(peer) > 0) { render(); info.text = "$name belum terjangkau. " + info.text } else d.dismiss() } }
+        btns.addView(Ui.button(c, L.t("Coba sekarang"), Ui.Kind.PRIMARY, 48) {
+            info.text = L.f("Mencari {}…", name)
+            kick(a) { a.runOnUiThread { if (count(peer) > 0) { render(); info.text = L.f("{} belum terjangkau. ", name) + info.text } else d.dismiss() } }
         }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         box.addView(btns, Ui.lp(c, t = 12))
-        box.addView(Ui.text(c, "Setelah terkirim: muncul notifikasi, lalu salinan di HP ini dihapus.", 12f, false, Ui.MUTED), Ui.lp(c, t = 10))
+        box.addView(Ui.text(c, L.t("Setelah terkirim: muncul notifikasi, lalu salinan di HP ini dihapus."), 12f, false, Ui.MUTED), Ui.lp(c, t = 10))
         d.show()
     }
 }

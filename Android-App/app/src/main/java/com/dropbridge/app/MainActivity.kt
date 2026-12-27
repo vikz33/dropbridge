@@ -79,12 +79,12 @@ class MainActivity : Activity() {
         if (FolderPicker.isRoot(raw)) return ""
         val t = cleanPath(raw)
         if (t.isEmpty()) {
-            Toast.makeText(this, "Isi atau pilih folder tujuan dulu", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, L.t("Isi atau pilih folder tujuan dulu"), Toast.LENGTH_SHORT).show()
             folderEdit.requestFocus()
             return null
         }
         if (t.count { it == '/' } + 1 > MAX_DEPTH) {
-            Toast.makeText(this, "Folder maksimal $MAX_DEPTH tingkat", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, L.f("Folder maksimal {} tingkat", MAX_DEPTH), Toast.LENGTH_SHORT).show()
             return null
         }
         return t
@@ -96,12 +96,12 @@ class MainActivity : Activity() {
         val exists = t.isNotEmpty() && Prefs.folders.any { it.equals(t, ignoreCase = true) }
         val depth = if (t.isEmpty()) 0 else t.count { it == '/' } + 1
         folderHint.text = when {
-            FolderPicker.isRoot(raw) -> "Langsung di penyimpanan"
+            FolderPicker.isRoot(raw) -> L.t("Langsung di penyimpanan")
             t.isEmpty() -> ""
-            depth > MAX_DEPTH -> "Maks. $MAX_DEPTH tingkat"
-            exists -> "Sudah ada"
-            t.contains('/') -> "Subfolder baru"
-            else -> "Folder baru"
+            depth > MAX_DEPTH -> L.f("Maks. {} tingkat", MAX_DEPTH)
+            exists -> L.t("Sudah ada")
+            t.contains('/') -> L.t("Subfolder baru")
+            else -> L.t("Folder baru")
         }
         folderHint.setTextColor(if (depth > MAX_DEPTH) Ui.DANGER else if (exists || FolderPicker.isRoot(raw)) Ui.ACCENT else Ui.MUTED)
         folderEdit.background = Ui.rounded(this, Ui.CARD, 12).also { it.setStroke(Ui.dp(this, 2), if (raw.isBlank()) Ui.LINE2 else Ui.ACCENT) }
@@ -137,7 +137,7 @@ class MainActivity : Activity() {
             capCount = it.getInt("capCount", 0)
         }
         val c: Context = this
-        scr = Ui.screen(this, "Kirim", " ", back = false, nav = Ui.TAB_SEND, onRefresh = { reloadAll() })
+        scr = Ui.screen(this, L.t("Kirim"), " ", back = false, nav = Ui.TAB_SEND, onRefresh = { reloadAll() })
         builtDark = Ui.dark
         val col = scr.content
 
@@ -153,21 +153,21 @@ class MainActivity : Activity() {
         iconBox.addView(routeDot, FrameLayout.LayoutParams(Ui.dp(c, 14), Ui.dp(c, 14), Gravity.BOTTOM or Gravity.END))
         rrow.addView(iconBox, LinearLayout.LayoutParams(Ui.dp(c, 48), Ui.dp(c, 48)).apply { rightMargin = Ui.dp(c, 10) })
         val rcol = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        routeCap = Ui.caption(c, "Ke laptop")
+        routeCap = Ui.caption(c, L.t("Ke laptop"))
         rcol.addView(routeCap)
         routeTitle = Ui.text(c, "", 16f, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         routeSub = Ui.text(c, "", 12f, false, Ui.MUTED).apply { maxLines = 2 }
         rcol.addView(routeTitle)
         rcol.addView(routeSub)
         rrow.addView(rcol, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        routeBtn = Ui.text(c, "Ganti", 14f, true, Ui.INK).apply {
+        routeBtn = Ui.text(c, L.t("Ganti"), 14f, true, Ui.INK).apply {
             gravity = Gravity.CENTER
             minimumHeight = Ui.dp(c, 40)
             setPadding(Ui.dp(c, 14), 0, Ui.dp(c, 14), 0)
             background = Ui.ripple(c, Ui.CARD, 12, Ui.LINE)
             isClickable = true
             isFocusable = true
-            contentDescription = "Ganti PC tujuan"
+            contentDescription = L.t("Ganti PC tujuan")
             // Pilih PC tujuan (laptop Windows, laptop Linux, ...) atau hubungkan PC baru
             setOnClickListener {
                 PcPicker.open(this@MainActivity, onQr = { goQr() }) {
@@ -188,7 +188,7 @@ class MainActivity : Activity() {
         folderBlock = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         folderBlock.addView(View(c).apply { setBackgroundColor(Ui.LINE) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1)).apply { topMargin = Ui.dp(c, 12) })
         val fhead = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        fhead.addView(Ui.caption(c, "Ke folder"), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        fhead.addView(Ui.caption(c, L.t("Ke folder")), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         folderHint = Ui.text(c, "", 12f, true, Ui.ACCENT)
         fhead.addView(folderHint)
         folderBlock.addView(fhead, Ui.lp(c, t = 12))
@@ -200,7 +200,7 @@ class MainActivity : Activity() {
             setText(Prefs.startFolder())
             setDropDownBackgroundDrawable(Ui.rounded(c, Ui.CARD, 12, Ui.LINE))
         }
-        Ui.styleInput(c, folderEdit, "Ketik atau pilih folder")
+        Ui.styleInput(c, folderEdit, L.t("Ketik atau pilih folder"))
         folderEdit.textSize = 17f
         folderEdit.typeface = Ui.FONT_MONO
         folderEdit.minimumHeight = Ui.dp(c, 52)
@@ -215,7 +215,7 @@ class MainActivity : Activity() {
         frow.addView(FrameLayout(c).apply {
             isClickable = true
             isFocusable = true
-            contentDescription = "Pilih folder"
+            contentDescription = L.t("Pilih folder")
             background = Ui.ripple(c, Ui.FIELD, 12)
             setOnClickListener { openPicker() }
             addView(IconView(c, Icon.FOLDER, Ui.ACCENT, 22, 2f), FrameLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22), Gravity.CENTER))
@@ -256,11 +256,11 @@ class MainActivity : Activity() {
         col.addView(warnCard, Ui.lp(c, t = 12))
 
         // ---------- Aksi utama ----------
-        fotoBtn = Ui.iconButton(c, Icon.CAMERA, "Foto langsung", Ui.Kind.PRIMARY, 72, 18f) { checkReach { startCapture(true) } }.apply {
+        fotoBtn = Ui.iconButton(c, Icon.CAMERA, L.t("Foto langsung"), Ui.Kind.PRIMARY, 72, 18f) { checkReach { startCapture(true) } }.apply {
             background = Ui.ripple(c, Ui.FILL, 18)
         }
         col.addView(fotoBtn, Ui.lp(c, t = 12))
-        pickBtn = Ui.iconButton(c, Icon.IMAGE, "Pilih file", Ui.Kind.SOFT, 56, 17f) { checkReach { pickForPc() } }
+        pickBtn = Ui.iconButton(c, Icon.IMAGE, L.t("Pilih file"), Ui.Kind.SOFT, 56, 17f) { checkReach { pickForPc() } }
         col.addView(pickBtn, Ui.lp(c, t = 10))
 
         // ---------- Baris ikon ----------
@@ -294,12 +294,12 @@ class MainActivity : Activity() {
         if (key == shownTools) return
         shownTools = key
         val items = ArrayList<Ui.Tool>()
-        if (Prefs.role != "send") items.add(Ui.Tool("Semua folder", Icon.FOLDERS) { Ui.goTab(this, Ui.TAB_FILES) })
-        items.add(Ui.Tool("Teks", Icon.TEXT) { TextSheet.open(this) })
-        if (queued > 0) items.add(Ui.Tool("Antrean", Icon.QUEUE, badge = queued.toString()) { startActivity(Intent(this, QueueActivity::class.java)) })
-        items.add(Ui.Tool("Foto kecil", Icon.SHRINK, on = Prefs.shrinkPhotos) {
+        if (Prefs.role != "send") items.add(Ui.Tool(L.t("Semua folder"), Icon.FOLDERS) { Ui.goTab(this, Ui.TAB_FILES) })
+        items.add(Ui.Tool(L.t("Teks"), Icon.TEXT) { TextSheet.open(this) })
+        if (queued > 0) items.add(Ui.Tool(L.t("Antrean"), Icon.QUEUE, badge = queued.toString()) { startActivity(Intent(this, QueueActivity::class.java)) })
+        items.add(Ui.Tool(L.t("Foto kecil"), Icon.SHRINK, on = Prefs.shrinkPhotos) {
             Prefs.shrinkPhotos = !Prefs.shrinkPhotos
-            Toast.makeText(this, if (Prefs.shrinkPhotos) "Foto dikecilkan ≤ 512 KB" else "Foto dikirim resolusi penuh", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, if (Prefs.shrinkPhotos) L.t("Foto dikecilkan ≤ 512 KB") else L.t("Foto dikirim resolusi penuh"), Toast.LENGTH_SHORT).show()
             refresh()
         })
         toolsBox.removeAllViews()
@@ -351,7 +351,7 @@ class MainActivity : Activity() {
             @Suppress("DEPRECATION")
             startActivityForResult(i, 31)
         } catch (e: Exception) {
-            Toast.makeText(this, "Aplikasi kamera tidak ditemukan", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, L.t("Aplikasi kamera tidak ditemukan"), Toast.LENGTH_LONG).show()
             capName = ""
         }
     }
@@ -373,10 +373,10 @@ class MainActivity : Activity() {
                 val ok = Queue.addFile(f, name, folder, shrink, Queue.autoMode(folder)) != null
                 runOnUiThread {
                     if (ok) {
-                        Toast.makeText(app, "Foto ke-$n masuk antrean ${pathLabel(folder)}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(app, L.f("Foto ke-{} masuk antrean {}", n, pathLabel(folder)), Toast.LENGTH_SHORT).show()
                         if (!UploadService.running) UploadService.start(this)
                     } else {
-                        Toast.makeText(app, "Foto gagal disimpan", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(app, L.t("Foto gagal disimpan"), Toast.LENGTH_SHORT).show()
                     }
                 }
             }.start()
@@ -384,9 +384,9 @@ class MainActivity : Activity() {
         } else {
             f.delete()
             if (capCount > 0) {
-                Toast.makeText(this, "Selesai: $capCount foto masuk antrean ${pathLabel(capFolder)}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, L.f("Selesai: {} foto masuk antrean {}", capCount, pathLabel(capFolder)), Toast.LENGTH_LONG).show()
             } else if (resultCode == RESULT_OK) {
-                Toast.makeText(this, "Kamera tidak menyimpan foto. Coba aplikasi kamera lain.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, L.t("Kamera tidak menyimpan foto. Coba aplikasi kamera lain."), Toast.LENGTH_LONG).show()
             }
             capCount = 0
         }
@@ -398,14 +398,14 @@ class MainActivity : Activity() {
         val ok = Beat.alive()
         val host = Prefs.server.removePrefix("http://").substringBefore(':')
         val pcn = Prefs.pcName.ifEmpty { if (host.isEmpty()) "PC" else "PC $host" }
-        Ui.setChip(scr.chip, if (Host.server != null) "Berbagi aktif" else "")
+        Ui.setChip(scr.chip, if (Host.server != null) L.t("Berbagi aktif") else "")
         // Status sambungan di bawah judul: titik hijau = tersambung, oranye = belum
         val (dot, sub) = when {
-            ok -> Ui.OK to (pcn + if (Net.viaRemote) " · lewat internet" else " · Wi-Fi")
-            line == Net.PENDING -> Ui.PENDING to "Menunggu izin dari $pcn"
-            line.startsWith("Mencari") -> Ui.MUTED to "Mencari PC..."
-            !Peer.hasLogin() -> Ui.PENDING to "Belum tersambung ke PC"
-            else -> Ui.PENDING to "$pcn tidak terjangkau${Beat.lastSeen()}"
+            ok -> Ui.OK to (pcn + if (Net.viaRemote) L.t(" · lewat internet") else " · Wi-Fi")
+            line == Net.PENDING -> Ui.PENDING to L.f("Menunggu izin dari {}", pcn)
+            line.startsWith("Mencari") -> Ui.MUTED to L.t("Mencari PC...")
+            !Peer.hasLogin() -> Ui.PENDING to L.t("Belum tersambung ke PC")
+            else -> Ui.PENDING to L.f("{} tidak terjangkau{}", pcn, Beat.lastSeen())
         }
         if (sub != shownSub) {
             shownSub = sub
@@ -427,7 +427,7 @@ class MainActivity : Activity() {
         refreshTools(n)
         // Antrean hanya diberi kartu bila laptop tak terjangkau: foto tetap aman, terkirim sendiri nanti
         if (n > 0 && !ok && !UploadService.running) {
-            warnText.text = "$n file menunggu laptop. Terkirim sendiri begitu terjangkau."
+            warnText.text = L.f("{} file menunggu laptop. Terkirim sendiri begitu terjangkau.", n)
             warnCard.visibility = View.VISIBLE
         } else warnCard.visibility = View.GONE
 
@@ -436,11 +436,11 @@ class MainActivity : Activity() {
             xferCard.visibility = View.VISIBLE
             val cur = Uploader.currentId
             val dest = Queue.all().firstOrNull { it.id == cur }?.folder
-            xferTitle.text = "Mengirim ${Xfer.index} dari ${Xfer.count}" + if (dest != null) " ke ${Queue.label(dest)}" else ""
+            xferTitle.text = L.f("Mengirim {} dari {}", Xfer.index, Xfer.count) + if (dest != null) L.f(" ke {}", Queue.label(dest)) else ""
             xferName.text = Xfer.name
             xferBar.fraction = Xfer.percent() / 100f
             val eta = Xfer.eta()
-            xferSize.text = "${Xfer.size(Xfer.sentTotal)} dari ${Xfer.size(Xfer.totalBytes)}" +
+            xferSize.text = L.f("{} dari {}", Xfer.size(Xfer.sentTotal), Xfer.size(Xfer.totalBytes)) +
                 (if (Xfer.speed > 0) " · ${Xfer.rate(Xfer.speed)}" else "") +
                 (if (eta.isNotEmpty()) " · $eta" else "")
         } else {
@@ -459,14 +459,14 @@ class MainActivity : Activity() {
     /** Laptop tujuan tidak terjangkau: beri tahu dulu, file tetap bisa masuk antrean. */
     private fun checkReach(go: () -> Unit) {
         if (!Peer.hasLogin() || Beat.alive() || Status.line == Net.PENDING || Conn.busy) { go(); return }
-        val pc = Prefs.pcName.ifEmpty { "Laptop" }
+        val pc = Prefs.pcName.ifEmpty { L.t("Laptop") }
         val seen = Beat.lastSeen().removePrefix(" · ")
         AlertDialog.Builder(this)
-            .setTitle("$pc tidak terjangkau")
+            .setTitle(L.f("{} tidak terjangkau", pc))
             .setMessage((if (seen.isNotEmpty()) "${seen.replaceFirstChar { it.uppercase() }}. " else "") +
-                "File masuk antrean dan terkirim sendiri saat $pc muncul lagi.")
-            .setPositiveButton("Masukkan antrean") { _, _ -> go() }
-            .setNegativeButton("Batal", null).show()
+                L.f("File masuk antrean dan terkirim sendiri saat {} muncul lagi.", pc))
+            .setPositiveButton(L.t("Masukkan antrean")) { _, _ -> go() }
+            .setNegativeButton(L.t("Batal"), null).show()
     }
 
     private fun refreshRoute(ok: Boolean, line: String) {
@@ -485,18 +485,18 @@ class MainActivity : Activity() {
         val pcV = Prefs.pcVersion
         val pc = Prefs.pcName.ifEmpty { if (addr.isEmpty()) "PC" else addr }
         val os = if (Prefs.pcOs.isNotEmpty()) " · ${Prefs.pcOs}" else ""
-        routeCap.text = "Ke laptop"
+        routeCap.text = L.t("Ke laptop")
         val key = "$state|$addr|$line|${Beat.lastSeen()}|$pcV|$pc|$os|${Prefs.role}"
         if (key == shownRoute) return
         shownRoute = key
         data class R(val icon: Int, val fg: Int, val bg: Int, val dot: Int, val title: String, val sub: String)
         val r = when (state) {
-            "search" -> R(Icon.LAPTOP, Ui.MUTED, Ui.FIELD, Ui.MUTED, pc, "Mencari di Wi-Fi, lalu lewat internet...")
-            "pending" -> R(Icon.LAPTOP, Ui.WARN_TX, Ui.WARN_BG, Ui.PENDING, pc, "Menunggu izin. Tekan Izinkan di laptop.")
-            "lan" -> R(Icon.LAPTOP, Ui.ACCENT, Ui.SOFT, Ui.OK, "$pc$os", if (Prefs.role == "send") "Hanya kirim" else "")
-            "net" -> R(Icon.GLOBE, Ui.ACCENT, Ui.SOFT, Ui.OK, "$pc$os", "Lewat internet (Tailscale), pakai kuota")
-            "nopin" -> R(Icon.LAPTOP, Ui.MUTED, Ui.FIELD, Ui.MUTED, "Belum tersambung", "Ketuk Ganti, lalu pilih laptop")
-            else -> R(Icon.LAPTOP, Ui.WARN_TX, Ui.WARN_BG, Ui.PENDING, "$pc$os", "Tidak terjangkau${Beat.lastSeen()}. Foto tetap masuk antrean.")
+            "search" -> R(Icon.LAPTOP, Ui.MUTED, Ui.FIELD, Ui.MUTED, pc, L.t("Mencari di Wi-Fi, lalu lewat internet..."))
+            "pending" -> R(Icon.LAPTOP, Ui.WARN_TX, Ui.WARN_BG, Ui.PENDING, pc, L.t("Menunggu izin. Tekan Izinkan di laptop."))
+            "lan" -> R(Icon.LAPTOP, Ui.ACCENT, Ui.SOFT, Ui.OK, "$pc$os", if (Prefs.role == "send") L.t("Hanya kirim") else "")
+            "net" -> R(Icon.GLOBE, Ui.ACCENT, Ui.SOFT, Ui.OK, "$pc$os", L.t("Lewat internet (Tailscale), pakai kuota"))
+            "nopin" -> R(Icon.LAPTOP, Ui.MUTED, Ui.FIELD, Ui.MUTED, L.t("Belum tersambung"), L.t("Ketuk Ganti, lalu pilih laptop"))
+            else -> R(Icon.LAPTOP, Ui.WARN_TX, Ui.WARN_BG, Ui.PENDING, "$pc$os", L.f("Tidak terjangkau{}. Foto tetap masuk antrean.", Beat.lastSeen()))
         }
         routeIcon.removeAllViews()
         routeIcon.background = Ui.rounded(c, r.bg, 12)
@@ -505,13 +505,13 @@ class MainActivity : Activity() {
         routeTitle.text = r.title
         routeSub.text = r.sub
         routeSub.visibility = if (r.sub.isEmpty()) View.GONE else View.VISIBLE
-        routeBtn.text = if (state == "nopin") "Pilih" else "Ganti"
-        destCard.contentDescription = "Ke PC ${r.title}. ${r.sub}"
+        routeBtn.text = if (state == "nopin") L.t("Pilih") else L.t("Ganti")
+        destCard.contentDescription = L.f("Ke PC {}. {}", r.title, r.sub)
         // Laptop lain ada di Wi-Fi ini (dari Conn): tawarkan, tidak pindah sendiri
         val other = line.substringAfter("terjangkau. ", "").takeIf { it.contains("ada di Wi-Fi ini") }
         when {
-            other != null -> { routeWarn.text = other; routeWarn.visibility = View.VISIBLE }
-            Ui.versionMismatch(appV, pcV) -> { routeWarn.text = "Versi beda: aplikasi $appV, laptop $pcV. Perbarui yang lebih lama."; routeWarn.visibility = View.VISIBLE }
+            other != null -> { routeWarn.text = L.t(other); routeWarn.visibility = View.VISIBLE }
+            Ui.versionMismatch(appV, pcV) -> { routeWarn.text = L.f("Versi beda: aplikasi {}, laptop {}. Perbarui yang lebih lama.", appV, pcV); routeWarn.visibility = View.VISIBLE }
             else -> routeWarn.visibility = View.GONE
         }
     }

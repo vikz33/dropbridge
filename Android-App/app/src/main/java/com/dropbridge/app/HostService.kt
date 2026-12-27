@@ -55,15 +55,15 @@ class HostService : Service() {
     private fun notif(): Notification {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Mode host", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, L.t("Mode host"), NotificationManager.IMPORTANCE_LOW))
         }
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else Notification.Builder(this)
         val pi = PendingIntent.getActivity(
             this, 0, Intent(this, ShareActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        return b.setContentTitle("DropBridge mode host aktif")
-            .setContentText("Perangkat lain bisa mengirim atau mengambil file dari HP ini.")
+        return b.setContentTitle(L.t("DropBridge mode host aktif"))
+            .setContentText(L.t("Perangkat lain bisa mengirim atau mengambil file dari HP ini."))
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
             .setContentIntent(pi)
             .setOngoing(true)

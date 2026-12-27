@@ -109,6 +109,26 @@ label.check input{width:20px;height:20px;accent-color:var(--acc)}
 </nav>
 
 <script>
+// 4.2.15: halaman tamu mengikuti bahasa browser tamu (Indonesia bila bahasa browser Indonesia, selain itu English).
+var EN=!/^(id|in|ms)\b/i.test(navigator.language||'');
+var EN_T={'HP host':'Host phone','Masukkan kode':'Enter the code','Kode 6 angka yang tampil di layar HP host.':'The 6-digit code shown on the host phone screen.',
+'Kode akses':'Access code','Masuk':'Enter','Kirim ke':'Send to','Pilih foto atau file':'Choose photos or files',
+'Foto terkirim dalam resolusi asli. Biarkan halaman ini terbuka sampai selesai.':'Photos are sent at original resolution. Keep this page open until done.',
+'Dari HP host':'From host phone','Dari ':'From ','Tekan lama foto, lalu pilih':'Long-press a photo, then choose','Tambahkan ke Foto':'Add to Photos',
+'(iPhone) atau':'(iPhone) or','Download gambar':'Download image','(Android).':'(Android).','Belum ada file yang dibagikan.':'No files shared yet.',
+'Unduh semua (ZIP)':'Download all (ZIP)','Simpan ke Foto / Bagikan':'Save to Photos / Share','Unduh otomatis file baru yang dibagikan':'Automatically download newly shared files',
+'Tidak perlu pasang aplikasi. Sering berbagi?':'No app needed. Share often?','Pasang DropBridge (Android)':'Install DropBridge (Android)',
+'Menu utama':'Main menu','Kirim':'Send','File':'Files','Terlalu banyak percobaan. Tunggu semenit.':'Too many attempts. Wait a minute.',
+'Tidak bisa terhubung. Pastikan tersambung ke Wi-Fi HP host.':'Cannot connect. Make sure you are on the host phone\'s Wi-Fi.','Kode salah.':'Wrong code.',
+'Unduh ':'Download ','Menyiapkan...':'Preparing...','Menunggu':'Waiting','Coba lagi':'Try again','Sampai':'Arrived','Gagal (':'Failed (','Koneksi putus':'Connection lost'};
+function T(s){return EN&&EN_T.hasOwnProperty(s)?EN_T[s]:s;}
+if(EN){
+  document.documentElement.lang='en';
+  var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n,list=[];
+  while((n=w.nextNode()))list.push(n);
+  list.forEach(function(t){var v=t.nodeValue,k=v.trim();if(k&&EN_T.hasOwnProperty(k))t.nodeValue=v.replace(k,EN_T[k]);});
+  Array.prototype.forEach.call(document.querySelectorAll('[aria-label]'),function(e){e.setAttribute('aria-label',T(e.getAttribute('aria-label')));});
+}
 (function(){
 var K='';
 try{K=new URLSearchParams(location.search).get('k')||sessionStorage.getItem('k')||'';}catch(e){}
@@ -129,8 +149,8 @@ function show(p){
 Array.prototype.forEach.call(document.querySelectorAll('nav button'),function(b){b.onclick=function(){show(b.getAttribute('data-p'));};});
 function enter(k,d){
   K=k;try{sessionStorage.setItem('k',k);history.replaceState(null,'',location.pathname);}catch(e){}
-  var name=(d&&d.name)||'HP host';
-  $('hostName').textContent=name;$('toName').textContent=name;$('fromTitle').textContent='Dari '+name;
+  var name=(d&&d.name)||T('HP host');
+  $('hostName').textContent=name;$('toName').textContent=name;$('fromTitle').textContent=T('Dari ')+name;
   $('chip').hidden=false;$('login').hidden=true;$('nav').hidden=false;show('pSend');
   if(/Android/i.test(navigator.userAgent)){$('apk').href='/app.apk?k='+enc(K);$('apkTip').hidden=false;}
   firstList=true;refresh();setInterval(refresh,4000);
@@ -142,7 +162,7 @@ function start(){
 $('go').onclick=function(){
   var k=$('code').value.trim();
   check(k,function(ok,st,d){
-    if(ok)enter(k,d);else $('lerr').textContent=st===429?'Terlalu banyak percobaan. Tunggu semenit.':(st===0?'Tidak bisa terhubung. Pastikan tersambung ke Wi-Fi HP host.':'Kode salah.');
+    if(ok)enter(k,d);else $('lerr').textContent=st===429?T('Terlalu banyak percobaan. Tunggu semenit.'):(st===0?T('Tidak bisa terhubung. Pastikan tersambung ke Wi-Fi HP host.'):T('Kode salah.'));
   });
 };
 $('code').onkeydown=function(e){if(e.key==='Enter')$('go').click();};
@@ -167,7 +187,7 @@ function refresh(){
     $('count').textContent=f.length?'('+f.length+')':'';
     $('zip').href='/dlzip?k='+enc(K);
     $('acts').hidden=!f.length;$('empty').hidden=!!f.length;
-    $('zip').textContent='Unduh semua ('+f.length+' file)';
+    $('zip').textContent=EN?'Download all ('+f.length+(f.length===1?' file)':' files)'):'Unduh semua ('+f.length+' file)';
     if(firstList){firstList=false;if(f.length)show('pFiles');}
     if($('auto').checked){
       f.forEach(function(it){if(!seen[key(it)]){seen[key(it)]=1;autoQ.push(it);}});
@@ -186,7 +206,7 @@ function refresh(){
     rest.forEach(function(it){
       var r=document.createElement('div');r.className='file';
       var n=document.createElement('span');n.textContent=it.name+(it.size>=0?' · '+fmt(it.size):'');
-      var a=document.createElement('a');a.className='icon';a.href=dlUrl(it);a.setAttribute('download',it.name);a.setAttribute('aria-label','Unduh '+it.name);
+      var a=document.createElement('a');a.className='icon';a.href=dlUrl(it);a.setAttribute('download',it.name);a.setAttribute('aria-label',T('Unduh ')+it.name);
       a.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>';
       r.appendChild(n);r.appendChild(a);box.appendChild(r);
     });
@@ -197,11 +217,11 @@ $('auto').onchange=function(){if($('auto').checked)cur.forEach(function(it){seen
 // Simpan ke Foto lewat menu Bagikan hanya jalan di koneksi aman (https); di http tombol tetap tersembunyi.
 if(window.isSecureContext&&navigator.canShare&&navigator.share){$('share').hidden=false;}
 $('share').onclick=function(){
-  var btn=$('share');btn.disabled=true;btn.textContent='Menyiapkan...';
+  var btn=$('share');btn.disabled=true;btn.textContent=T('Menyiapkan...');
   Promise.all(cur.map(function(f){
     return fetch(dlUrl(f)).then(function(r){return r.blob();}).then(function(b){return new File([b],f.name,{type:b.type||'application/octet-stream'});});
   })).then(function(files){if(navigator.canShare({files:files}))return navigator.share({files:files});})
-  .catch(function(){}).then(function(){btn.disabled=false;btn.textContent='Simpan ke Foto / Bagikan';});
+  .catch(function(){}).then(function(){btn.disabled=false;btn.textContent=T('Simpan ke Foto / Bagikan');});
 };
 
 // ---------- Kirim ke host ----------
@@ -209,7 +229,7 @@ $('pick').onclick=function(){$('picker').click();};
 var q=[],busy=false;
 function addRow(f){
   var r=document.createElement('div');r.className='up';
-  r.innerHTML='<div class="row"><span class="n"></span><span class="s muted">Menunggu</span></div><div class="bar"><i></i></div>';
+  r.innerHTML='<div class="row"><span class="n"></span><span class="s muted">'+T('Menunggu')+'</span></div><div class="bar"><i></i></div>';
   r.querySelector('.n').textContent=f.name;
   $('ups').insertBefore(r,$('ups').firstChild);$('upCard').hidden=false;
   return r;
@@ -220,8 +240,8 @@ $('picker').onchange=function(e){
 };
 function fail(j,msg){
   j.r.className='up err';var s=j.r.querySelector('.s');s.textContent=msg;
-  var b=document.createElement('button');b.type='button';b.className='btn primary small';b.textContent='Coba lagi';
-  b.onclick=function(){b.remove();j.r.className='up';s.textContent='Menunggu';q.push(j);run();};
+  var b=document.createElement('button');b.type='button';b.className='btn primary small';b.textContent=T('Coba lagi');
+  b.onclick=function(){b.remove();j.r.className='up';s.textContent=T('Menunggu');q.push(j);run();};
   j.r.appendChild(b);
 }
 function run(){
@@ -231,11 +251,11 @@ function run(){
   x.open('POST','/up?k='+enc(K)+'&name='+enc(j.f.name));
   x.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);bar.style.width=p+'%';s.textContent=p+'% · '+fmt(e.loaded)+' / '+fmt(e.total);}};
   x.onload=function(){
-    if(x.status===200){bar.style.width='100%';s.textContent='Sampai';}
-    else fail(j,'Gagal ('+x.status+')');
+    if(x.status===200){bar.style.width='100%';s.textContent=T('Sampai');}
+    else fail(j,T('Gagal (')+x.status+')');
     busy=false;run();
   };
-  x.onerror=function(){fail(j,'Koneksi putus');busy=false;run();};
+  x.onerror=function(){fail(j,T('Koneksi putus'));busy=false;run();};
   x.send(j.f);
 }
 window.addEventListener('beforeunload',function(e){if(busy||q.length){e.preventDefault();e.returnValue='';}});

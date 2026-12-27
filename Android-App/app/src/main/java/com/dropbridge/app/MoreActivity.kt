@@ -30,7 +30,7 @@ class MoreActivity : Activity() {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         val c: Context = this
-        val s = Ui.screen(this, "Pengaturan", Net.deviceName(), back = true)
+        val s = Ui.screen(this, L.t("Pengaturan"), Net.deviceName(), back = true)
         builtDark = Ui.dark
         val col = s.content
 
@@ -46,100 +46,120 @@ class MoreActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 14))
         }
-        lookRow.addView(Ui.text(c, "Tema", 15f, true))
+        lookRow.addView(Ui.text(c, L.t("Tema"), 15f, true))
         val seg = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             background = Ui.rounded(c, Ui.FIELD, 12)
             setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4))
         }
-        for ((key, label) in listOf("system" to "Ikuti HP", "light" to "Terang", "dark" to "Gelap")) {
+        for ((key, label) in listOf("system" to L.t("Ikuti HP"), "light" to L.t("Terang"), "dark" to L.t("Gelap"))) {
             val on = Prefs.theme == key
             seg.addView(Ui.text(c, label, 13f, true, if (on) Ui.INK else Ui.MUTED).apply {
                 gravity = Gravity.CENTER
                 minimumHeight = Ui.dp(c, 38)
                 isClickable = true
                 isFocusable = true
-                contentDescription = "Tampilan $label" + if (on) ", dipilih" else ""
+                contentDescription = L.f("Tampilan {}", label) + if (on) L.t(", dipilih") else ""
                 background = if (on) Ui.rounded(c, Ui.CARD, 9, Ui.LINE) else null
                 setOnClickListener { if (!on) { Prefs.theme = key; recreate() } }
             }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         }
         lookRow.addView(seg, Ui.lp(c, t = 10))
-        section("Tampilan", Ui.group(c, listOf(lookRow)), top = 4)
+        // 4.2.15: bahasa tampilan HP
+        lookRow.addView(Ui.text(c, L.t("Bahasa"), 15f, true), Ui.lp(c, t = 16))
+        val langSeg = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = Ui.rounded(c, Ui.FIELD, 12)
+            setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4))
+        }
+        for ((key, label) in listOf("" to L.t("Ikuti HP"), "id" to "Indonesia", "en" to "English")) {
+            val on = L.pref == key
+            langSeg.addView(Ui.text(c, label, 13f, true, if (on) Ui.INK else Ui.MUTED).apply {
+                gravity = Gravity.CENTER
+                minimumHeight = Ui.dp(c, 38)
+                isClickable = true
+                isFocusable = true
+                contentDescription = L.t("Bahasa") + " " + label + if (on) L.t(", dipilih") else ""
+                background = if (on) Ui.rounded(c, Ui.CARD, 9, Ui.LINE) else null
+                setOnClickListener { if (!on) { Prefs.put("lang", key); L.init(this@MoreActivity); RecvService.ensure(this@MoreActivity); recreate() } }
+            }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        }
+        lookRow.addView(langSeg, Ui.lp(c, t = 10))
+        section(L.t("Tampilan"), Ui.group(c, listOf(lookRow)), top = 4)
 
         // ---------- Pengiriman ----------
-        val autoRow = Ui.settingRow(c, "Kirim otomatis", "Antrean dikirim sendiri saat laptop kembali terjangkau",
-            Ui.switch(c, Prefs.autoSend, "Kirim otomatis") { on ->
+        val autoRow = Ui.settingRow(c, L.t("Kirim otomatis"), L.t("Antrean dikirim sendiri saat laptop kembali terjangkau"),
+            Ui.switch(c, Prefs.autoSend, L.t("Kirim otomatis")) { on ->
                 Prefs.autoSend = on
                 if (on) AutoSend.schedule(this) else AutoSend.cancel(this)
             })
-        val mobileRow = Ui.settingRow(c, "Boleh pakai data seluler", "Mati: hanya kirim lewat Wi-Fi",
-            Ui.switch(c, Prefs.allowMobile, "Boleh pakai data seluler") { on ->
+        val mobileRow = Ui.settingRow(c, L.t("Boleh pakai data seluler"), L.t("Mati: hanya kirim lewat Wi-Fi"),
+            Ui.switch(c, Prefs.allowMobile, L.t("Boleh pakai data seluler")) { on ->
                 Prefs.allowMobile = on
                 AutoSend.cancel(this)
                 AutoSend.schedule(this)
             })
-        val folderRow = Ui.settingRow(c, "Folder bawaan", defaultFolderText(), IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askDefaultFolder() }
-        val nameModeRow = Ui.settingRow(c, "Nama file bawaan", nameModeText() + ". \"Sendiri\" dipilih per kiriman.", IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askNameMode() }
-        section("Pengiriman", Ui.group(c, listOf(folderRow, nameModeRow, autoRow, mobileRow)))
+        val folderRow = Ui.settingRow(c, L.t("Folder bawaan"), defaultFolderText(), IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askDefaultFolder() }
+        val nameModeRow = Ui.settingRow(c, L.t("Nama file bawaan"), nameModeText() + L.t(". \"Sendiri\" dipilih per kiriman."), IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askNameMode() }
+        section(L.t("Pengiriman"), Ui.group(c, listOf(folderRow, nameModeRow, autoRow, mobileRow)))
 
         // ---------- HP ini (4.2.12, papan 52) ----------
         bgVal = Ui.text(c, "", 13f, true, Ui.OK)
-        val bgRow = Ui.settingRow(c, "Jalan di latar belakang", null, IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { openBatterySettings() }
+        val bgRow = Ui.settingRow(c, L.t("Jalan di latar belakang"), null, IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { openBatterySettings() }
         (bgRow.getChildAt(0) as LinearLayout).addView(bgVal)
         notifVal = Ui.text(c, "", 13f, true, Ui.OK)
-        notifBtn = Ui.button(c, "Izinkan", Ui.Kind.PRIMARY, 40) { askNotif() }.apply { textSize = 14f }
-        val notifRow = Ui.settingRow(c, "Notifikasi", null, notifBtn)
+        notifBtn = Ui.button(c, L.t("Izinkan"), Ui.Kind.PRIMARY, 40) { askNotif() }.apply { textSize = 14f }
+        val notifRow = Ui.settingRow(c, L.t("Notifikasi"), null, notifBtn)
         (notifRow.getChildAt(0) as LinearLayout).addView(notifVal)
-        tmpVal = Ui.text(c, "Menghitung…", 13f, false, Ui.MUTED)
-        tmpBtn = Ui.button(c, "Bersihkan", Ui.Kind.OUTLINE, 40) { askClean() }.apply { textSize = 14f; isEnabled = false }
-        val tmpRow = Ui.settingRow(c, "File sementara", null, tmpBtn)
+        tmpVal = Ui.text(c, L.t("Menghitung…"), 13f, false, Ui.MUTED)
+        tmpBtn = Ui.button(c, L.t("Bersihkan"), Ui.Kind.OUTLINE, 40) { askClean() }.apply { textSize = 14f; isEnabled = false }
+        val tmpRow = Ui.settingRow(c, L.t("File sementara"), null, tmpBtn)
         (tmpRow.getChildAt(0) as LinearLayout).addView(tmpVal)
-        val shareRow = Ui.settingRow(c, "Bagikan aplikasi", "Teman scan QR, pasang tanpa internet", IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) {
+        val shareRow = Ui.settingRow(c, L.t("Bagikan aplikasi"), L.t("Teman scan QR, pasang tanpa internet"), IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) {
             startActivity(Intent(this, ShareAppActivity::class.java))
         }
-        section("HP ini", Ui.group(c, listOf(bgRow, notifRow, tmpRow, shareRow)))
+        section(L.t("HP ini"), Ui.group(c, listOf(bgRow, notifRow, tmpRow, shareRow)))
 
         // ---------- Tentang: versi tiap bagian ----------
         val appV = Ui.appVersion(c)
         val pcV = Prefs.pcVersion
         val pcName = Prefs.pcName.ifEmpty { "laptop" }
         val bad = pcV.isNotEmpty() && Ui.versionMismatch(appV, pcV)
-        val pill = Ui.text(c, when { pcV.isEmpty() -> ""; bad -> "Versi beda"; appV != pcV -> "✓ Cocok*"; else -> "✓ Cocok" }, 12f, true, if (bad) Ui.WARN_TX else Ui.DEEP).apply {
+        val pill = Ui.text(c, when { pcV.isEmpty() -> ""; bad -> L.t("Versi beda"); appV != pcV -> L.t("✓ Cocok*"); else -> L.t("✓ Cocok") }, 12f, true, if (bad) Ui.WARN_TX else Ui.DEEP).apply {
             background = Ui.rounded(c, if (bad) Ui.WARN_BG else Ui.SOFT, 999)
             setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4))
             visibility = if (pcV.isEmpty()) View.GONE else View.VISIBLE
         }
-        val verSub = "Aplikasi $appV · " + (if (pcV.isEmpty()) "laptop: diketahui setelah tersambung" else "$pcName $pcV") +
-            when { bad -> "\nPerbarui yang lebih lama."; pcV.isNotEmpty() && appV != pcV -> "\n*Beda perbaikan kecil. Sebaiknya samakan."; else -> "" }
-        val rows = arrayListOf<View>(Ui.settingRow(c, "Versi", verSub, pill))
+        val verSub = L.f("Aplikasi {} · ", appV) + (if (pcV.isEmpty()) L.t("laptop: diketahui setelah tersambung") else "$pcName $pcV") +
+            when { bad -> L.t("\nPerbarui yang lebih lama."); pcV.isNotEmpty() && appV != pcV -> L.t("\n*Beda perbaikan kecil. Sebaiknya samakan."); else -> "" }
+        val rows = arrayListOf<View>(Ui.settingRow(c, L.t("Versi"), verSub, pill))
         AppUpdate.available(c).takeIf { it.isNotEmpty() }?.let { nv ->
             rows.add(LinearLayout(c).apply {
                 setPadding(Ui.dp(c, 14), Ui.dp(c, 4), Ui.dp(c, 14), Ui.dp(c, 12))
-                addView(Ui.button(c, "Perbarui aplikasi ke $nv (dari laptop)", Ui.Kind.PRIMARY, 48) { AppUpdate.open(this@MoreActivity) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+                addView(Ui.button(c, L.f("Perbarui aplikasi ke {} (dari laptop)", nv), Ui.Kind.PRIMARY, 48) { AppUpdate.open(this@MoreActivity) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
             })
         }
         // 4.2.6: Salin info masalah (papan 37)
-        rows.add(Ui.settingRow(c, "Salin info masalah", "Versi, status, kejadian terakhir. Tanpa isi file atau PIN.",
+        rows.add(Ui.settingRow(c, L.t("Salin info masalah"), L.t("Versi, status, kejadian terakhir. Tanpa isi file atau PIN."),
             IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("Info masalah DropBridge", Diag.text(this)))
-            android.widget.Toast.makeText(this, "Info masalah tersalin. Tempel di WhatsApp atau email.", android.widget.Toast.LENGTH_LONG).show()
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(L.t("Info masalah DropBridge"), Diag.text(this)))
+            android.widget.Toast.makeText(this, L.t("Info masalah tersalin. Tempel di WhatsApp atau email."), android.widget.Toast.LENGTH_LONG).show()
         })
-        section("Tentang", Ui.group(c, rows))
+        section(L.t("Tentang"), Ui.group(c, rows))
     }
 
     private fun defaultFolderText(): String = when (Prefs.defaultFolderMode) {
-        "last" -> "Terakhir dipakai"
-        "fixed" -> if (Prefs.fixedFolder.isEmpty()) "Tanpa folder" else pathLabel(Prefs.fixedFolder)
-        else -> "Tanpa folder"
+        "last" -> L.t("Terakhir dipakai")
+        "fixed" -> if (Prefs.fixedFolder.isEmpty()) L.t("Tanpa folder") else pathLabel(Prefs.fixedFolder)
+        else -> L.t("Tanpa folder")
     }
 
     /** Folder yang terpilih saat layar Kirim dibuka: Tanpa folder (bawaan), terakhir dipakai, atau folder tertentu. */
     private fun askDefaultFolder() {
-        val items = arrayOf("Tanpa folder (bawaan)", "Terakhir dipakai", "Folder tertentu…")
+        val items = arrayOf(L.t("Tanpa folder (bawaan)"), L.t("Terakhir dipakai"), L.t("Folder tertentu…"))
         val cur = when (Prefs.defaultFolderMode) { "last" -> 1; "fixed" -> 2; else -> 0 }
-        AlertDialog.Builder(this).setTitle("Folder bawaan")
+        AlertDialog.Builder(this).setTitle(L.t("Folder bawaan"))
             .setSingleChoiceItems(items, cur) { d, which ->
                 d.dismiss()
                 when (which) {
@@ -156,25 +176,25 @@ class MoreActivity : Activity() {
                     }
                 }
             }
-            .setNegativeButton("Batal", null).show()
+            .setNegativeButton(L.t("Batal"), null).show()
     }
 
     private fun nameModeText(): String = when {
-        Prefs.nameMode != "otomatis" -> "Asli (nama dari HP)"
-        Prefs.namePattern == "folder" -> "Otomatis · Nama folder 01"
-        Prefs.namePattern == "tanggal" -> "Otomatis · Tanggal 01"
-        else -> "Otomatis · Foto 01"
+        Prefs.nameMode != "otomatis" -> L.t("Asli (nama dari HP)")
+        Prefs.namePattern == "folder" -> L.t("Otomatis · Nama folder 01")
+        Prefs.namePattern == "tanggal" -> L.t("Otomatis · Tanggal 01")
+        else -> L.t("Otomatis · Foto 01")
     }
 
     private fun askNameMode() {
-        val items = arrayOf("Asli (nama dari HP)", "Otomatis · Foto 01", "Otomatis · Nama folder 01", "Otomatis · Tanggal 01")
+        val items = arrayOf(L.t("Asli (nama dari HP)"), L.t("Otomatis · Foto 01"), L.t("Otomatis · Nama folder 01"), L.t("Otomatis · Tanggal 01"))
         val cur = when {
             Prefs.nameMode != "otomatis" -> 0
             Prefs.namePattern == "folder" -> 2
             Prefs.namePattern == "tanggal" -> 3
             else -> 1
         }
-        AlertDialog.Builder(this).setTitle("Nama file bawaan")
+        AlertDialog.Builder(this).setTitle(L.t("Nama file bawaan"))
             .setSingleChoiceItems(items, cur) { d, which ->
                 d.dismiss()
                 if (which == 0) {
@@ -185,7 +205,7 @@ class MoreActivity : Activity() {
                 }
                 recreate()
             }
-            .setNegativeButton("Batal", null).show()
+            .setNegativeButton(L.t("Batal"), null).show()
     }
 
     override fun onResume() {
@@ -196,13 +216,13 @@ class MoreActivity : Activity() {
         val asked = Prefs.get("bgAsked") == "1"
         // Sebagian HP (Honor/Huawei/Xiaomi/Oppo) menyimpan izin ini di menu buatan pabrik yang tidak bisa dibaca aplikasi.
         bgVal.text = when {
-            ok -> "Sudah diizinkan"
-            asked -> "Sudah kamu atur. HP ini tidak bisa dicek aplikasi; abaikan bila sudah diizinkan."
-            else -> "Belum diizinkan · disarankan agar kirim otomatis tidak dimatikan"
+            ok -> L.t("Sudah diizinkan")
+            asked -> L.t("Sudah kamu atur. HP ini tidak bisa dicek aplikasi; abaikan bila sudah diizinkan.")
+            else -> L.t("Belum diizinkan · disarankan agar kirim otomatis tidak dimatikan")
         }
         bgVal.setTextColor(if (ok) Ui.OK else if (asked) Ui.MUTED else Ui.WARN_TX)
         val nOn = notifOn()
-        notifVal.text = if (nOn) "Sudah diizinkan" else "Belum diizinkan · kabar file masuk tidak muncul"
+        notifVal.text = if (nOn) L.t("Sudah diizinkan") else L.t("Belum diizinkan · kabar file masuk tidak muncul")
         notifVal.setTextColor(if (nOn) Ui.OK else Ui.WARN_TX)
         notifBtn.visibility = if (nOn) View.GONE else View.VISIBLE
         countTmp()
@@ -227,7 +247,7 @@ class MoreActivity : Activity() {
                 else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName"))
             startActivity(i)
         } catch (e: Exception) {
-            Toast.makeText(this, "Buka Pengaturan > Aplikasi > DropBridge > Notifikasi, lalu izinkan", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, L.t("Buka Pengaturan > Aplikasi > DropBridge > Notifikasi, lalu izinkan"), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -242,7 +262,7 @@ class MoreActivity : Activity() {
             val n = try { Cleanup.size(applicationContext) } catch (e: Exception) { 0L }
             runOnUiThread {
                 if (isFinishing) return@runOnUiThread
-                tmpVal.text = if (n == 0L) "Kosong · tidak ada yang perlu dibersihkan" else "${Cleanup.human(n)} · salinan titipan & kiriman terputus. Antrean tidak ikut terhapus."
+                tmpVal.text = if (n == 0L) L.t("Kosong · tidak ada yang perlu dibersihkan") else L.f("{} · salinan titipan & kiriman terputus. Antrean tidak ikut terhapus.", Cleanup.human(n))
                 tmpBtn.isEnabled = n > 0
                 tmpBtn.alpha = if (n > 0) 1f else 0.5f
             }
@@ -250,18 +270,18 @@ class MoreActivity : Activity() {
     }
 
     private fun askClean() {
-        AlertDialog.Builder(this).setTitle("Bersihkan file sementara?")
-            .setMessage("Yang dihapus: salinan sementara dan sisa kiriman yang terputus. Antrean yang belum terkirim, titipan yang masih menunggu, dan foto di Galeri tidak disentuh.")
-            .setPositiveButton("Bersihkan") { _, _ ->
+        AlertDialog.Builder(this).setTitle(L.t("Bersihkan file sementara?"))
+            .setMessage(L.t("Yang dihapus: salinan sementara dan sisa kiriman yang terputus. Antrean yang belum terkirim, titipan yang masih menunggu, dan foto di Galeri tidak disentuh."))
+            .setPositiveButton(L.t("Bersihkan")) { _, _ ->
                 Thread {
                     val freed = try { Cleanup.clean(applicationContext) } catch (e: Exception) { 0L }
                     runOnUiThread {
-                        Toast.makeText(this, "${Cleanup.human(freed)} dibersihkan", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, L.f("{} dibersihkan", Cleanup.human(freed)), Toast.LENGTH_SHORT).show()
                         countTmp()
                     }
                 }.start()
             }
-            .setNegativeButton("Batal", null).show()
+            .setNegativeButton(L.t("Batal"), null).show()
     }
 
     private fun openBatterySettings() {
@@ -276,7 +296,7 @@ class MoreActivity : Activity() {
             try {
                 startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
             } catch (e2: Exception) {
-                Toast.makeText(this, "Buka Pengaturan > Baterai > DropBridge, lalu izinkan jalan di latar belakang", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, L.t("Buka Pengaturan > Baterai > DropBridge, lalu izinkan jalan di latar belakang"), Toast.LENGTH_LONG).show()
             }
           }
         }

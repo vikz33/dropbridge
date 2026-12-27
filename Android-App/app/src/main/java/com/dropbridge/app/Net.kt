@@ -29,7 +29,7 @@ class FolderInfo(val name: String, val parent: String, val count: Int, val size:
 fun encPath(p: String): String = p.split('/').joinToString("/") { android.net.Uri.encode(it) }
 
 /** "A/B" ditampilkan sebagai "A › B". */
-fun pathLabel(p: String): String = if (p.isEmpty()) "Tanpa folder" else p.replace("/", " › ")
+fun pathLabel(p: String): String = if (p.isEmpty()) L.t("Tanpa folder") else p.replace("/", " › ")
 
 const val MAX_DEPTH = 3
 
@@ -366,8 +366,8 @@ object Net {
     /** Koneksi mentah (gambar kecil, unduhan) dengan izin yang benar: token PIN, atau jalur baru untuk laptop sambung-kode. */
     fun open(url: String, token: String): HttpURLConnection {
         if (token.startsWith(Peer.TOKEN)) {
-            val l = Peer.link(token.removePrefix(Peer.TOKEN)) ?: throw NetError(401, "Sambungan diputus. Sambungkan lagi di tab Perangkat.")
-            val u = Peer.mapUrl(url) ?: throw NetError(403, "Fitur ini belum ada di laptop versi ini.")
+            val l = Peer.link(token.removePrefix(Peer.TOKEN)) ?: throw NetError(401, L.t("Sambungan diputus. Sambungkan lagi di tab Perangkat."))
+            val u = Peer.mapUrl(url) ?: throw NetError(403, L.t("Fitur ini belum ada di laptop versi ini."))
             val c = URL(u).openConnection() as HttpURLConnection
             c.setRequestProperty("User-Agent", UA)
             Peer.auth(c, l)
@@ -389,7 +389,7 @@ object Net {
     @Synchronized
     fun ensureToken(@Suppress("UNUSED_PARAMETER") base: String, @Suppress("UNUSED_PARAMETER") force: Boolean = false): String {
         Peer.link(Prefs.pcId)?.let { Prefs.role = it.role; return Peer.TOKEN + it.pcId }
-        throw NetError(401, if (Prefs.pin.isNotEmpty()) RELINK else "Belum tersambung. Sambungkan laptop di tab Perangkat.")
+        throw NetError(401, if (Prefs.pin.isNotEmpty()) RELINK else L.t("Belum tersambung. Sambungkan laptop di tab Perangkat."))
     }
 
     const val RELINK = "Laptop ini perlu disambung ulang dengan kode 4 angka (masuk dengan PIN sudah tidak dipakai). Buka tab Perangkat."
@@ -401,13 +401,13 @@ object Net {
 
     fun getJson(base: String, token: String, path: String): JSONObject {
         val r = request("GET", base + path, token, null, 8000)
-        if (r.first != 200) throw NetError(r.first, detail(r.second, "Gagal (${r.first})"))
+        if (r.first != 200) throw NetError(r.first, detail(r.second, L.f("Gagal ({})", r.first)))
         return JSONObject(r.second)
     }
 
     fun folders(base: String, token: String): List<String> {
         val r = request("GET", "$base/api/folders", token, null, 6000)
-        if (r.first != 200) throw NetError(r.first, detail(r.second, "Gagal mengambil folder"))
+        if (r.first != 200) throw NetError(r.first, detail(r.second, L.t("Gagal mengambil folder")))
         val arr = JSONObject(r.second).getJSONArray("folders")
         val names = ArrayList<String>()
         for (i in 0 until arr.length()) names.add(arr.getJSONObject(i).getString("name"))
@@ -418,7 +418,7 @@ object Net {
     /** Semua folder di PC (sampai 3 tingkat), sebagai daftar datar. */
     fun folderTree(base: String, token: String): List<FolderInfo> {
         val r = request("GET", "$base/api/folders", token, null, 8000)
-        if (r.first != 200) throw NetError(r.first, detail(r.second, "Gagal mengambil folder"))
+        if (r.first != 200) throw NetError(r.first, detail(r.second, L.t("Gagal mengambil folder")))
         val arr = JSONObject(r.second).getJSONArray("folders")
         val out = ArrayList<FolderInfo>()
         for (i in 0 until arr.length()) {
@@ -434,21 +434,21 @@ object Net {
     /** Buat folder (boleh bertingkat "A/B"). Mengembalikan jalur sebenarnya di PC. */
     fun createFolder(base: String, token: String, path: String): String {
         val r = request("POST", "$base/api/folders", token, JSONObject().put("name", path).toString(), 8000)
-        if (r.first != 200) throw NetError(r.first, detail(r.second, "Folder gagal dibuat"))
+        if (r.first != 200) throw NetError(r.first, detail(r.second, L.t("Folder gagal dibuat")))
         return JSONObject(r.second).optString("name", path)
     }
 
     /** POST tanpa isi berarti (mis. tandai kiriman laptop → HP sudah diterima). */
     fun postJson(base: String, token: String, path: String, body: String = "{}"): JSONObject {
         val r = request("POST", base + path, token, body, 8000)
-        if (r.first !in 200..299) throw NetError(r.first, detail(r.second, "Gagal (${r.first})"))
+        if (r.first !in 200..299) throw NetError(r.first, detail(r.second, L.f("Gagal ({})", r.first)))
         return try { JSONObject(r.second) } catch (e: Exception) { JSONObject() }
     }
 
     fun sendText(base: String, token: String, text: String) {
         val body = JSONObject().put("text", text).put("source", "hp").toString()
         val r = request("POST", "$base/api/clips", token, body, 8000)
-        if (r.first !in 200..299) throw NetError(r.first, detail(r.second, "Gagal mengirim teks (${r.first})"))
+        if (r.first !in 200..299) throw NetError(r.first, detail(r.second, L.f("Gagal mengirim teks ({})", r.first)))
     }
 
     // ---------- Teks (daftar hanya untuk HP berakses Penuh) ----------
@@ -456,24 +456,24 @@ object Net {
 
     fun clips(base: String, token: String): List<Clip> {
         val r = request("GET", "$base/api/clips", token, null, 8000)
-        if (r.first == 403) throw NetError(403, "Hanya kirim")
-        if (r.first != 200) throw NetError(r.first, detail(r.second, "Gagal mengambil teks"))
+        if (r.first == 403) throw NetError(403, L.t("Hanya kirim"))
+        if (r.first != 200) throw NetError(r.first, detail(r.second, L.t("Gagal mengambil teks")))
         val arr = JSONObject(r.second).getJSONArray("clips")
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
             val src = o.optString("source")
-            Clip(o.getString("id"), o.optString("text"), src == "pc", o.optString("from").ifEmpty { if (src == "pc") "Laptop" else "HP" }, o.optDouble("ts", 0.0))
+            Clip(o.getString("id"), o.optString("text"), src == "pc", o.optString("from").ifEmpty { if (src == "pc") L.t("Laptop") else "HP" }, o.optDouble("ts", 0.0))
         }
     }
 
     fun deleteClip(base: String, token: String, id: String) {
         val r = request("DELETE", "$base/api/clips/$id", token, null, 8000)
-        if (r.first !in 200..299) throw NetError(r.first, detail(r.second, "Gagal menghapus"))
+        if (r.first !in 200..299) throw NetError(r.first, detail(r.second, L.t("Gagal menghapus")))
     }
 
     fun restoreClip(base: String, token: String, id: String) {
         val r = request("POST", "$base/api/clips/$id/restore", token, "{}", 8000)
-        if (r.first !in 200..299) throw NetError(r.first, detail(r.second, "Sudah tidak bisa dikembalikan"))
+        if (r.first !in 200..299) throw NetError(r.first, detail(r.second, L.t("Sudah tidak bisa dikembalikan")))
     }
 
     class UploadResult(val folder: String, val name: String, val duplicate: Boolean)
@@ -493,7 +493,7 @@ object Net {
      */
     fun upload(base: String, token: String, item: Item, onProgress: (Long) -> Unit): UploadResult {
         if (codeMode(token)) {
-            val l = Peer.link(token.removePrefix(Peer.TOKEN)) ?: throw NetError(401, "Sambungan diputus. Sambungkan lagi di tab Perangkat.")
+            val l = Peer.link(token.removePrefix(Peer.TOKEN)) ?: throw NetError(401, L.t("Sambungan diputus. Sambungkan lagi di tab Perangkat."))
             try { return Peer.upload(base, l, item, onProgress) }
             catch (e: NetError) { if (e.code == 401) Peer.forget(l.pcId); throw e }
         }
@@ -542,7 +542,7 @@ object Net {
                     if (offset > total) offset = 0
                     continue
                 }
-                if (code !in 200..299) throw NetError(code, detail(text, "Gagal ($code)"))
+                if (code !in 200..299) throw NetError(code, detail(text, L.f("Gagal ({})", code)))
                 val o = JSONObject(text)
                 if (o.optBoolean("partial") && tries < 4) {
                     offset = o.optLong("offset", offset)

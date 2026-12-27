@@ -81,21 +81,21 @@ class ShareActivity : Activity() {
         Prefs.init(this)
         val c: Context = this
         val recvMode = intent.getBooleanExtra("recv", false)
-        scr = Ui.screen(this, if (recvMode) "Terima dari HP tanpa aplikasi" else "Ke HP tanpa aplikasi", null, back = true)
+        scr = Ui.screen(this, if (recvMode) L.t("Terima dari HP tanpa aplikasi") else L.t("Ke HP tanpa aplikasi"), null, back = true)
         builtDark = Ui.dark
         val col = scr.content
 
         // Satu kalimat untuk orang awam, lalu QR besar
-        col.addView(Ui.text(c, if (recvMode) "Teman scan QR dengan kamera, lalu ketuk Kirim di halaman yang terbuka. Tanpa internet, tanpa pasang apa pun."
-            else "Teman cukup scan QR dengan kamera. Tanpa internet, tanpa pasang apa pun. iPhone juga bisa.", 14f, false, Ui.MUTED), Ui.lp(c, b = 4))
+        col.addView(Ui.text(c, if (recvMode) L.t("Teman scan QR dengan kamera, lalu ketuk Kirim di halaman yang terbuka. Tanpa internet, tanpa pasang apa pun.")
+            else L.t("Teman cukup scan QR dengan kamera. Tanpa internet, tanpa pasang apa pun. iPhone juga bisa."), 14f, false, Ui.MUTED), Ui.lp(c, b = 4))
         val sw = Ui.card(c)
         val swRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val swText = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        swText.addView(Ui.text(c, "Berbagi aktif", 16f, true))
-        shareSub = Ui.text(c, "Menyalakan…", 13f, false, Ui.MUTED)
+        swText.addView(Ui.text(c, L.t("Berbagi aktif"), 16f, true))
+        shareSub = Ui.text(c, L.t("Menyalakan…"), 13f, false, Ui.MUTED)
         swText.addView(shareSub)
         swRow.addView(swText, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        swRow.addView(Ui.button(c, "Selesai", Ui.Kind.OUTLINE, 40) { turnOff() }.apply { textSize = 14f })
+        swRow.addView(Ui.button(c, L.t("Selesai"), Ui.Kind.OUTLINE, 40) { turnOff() }.apply { textSize = 14f })
         sw.addView(swRow)
         guestBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         sw.addView(guestBox, Ui.lp(c, t = 10))
@@ -111,11 +111,11 @@ class ShareActivity : Activity() {
         warnText = Ui.text(c, "", 13f, false, Ui.AMBER_TX)
         warn.addView(warnText)
         val wb = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        retryBtn = Ui.button(c, "Coba buat Wi-Fi lagi", Ui.Kind.OUTLINE, 44) { requestHotspot() }
+        retryBtn = Ui.button(c, L.t("Coba buat Wi-Fi lagi"), Ui.Kind.OUTLINE, 44) { requestHotspot() }
         wb.addView(retryBtn, Ui.lp(c, b = 8))
-        wb.addView(Ui.button(c, "Buka Pengaturan HP", Ui.Kind.OUTLINE, 44) {
+        wb.addView(Ui.button(c, L.t("Buka Pengaturan HP"), Ui.Kind.OUTLINE, 44) {
             try { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
-            catch (e: Exception) { Toast.makeText(this, "Buka pengaturan hotspot dari menu Pengaturan HP", Toast.LENGTH_LONG).show() }
+            catch (e: Exception) { Toast.makeText(this, L.t("Buka pengaturan hotspot dari menu Pengaturan HP"), Toast.LENGTH_LONG).show() }
         }, Ui.lp(c))
         warn.addView(wb, Ui.lp(c, t = 10))
         col.addView(warn, Ui.lp(c, t = 12))
@@ -133,8 +133,8 @@ class ShareActivity : Activity() {
             background = Ui.rounded(c, Color.argb(26, 255, 255, 255), 14)
             setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4))
         }
-        step1 = stepTab(c, "1 · Masuk Wi-Fi HP ini", 1)
-        step2 = stepTab(c, "2 · Buka file", 2)
+        step1 = stepTab(c, L.t("1 · Masuk Wi-Fi HP ini"), 1)
+        step2 = stepTab(c, L.t("2 · Buka file"), 2)
         stepRow.addView(step1, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         stepRow.addView(step2, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         hero.addView(stepRow, Ui.lp(c, b = 12))
@@ -151,29 +151,29 @@ class ShareActivity : Activity() {
         info.addView(addrView, Ui.lp(c, Ui.WRAP, Ui.WRAP, l = 8))
         hero.addView(info, Ui.lp(c, Ui.WRAP, Ui.WRAP, t = 12))
         // HP ini tidak bisa tahu kapan teman masuk Wi-Fi-nya: teman/pemilik cukup ketuk ini
-        joinedBtn = Ui.button(c, "Teman sudah masuk Wi-Fi → langkah 2", Ui.Kind.SOFT, 44) { step = 2; shownKey = ""; refresh() }.apply { textSize = 14f }
+        joinedBtn = Ui.button(c, L.t("Teman sudah masuk Wi-Fi → langkah 2"), Ui.Kind.SOFT, 44) { step = 2; shownKey = ""; refresh() }.apply { textSize = 14f }
         hero.addView(joinedBtn, Ui.lp(c, t = 12))
         col.addView(hero, Ui.lp(c, t = 12))
-        col.addView(Ui.text(c, "Sering berbagi? Pasang aplikasinya →", 14f, true, Ui.ACCENT).apply {
+        col.addView(Ui.text(c, L.t("Sering berbagi? Pasang aplikasinya →"), 14f, true, Ui.ACCENT).apply {
             minimumHeight = Ui.dp(c, 44); gravity = Gravity.CENTER; isClickable = true; isFocusable = true
             setOnClickListener {
-                android.app.AlertDialog.Builder(this@ShareActivity).setTitle("Pasang DropBridge di HP teman")
-                    .setMessage("HP Android: di halaman yang terbuka setelah scan QR, ketuk \"Pasang DropBridge (Android)\". Aplikasi diambil langsung dari HP ini, tanpa internet.\n\nSetelah terpasang, dua HP saling menemukan sendiri di tab Perangkat, tanpa QR lagi.\n\niPhone: tetap lewat browser.")
-                    .setPositiveButton("Oke", null).show()
+                android.app.AlertDialog.Builder(this@ShareActivity).setTitle(L.t("Pasang DropBridge di HP teman"))
+                    .setMessage(L.t("HP Android: di halaman yang terbuka setelah scan QR, ketuk \"Pasang DropBridge (Android)\". Aplikasi diambil langsung dari HP ini, tanpa internet.\n\nSetelah terpasang, dua HP saling menemukan sendiri di tab Perangkat, tanpa QR lagi.\n\niPhone: tetap lewat browser."))
+                    .setPositiveButton(L.t("Oke"), null).show()
             }
         }, Ui.lp(c, t = 4))
 
         // File yang dibagikan ke HP lain
         val shareCard = Ui.card(c, pad = 14)
         val sh = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        sharedTitle = Ui.text(c, "Dibagikan ke HP lain", 15f, true)
+        sharedTitle = Ui.text(c, L.t("Dibagikan ke HP lain"), 15f, true)
         sh.addView(sharedTitle, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         sharedCount = Ui.text(c, "", 13f, false, Ui.MUTED)
         sh.addView(sharedCount)
         shareCard.addView(sh)
         sharedList = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         shareCard.addView(sharedList, Ui.lp(c, t = 4))
-        addBtn = Ui.iconButton(c, Icon.UP, "Tambah file untuk HP lain", Ui.Kind.PRIMARY, 48) { pickFiles() }
+        addBtn = Ui.iconButton(c, Icon.UP, L.t("Tambah file untuk HP lain"), Ui.Kind.PRIMARY, 48) { pickFiles() }
         shareCard.addView(addBtn, Ui.lp(c, t = 10))
         // 4.2.4: satu arah per layar. Dari tab Terima tanpa "Tambah file"; dari Kirim tanpa kartu masuk
         // (kalau teman tetap mengirim balik, file masuk ke tab Terima › Baru masuk, ada titik merah).
@@ -183,7 +183,7 @@ class ShareActivity : Activity() {
         val recvCard = Ui.card(c, pad = 14)
         recvCount = Ui.text(c, "", 14f, true)
         recvCard.addView(recvCount)
-        recvCard.addView(Ui.button(c, "Lihat yang masuk", Ui.Kind.OUTLINE, 44) {
+        recvCard.addView(Ui.button(c, L.t("Lihat yang masuk"), Ui.Kind.OUTLINE, 44) {
             startActivity(Intent(this, ReceivedActivity::class.java))
         }, Ui.lp(c, t = 10))
         if (recvMode) col.addView(recvCard, Ui.lp(c, t = 12))
@@ -230,7 +230,7 @@ class ShareActivity : Activity() {
         if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
             Hotspot.start(this) { shownKey = ""; refresh() }
         } else {
-            Hotspot.error = "Izin ditolak, jadi HP ini tidak bisa membuat Wi-Fi sendiri."
+            Hotspot.error = L.t("Izin ditolak, jadi HP ini tidak bisa membuat Wi-Fi sendiri.")
         }
         refresh()
     }
@@ -248,9 +248,9 @@ class ShareActivity : Activity() {
     private fun ago(ms: Long): String {
         val d = (System.currentTimeMillis() - ms) / 1000
         return when {
-            d < 45 -> "baru saja"
-            d < 3600 -> "${d / 60} mnt lalu"
-            else -> "${d / 3600} jam lalu"
+            d < 45 -> L.t("baru saja")
+            d < 3600 -> L.f("{} mnt lalu", d / 60)
+            else -> L.f("{} jam lalu", d / 3600)
         }
     }
 
@@ -277,8 +277,8 @@ class ShareActivity : Activity() {
     /** Tamu lewat browser di kartu berbagi: nama, aktif/terakhir, jumlah file. */
     private fun fillGuests(gs: List<Guest>) {
         val fmt = java.text.SimpleDateFormat("HH.mm", java.util.Locale.getDefault())
-        fun st(g: Guest) = (if (g.active) "aktif" else "terakhir " + fmt.format(java.util.Date(g.last))) +
-            (if (g.sent > 0) " · kirim ${g.sent} file" else "") + (if (g.got > 0) " · ambil ${g.got} file" else "")
+        fun st(g: Guest) = (if (g.active) "aktif" else L.t("terakhir ") + fmt.format(java.util.Date(g.last))) +
+            (if (g.sent > 0) L.f(" · kirim {} file", g.sent) else "") + (if (g.got > 0) L.f(" · ambil {} file", g.got) else "")
         val sig = gs.joinToString("|") { it.name + st(it) }
         if (sig == guestSig) return
         guestSig = sig
@@ -312,21 +312,21 @@ class ShareActivity : Activity() {
         if (sig == listSig) return
         listSig = sig
         sharedList.removeAllViews()
-        sharedCount.text = if (shared.isEmpty()) "" else "${shared.size} file"
+        sharedCount.text = if (shared.isEmpty()) "" else L.f("{} file", shared.size)
         if (shared.isEmpty()) {
             sharedList.addView(Ui.text(c, when {
-                waiting > 0 -> "$waiting file menunggu host menyala..."
-                srv == null -> "Nyalakan saklar, lalu pilih file apa saja untuk diambil teman."
-                else -> "Belum ada. Tambahkan foto, video, PDF, atau file lain."
+                waiting > 0 -> L.f("{} file menunggu host menyala...", waiting)
+                srv == null -> L.t("Nyalakan saklar, lalu pilih file apa saja untuk diambil teman.")
+                else -> L.t("Belum ada. Tambahkan foto, video, PDF, atau file lain.")
             }, 13f, false, Ui.MUTED), Ui.lp(c, t = 4))
         }
         for ((i, f) in shared.take(6).withIndex()) {
             if (i > 0) sharedList.addView(View(c).apply { setBackgroundColor(Ui.DIVIDER) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1)))
-            sharedList.addView(fileLine(c, f.name, Xfer.size(f.size) + if (f.taken > 0) " · diambil ${f.taken}×" else " · belum diambil"), Ui.lp(c))
+            sharedList.addView(fileLine(c, f.name, Xfer.size(f.size) + if (f.taken > 0) L.f(" · diambil {}×", f.taken) else L.t(" · belum diambil")), Ui.lp(c))
         }
-        if (shared.size > 6) sharedList.addView(Ui.text(c, "dan ${shared.size - 6} file lagi", 12f, false, Ui.MUTED), Ui.lp(c, t = 4))
+        if (shared.size > 6) sharedList.addView(Ui.text(c, L.f("dan {} file lagi", shared.size - 6), 12f, false, Ui.MUTED), Ui.lp(c, t = 4))
 
-        recvCount.text = if (recv.isEmpty()) "Belum ada file masuk dari teman." else "${recv.size} file masuk dari teman · tersimpan di Galeri / Download › DropBridge"
+        recvCount.text = if (recv.isEmpty()) L.t("Belum ada file masuk dari teman.") else L.f("{} file masuk dari teman · tersimpan di Galeri / Download › DropBridge", recv.size)
     }
 
     @Suppress("DEPRECATION")
@@ -345,7 +345,7 @@ class ShareActivity : Activity() {
         }
         pendingUris.addAll(uris)
         refresh()
-        if (uris.isNotEmpty()) Toast.makeText(this, "${uris.size} file siap diambil. Minta teman scan QR.", Toast.LENGTH_LONG).show()
+        if (uris.isNotEmpty()) Toast.makeText(this, L.f("{} file siap diambil. Minta teman scan QR.", uris.size), Toast.LENGTH_LONG).show()
     }
 
     private fun setStepTab(t: TextView, on: Boolean) {
@@ -359,7 +359,7 @@ class ShareActivity : Activity() {
         Ui.setChip(scr.chip, "")
 
         if (srv == null) {
-            shareSub.text = "Menyalakan…"
+            shareSub.text = L.t("Menyalakan…")
             warn.visibility = View.GONE
             hero.visibility = View.GONE
             addBtn.visibility = View.GONE
@@ -381,7 +381,7 @@ class ShareActivity : Activity() {
         }
 
         val gs = srv.guests()
-        shareSub.text = (if (gs.isEmpty()) "Menunggu teman… · kode ${srv.code}" else "✓ ${gs.size} HP tersambung · " + gs.joinToString { it.name }) + "\nBerhenti saat menekan Selesai"
+        shareSub.text = (if (gs.isEmpty()) L.f("Menunggu teman… · kode {}", srv.code) else L.f("✓ {} HP tersambung · ", gs.size) + gs.joinToString { it.name }) + L.t("\nBerhenti saat menekan Selesai")
         addBtn.visibility = View.VISIBLE
         qr.visibility = View.VISIBLE
 
@@ -397,9 +397,9 @@ class ShareActivity : Activity() {
         warn.visibility = if (showWarn) View.VISIBLE else View.GONE
         if (showWarn) {
             warnText.text = when {
-                Hotspot.starting -> "Membuat Wi-Fi dari HP ini…"
-                Hotspot.error.isNotEmpty() -> "${Hotspot.error}\nBisa juga lewat Wi-Fi yang sama, atau nyalakan hotspot dari Pengaturan HP lalu teman menyambung ke situ."
-                else -> "Lewat Wi-Fi kantor, HP teman kadang tidak bisa membuka alamat ini. Bila gagal, ketuk Coba buat Wi-Fi lagi."
+                Hotspot.starting -> L.t("Membuat Wi-Fi dari HP ini…")
+                Hotspot.error.isNotEmpty() -> L.f("{}\nBisa juga lewat Wi-Fi yang sama, atau nyalakan hotspot dari Pengaturan HP lalu teman menyambung ke situ.", Hotspot.error)
+                else -> L.t("Lewat Wi-Fi kantor, HP teman kadang tidak bisa membuka alamat ini. Bila gagal, ketuk Coba buat Wi-Fi lagi.")
             }
             retryBtn.visibility = if (Hotspot.supported() && !Hotspot.starting) View.VISIBLE else View.GONE
         }
@@ -415,20 +415,20 @@ class ShareActivity : Activity() {
             shownKey = key
             if (step == 1 && wifiStep) {
                 qr.matrix = QrCode.encode(Hotspot.wifiQr())
-                qrTitle.text = "Tidak ada Wi-Fi bersama: HP ini membuat Wi-Fi sendiri"
-                qrHint.text = "Scan dengan kamera HP teman → ketuk Sambungkan. Nama Wi-Fi: ${Hotspot.ssid}. Tanpa kuota internet."
+                qrTitle.text = L.t("Tidak ada Wi-Fi bersama: HP ini membuat Wi-Fi sendiri")
+                qrHint.text = L.f("Scan dengan kamera HP teman → ketuk Sambungkan. Nama Wi-Fi: {}. Tanpa kuota internet.", Hotspot.ssid)
             } else if (link.isNotEmpty()) {
                 qr.matrix = QrCode.encode(link)
-                qrTitle.text = "Buka kamera di HP teman, arahkan ke kotak ini"
-                qrHint.text = (if (wifiStep) "HP teman harus sudah masuk Wi-Fi ${Hotspot.ssid}." else "Atau buka alamat di bawah, lalu ketik kodenya.") +
-                    if (ip != null && Net.isTailscale(ip)) "\nLewat Tailscale: HP teman perlu Tailscale juga." else ""
+                qrTitle.text = L.t("Buka kamera di HP teman, arahkan ke kotak ini")
+                qrHint.text = (if (wifiStep) L.f("HP teman harus sudah masuk Wi-Fi {}.", Hotspot.ssid) else L.t("Atau buka alamat di bawah, lalu ketik kodenya.")) +
+                    if (ip != null && Net.isTailscale(ip)) L.t("\nLewat Tailscale: HP teman perlu Tailscale juga.") else ""
             } else {
                 qr.matrix = null
-                qrTitle.text = "Belum ada jaringan"
-                qrHint.text = "Nyalakan hotspot atau sambungkan Wi-Fi."
+                qrTitle.text = L.t("Belum ada jaringan")
+                qrHint.text = L.t("Nyalakan hotspot atau sambungkan Wi-Fi.")
             }
         }
-        codeView.text = "Kode ${srv.code}"
+        codeView.text = L.f("Kode {}", srv.code)
         addrView.text = if (ip != null) "$ip:${srv.port}" else ""
         addrView.setOnClickListener { if (ips.size > 1) { chosen = (chosen + 1) % ips.size; shownKey = ""; refresh() } }
 

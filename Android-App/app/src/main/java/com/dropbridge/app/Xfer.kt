@@ -94,7 +94,7 @@ object Xfer {
         active = false
         val ms = (System.currentTimeMillis() - startMs).coerceAtLeast(1)
         if (doneCount > 0) {
-            summary = "Terakhir: $doneCount file, ${size(doneBefore)}, rata-rata ${rate(doneBefore * 1000.0 / ms)}"
+            summary = L.f("Terakhir: {} file, {}, rata-rata {}", doneCount, size(doneBefore), rate(doneBefore * 1000.0 / ms))
         }
         rate.reset()
     }
@@ -108,11 +108,11 @@ object Xfer {
         val s = speed
         if (s < 1024) return ""
         val sec = ((totalBytes - sentTotal) / s).toLong().coerceAtLeast(0)
-        return "sisa " + duration(sec)
+        return L.t("sisa ") + duration(sec)
     }
 
     fun duration(sec: Long): String =
-        if (sec < 60) "$sec dtk" else "${sec / 60} mnt ${sec % 60} dtk"
+        if (sec < 60) L.f("{} dtk", sec) else L.f("{} mnt {} dtk", sec / 60, sec % 60)
 
     fun size(b: Long): String {
         if (b < 1024) return "$b B"

@@ -48,14 +48,14 @@ object Notify {
     /** Tombol di notifikasi: Jeda/Lanjut dan Cari jalur terbaik. */
     @Suppress("DEPRECATION")
     fun actions(c: Context, b: Notification.Builder, paused: Boolean) {
-        b.addAction(0, if (paused) "Lanjut" else "Jeda", act(c, if (paused) ACT_RESUME else ACT_PAUSE))
-        b.addAction(0, "Cari jalur terbaik", act(c, ACT_ROUTE))
+        b.addAction(0, if (paused) L.t("Lanjut") else L.t("Jeda"), act(c, if (paused) ACT_RESUME else ACT_PAUSE))
+        b.addAction(0, L.t("Cari jalur terbaik"), act(c, ACT_ROUTE))
     }
 
     fun paused(c: Context, n: Int) {
         if (n <= 0) { clearPaused(c); return }
-        val b = builder(c, CH_PROGRESS, "Kirim otomatis")
-            .setContentText("Dijeda · $n file menunggu di antrean")
+        val b = builder(c, CH_PROGRESS, L.t("Kirim otomatis"))
+            .setContentText(L.f("Dijeda · {} file menunggu di antrean", n))
             .setSmallIcon(android.R.drawable.ic_media_pause)
             .setOngoing(true)
         actions(c, b, true)
@@ -64,8 +64,9 @@ object Notify {
 
     fun clearPaused(c: Context) { nm(c).cancel(ID_PAUSED) }
 
-    fun progress(c: Context, text: String, pct: Int) {
-        val b = builder(c, CH_PROGRESS, "Kirim otomatis")
+    fun progress(c: Context, raw: String, pct: Int) {
+        val text = L.t(raw)
+        val b = builder(c, CH_PROGRESS, L.t("Kirim otomatis"))
             .setContentText(text.substringAfterLast('\n'))
             .setSmallIcon(android.R.drawable.stat_sys_upload)
             .setOngoing(true)
@@ -78,8 +79,8 @@ object Notify {
     fun clearProgress(c: Context) { nm(c).cancel(ID_PROGRESS) }
 
     fun done(c: Context, text: String) {
-        val b = builder(c, CH_DONE, "Hasil pengiriman")
-            .setContentText("Terkirim ke PC: $text")
+        val b = builder(c, CH_DONE, L.t("Hasil pengiriman"))
+            .setContentText(L.f("Terkirim ke PC: {}", L.t(text)))
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
             .setAutoCancel(true)
         nm(c).notify(ID_DONE, b.build())
@@ -87,7 +88,7 @@ object Notify {
 
     /** 4.2.8: titipan ke HP lain terkirim. */
     fun titip(c: Context, text: String) {
-        val b = builder(c, CH_DONE, "Hasil pengiriman")
+        val b = builder(c, CH_DONE, L.t("Hasil pengiriman"))
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
             .setAutoCancel(true)

@@ -57,7 +57,7 @@ class ReceiveActivity : Activity() {
         val c: Context = this
         // 4.2.9 (papan 48): ↻ = periksa ulang "siap menerima" (nyalakan lagi bila mati) + Baru masuk
         var me0: Screen? = null
-        val scr = Ui.screen(this, "Terima", null, back = false, nav = Ui.TAB_RECV, onRefresh = {
+        val scr = Ui.screen(this, if (L.en) "Receive" else "Terima", null, back = false, nav = Ui.TAB_RECV, onRefresh = {
             me0?.spin(true)
             RecvService.ensure(this)
             refresh()
@@ -68,7 +68,7 @@ class ReceiveActivity : Activity() {
         val col = scr.content
 
         // ---------- HP ini ----------
-        col.addView(cap(c, "HP ini"))
+        col.addView(cap(c, L.t("HP ini")))
         val me = Ui.card(c, pad = 14)
         val top = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(FrameLayout(c).apply {
@@ -92,7 +92,7 @@ class ReceiveActivity : Activity() {
         }
         me.addView(meHint, Ui.lp(c, t = 10))
         val uRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        uRow.addView(Ui.text(c, "Dari yang belum dikenal", 13f, false, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        uRow.addView(Ui.text(c, L.t("Dari yang belum dikenal"), 13f, false, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         segBox = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL; background = Ui.rounded(c, Ui.FIELD, 12)
             setPadding(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3))
@@ -100,8 +100,8 @@ class ReceiveActivity : Activity() {
         uRow.addView(segBox)
         me.addView(uRow, Ui.lp(c, t = 10))
         val bgRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        bgRow.addView(Ui.text(c, "Terima juga saat aplikasi ditutup", 13f, false, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        bgRow.addView(Ui.switch(c, Recv.on, "Terima juga saat aplikasi ditutup") { on ->
+        bgRow.addView(Ui.text(c, L.t("Terima juga saat aplikasi ditutup"), 13f, false, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        bgRow.addView(Ui.switch(c, Recv.on, L.t("Terima juga saat aplikasi ditutup")) { on ->
             Recv.on = on
             RecvService.ensure(this)
             refresh()
@@ -118,7 +118,7 @@ class ReceiveActivity : Activity() {
         col.addView(recentBox)
 
         // ---------- HP tanpa aplikasi ----------
-        col.addView(Ui.group(c, listOf(Ui.settingRow(c, "Terima dari HP tanpa aplikasi", "Teman scan QR, kirim lewat browser",
+        col.addView(Ui.group(c, listOf(Ui.settingRow(c, L.t("Terima dari HP tanpa aplikasi"), L.t("Teman scan QR, kirim lewat browser"),
             IconView(c, Icon.QR, Ui.ACCENT, 20, 2f)) { startActivity(Intent(this, ShareActivity::class.java).putExtra("recv", true)) })), Ui.lp(c, t = 4, b = 16))
         refresh()
     }
@@ -128,12 +128,12 @@ class ReceiveActivity : Activity() {
     private fun renderSeg() {
         val c: Context = this
         segBox.removeAllViews()
-        for ((ask, label) in listOf(false to "Tolak", true to "Tanya dulu")) {
+        for ((ask, label) in listOf(false to L.t("Tolak"), true to L.t("Tanya dulu"))) {
             val on = Recv.askUnknown == ask
             segBox.addView(Ui.text(c, label, 13f, true, if (on) Color.WHITE else Ui.MUTED).apply {
                 gravity = Gravity.CENTER; minimumHeight = Ui.dp(c, 34); setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 12), 0)
                 isClickable = true; isFocusable = true
-                contentDescription = "Kiriman dari yang belum dikenal: $label" + if (on) ", dipilih" else ""
+                contentDescription = L.f("Kiriman dari yang belum dikenal: {}", label) + if (on) L.t(", dipilih") else ""
                 background = if (on) Ui.rounded(c, Ui.ACCENT, 9) else null
                 setOnClickListener { if (!on) { Recv.askUnknown = ask; renderSeg() } }
             })
@@ -149,21 +149,21 @@ class ReceiveActivity : Activity() {
         val c: Context = this
         askBox.removeAllViews()
         if (asks.isEmpty()) return
-        askBox.addView(cap(c, "Menunggu jawaban"))
+        askBox.addView(cap(c, L.t("Menunggu jawaban")))
         for (a in asks) {
             val card = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
                 background = Ui.rounded(c, Ui.AMBER_BG, 16)
                 setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
             }
-            card.addView(Ui.text(c, if (a.pair) "${a.fromName} ingin tersambung" else if (a.count == 0) "${a.fromName} ingin mengirim teks"
-                else "${a.fromName} ingin mengirim ${a.count} file", 15f, true, Ui.AMBER_TX))
-            val sub = if (a.pair) "Kode ${a.code} · cocokkan dengan layar ${a.fromName}"
-                else "belum dikenal" + (if (a.count > 0) " · ${Xfer.size(a.total)} · " + a.names.take(3).joinToString { it.first } + (if (a.names.size > 3) ", …" else "") else "")
+            card.addView(Ui.text(c, if (a.pair) L.f("{} ingin tersambung", a.fromName) else if (a.count == 0) L.f("{} ingin mengirim teks", a.fromName)
+                else L.f("{} ingin mengirim {} file", a.fromName, a.count), 15f, true, Ui.AMBER_TX))
+            val sub = if (a.pair) L.f("Kode {} · cocokkan dengan layar {}", a.code, a.fromName)
+                else L.t("belum dikenal") + (if (a.count > 0) " · ${Xfer.size(a.total)} · " + a.names.take(3).joinToString { it.first } + (if (a.names.size > 3) ", …" else "") else "")
             card.addView(Ui.text(c, sub, 13f, false, Ui.INK), Ui.lp(c, t = 4))
             val btns = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-            btns.addView(Ui.button(c, "Tolak", Ui.Kind.OUTLINE, 44) { reply(a.id, false) }, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))
-            btns.addView(Ui.button(c, if (a.pair) "Sambung" else "Terima", Ui.Kind.PRIMARY, 44) { reply(a.id, true) }, Ui.lp(c, 0, Ui.WRAP, l = 5, weight = 1f))
+            btns.addView(Ui.button(c, L.t("Tolak"), Ui.Kind.OUTLINE, 44) { reply(a.id, false) }, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))
+            btns.addView(Ui.button(c, if (a.pair) L.t("Sambung") else L.t("Terima"), Ui.Kind.PRIMARY, 44) { reply(a.id, true) }, Ui.lp(c, 0, Ui.WRAP, l = 5, weight = 1f))
             card.addView(btns, Ui.lp(c, t = 10))
             askBox.addView(card, Ui.lp(c, b = 10))
         }
@@ -185,9 +185,9 @@ class ReceiveActivity : Activity() {
         val c: Context = this
         liveBox.removeAllViews()
         if (l == null) return
-        liveBox.addView(cap(c, "Sedang masuk"))
+        liveBox.addView(cap(c, L.t("Sedang masuk")))
         val card = Ui.card(c, pad = 14)
-        card.addView(Ui.text(c, "Menerima ${l.i} dari ${l.n} · ${l.from}", 14f, true))
+        card.addView(Ui.text(c, L.f("Menerima {} dari {} · {}", l.i, l.n, l.from), 14f, true))
         card.addView(BarView(c).apply { fillColor = Ui.ACCENT; trackColor = Ui.FIELD; fraction = (l.i - 1).coerceAtLeast(0) / l.n.toFloat() }, LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 6)).apply { topMargin = Ui.dp(c, 8) })
         liveBox.addView(card, Ui.lp(c, b = 14))
     }
@@ -201,17 +201,17 @@ class ReceiveActivity : Activity() {
         val c: Context = this
         recentBox.removeAllViews()
         val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(cap(c, "Baru masuk"), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        if (log.isNotEmpty()) head.addView(Ui.text(c, "Semua", 14f, true, Ui.ACCENT).apply {
+        head.addView(cap(c, L.t("Baru masuk")), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        if (log.isNotEmpty()) head.addView(Ui.text(c, L.t("Semua"), 14f, true, Ui.ACCENT).apply {
             minimumHeight = Ui.dp(c, 40); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 6), 0)
             isClickable = true; isFocusable = true
             setOnClickListener { startActivity(Intent(this@ReceiveActivity, ReceivedActivity::class.java)) }
         })
         recentBox.addView(head)
         if (log.isEmpty()) {
-            recentBox.addView(Ui.group(c, listOf(DevRow.empty(c, "Belum ada kiriman. Laptop dan HP lain bisa mengirim ke HP ini selama terlihat \"Siap menerima\"."))), Ui.lp(c, b = 10))
+            recentBox.addView(Ui.group(c, listOf(DevRow.empty(c, L.t("Belum ada kiriman. Laptop dan HP lain bisa mengirim ke HP ini selama terlihat \"Siap menerima\".")))), Ui.lp(c, b = 10))
         } else {
-            val fmt = java.text.SimpleDateFormat("d MMM · HH.mm", java.util.Locale("id", "ID"))
+            val fmt = java.text.SimpleDateFormat("d MMM · HH.mm", L.locale())
             val groups = LinkedHashMap<String, MutableList<Recv.Got>>()
             for (g in log) groups.getOrPut(if (g.batch.isNotEmpty()) g.batch else "t${g.ts}") { ArrayList() }.add(g)
             val rows = ArrayList<View>()
@@ -220,17 +220,17 @@ class ReceiveActivity : Activity() {
                 val photos = items.count { FileSaver.mimeOf(it.name).startsWith("image/") }
                 val isText = first.text.isNotEmpty()
                 val title = when {
-                    isText -> "Teks dari ${first.from}"
-                    items.size == 1 -> "${first.name} dari ${first.from}"
-                    else -> "${items.size} ${if (photos == items.size) "foto" else "file"} dari ${first.from}"
+                    isText -> L.f("Teks dari {}", first.from)
+                    items.size == 1 -> L.f("{} dari {}", first.name, first.from)
+                    else -> L.f("{} {} dari {}", items.size, if (photos == items.size) "foto" else "file", first.from)
                 }
-                val where = if (isText) "\"${first.text.take(40)}\" · ketuk = salin"
-                    else (if (photos == items.size) "Galeri › DropBridge" else "Download › DropBridge") + " · " + fmt.format(java.util.Date(first.ts))
+                val where = if (isText) L.f("\"{}\" · ketuk = salin", first.text.take(40))
+                    else (if (photos == items.size) L.t("Galeri › DropBridge") else "Download › DropBridge") + " · " + fmt.format(java.util.Date(first.ts))
                 rows.add(DevRow.make(c, if (isText) Icon.TEXT else if (photos == items.size) Icon.IMAGE else Icon.FILE, true, title, where, null, null) {
                     when {
                         isText -> {
                             (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("DropBridge", first.text))
-                            Toast.makeText(this, "Teks disalin", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, L.t("Teks disalin"), Toast.LENGTH_SHORT).show()
                         }
                         items.size == 1 -> openFile(first)
                         else -> startActivity(Intent(this, ReceivedActivity::class.java))
@@ -242,7 +242,7 @@ class ReceiveActivity : Activity() {
             recentBox.addView(g, Ui.lp(c, b = 10))
         }
         val ob = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        ob.addView(Ui.iconButton(c, Icon.IMAGE, "Galeri", Ui.Kind.OUTLINE, 44, 14f) { openGallery() }, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))
+        ob.addView(Ui.iconButton(c, Icon.IMAGE, L.t("Galeri"), Ui.Kind.OUTLINE, 44, 14f) { openGallery() }, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))
         ob.addView(Ui.iconButton(c, Icon.DOWN, "Download", Ui.Kind.OUTLINE, 44, 14f) { openDownloads() }, Ui.lp(c, 0, Ui.WRAP, l = 5, weight = 1f))
         recentBox.addView(ob, Ui.lp(c, b = 14))
         if (shown) Recv.markSeen()
@@ -254,50 +254,50 @@ class ReceiveActivity : Activity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, FileSaver.mimeOf(g.name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, "Tidak ada aplikasi untuk membuka ${g.name}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, L.f("Tidak ada aplikasi untuk membuka {}", g.name), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
-            Toast.makeText(this, "File sudah dihapus atau dipindah.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, L.t("File sudah dihapus atau dipindah."), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun openGallery() {
         try { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)) }
-        catch (e: Exception) { Toast.makeText(this, "Buka aplikasi Galeri, album DropBridge", Toast.LENGTH_LONG).show() }
+        catch (e: Exception) { Toast.makeText(this, L.t("Buka aplikasi Galeri, album DropBridge"), Toast.LENGTH_LONG).show() }
     }
 
     private fun openDownloads() {
         try { startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        catch (e: Exception) { Toast.makeText(this, "Buka aplikasi File, folder Download › DropBridge", Toast.LENGTH_LONG).show() }
+        catch (e: Exception) { Toast.makeText(this, L.t("Buka aplikasi File, folder Download › DropBridge"), Toast.LENGTH_LONG).show() }
     }
 
     /** Ganti nama HP ini: satu-satunya tempat (4.2.3). Ikut dikirim ke laptop. */
     private fun askName() {
         val c: Context = this
-        val box = Ui.input(c, "Mis. HP Gudang", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, Net.deviceName())
+        val box = Ui.input(c, L.t("Mis. HP Gudang"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, Net.deviceName())
         val wrap = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(Ui.dp(c, 20), Ui.dp(c, 4), Ui.dp(c, 20), 0)
             addView(box, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         }
-        AlertDialog.Builder(this).setTitle("Nama HP ini").setMessage("Nama ini yang terlihat di laptop dan HP lain.").setView(wrap)
-            .setPositiveButton("Simpan") { _, _ ->
+        AlertDialog.Builder(this).setTitle(L.t("Nama HP ini")).setMessage(L.t("Nama ini yang terlihat di laptop dan HP lain.")).setView(wrap)
+            .setPositiveButton(L.t("Simpan")) { _, _ ->
                 Prefs.devName = box.text.toString().trim().take(40)
                 refresh()  // laptop/HP lain membaca nama baru dari siaran DropBridge berikutnya
-            }.setNegativeButton("Batal", null).show()
+            }.setNegativeButton(L.t("Batal"), null).show()
     }
 
     private fun refresh() {
         val nm = Net.deviceName() + "  ✎"
-        meHint.text = "Mau dikirimi dari HP/laptop beraplikasi? Pengirim cukup buka Kirim lalu pilih ${Net.deviceName()}. Tanpa aplikasi: pakai QR di bawah."
-        if (meName.text.toString() != nm) { meName.text = nm; meName.contentDescription = "Nama HP ini: ${Net.deviceName()}. Ketuk untuk mengganti" }
+        meHint.text = L.f("Mau dikirimi dari HP/laptop beraplikasi? Pengirim cukup buka Kirim lalu pilih {}. Tanpa aplikasi: pakai QR di bawah.", Net.deviceName())
+        if (meName.text.toString() != nm) { meName.text = nm; meName.contentDescription = L.f("Nama HP ini: {}. Ketuk untuk mengganti", Net.deviceName()) }
         val ready = Recv.server != null
         val lan = Net.lanIps().isNotEmpty()
         val st = when {
-            ready && !lan && Net.tailscaleIp() != null -> "● Siap menerima · lewat Tailscale"
-            ready && !lan -> "● Belum ada Wi-Fi"
-            ready && Recv.on -> "● Siap menerima di Wi-Fi ini"
-            ready -> "● Siap menerima selama aplikasi dibuka"
-            else -> "● Menyalakan…"
+            ready && !lan && Net.tailscaleIp() != null -> L.t("● Siap menerima · lewat Tailscale")
+            ready && !lan -> L.t("● Belum ada Wi-Fi")
+            ready && Recv.on -> L.t("● Siap menerima di Wi-Fi ini")
+            ready -> L.t("● Siap menerima selama aplikasi dibuka")
+            else -> L.t("● Menyalakan…")
         }
         if (meState.text.toString() != st) {
             meState.text = st

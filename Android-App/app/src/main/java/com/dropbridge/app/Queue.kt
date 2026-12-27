@@ -103,11 +103,11 @@ object Queue {
 
     /** Nama dasar penomoran otomatis. Nama folder ber-garis-miring dipakai bagian terakhirnya. */
     fun seqBase(it: Item): String = when (it.mode) {
-        "folder" -> it.folder.substringAfterLast('/').trim().ifEmpty { "Foto" }
+        "folder" -> it.folder.substringAfterLast('/').trim().ifEmpty { L.t("Foto") }
         "tanggal" -> java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
             .format(java.util.Date(if (it.modified > 0) it.modified else System.currentTimeMillis()))
-        "custom" -> it.base.trim().ifEmpty { "Foto" }
-        else -> "Foto"
+        "custom" -> it.base.trim().ifEmpty { L.t("Foto") }
+        else -> L.t("Foto")
     }
 
     /** Nama untuk daftar: nama asli, atau "Nama ##.jpg" bila nomornya baru diberikan PC saat file sampai. */

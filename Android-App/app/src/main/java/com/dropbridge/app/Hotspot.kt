@@ -32,7 +32,7 @@ object Hotspot {
 
     fun start(ctx: Context, done: () -> Unit) {
         if (!supported()) {
-            error = "Android di HP ini belum bisa membuat Wi-Fi sendiri."
+            error = L.t("Android di HP ini belum bisa membuat Wi-Fi sendiri.")
             done()
             return
         }
@@ -62,7 +62,7 @@ object Hotspot {
                             pass = (c?.preSharedKey ?: "").trim('"')
                         }
                     } catch (e: Exception) {
-                        error = "Nama Wi-Fi tidak terbaca."
+                        error = L.t("Nama Wi-Fi tidak terbaca.")
                     }
                     starting = false
                     done()
@@ -79,20 +79,20 @@ object Hotspot {
                 override fun onFailed(reason: Int) {
                     starting = false
                     error = when (reason) {
-                        ERROR_INCOMPATIBLE_MODE -> "Hotspot biasa sedang menyala atau Wi-Fi sibuk. Pakai hotspot biasa saja."
-                        ERROR_TETHERING_DISALLOWED -> "HP ini tidak mengizinkan hotspot."
-                        else -> "Hotspot otomatis gagal dibuat (kode $reason)."
+                        ERROR_INCOMPATIBLE_MODE -> L.t("Hotspot biasa sedang menyala atau Wi-Fi sibuk. Pakai hotspot biasa saja.")
+                        ERROR_TETHERING_DISALLOWED -> L.t("HP ini tidak mengizinkan hotspot.")
+                        else -> L.f("Hotspot otomatis gagal dibuat (kode {}).", reason)
                     }
                     done()
                 }
             }, Handler(Looper.getMainLooper()))
         } catch (e: SecurityException) {
             starting = false
-            error = "Butuh izin lokasi / perangkat sekitar, dan lokasi (GPS) harus menyala."
+            error = L.t("Butuh izin lokasi / perangkat sekitar, dan lokasi (GPS) harus menyala.")
             done()
         } catch (e: Exception) {
             starting = false
-            error = "Wi-Fi dari HP ini tidak bisa dibuat: ${e.message}"
+            error = L.f("Wi-Fi dari HP ini tidak bisa dibuat: {}", e.message)
             done()
         }
     }

@@ -96,9 +96,12 @@ class AppShare(private val ctx: Context) {
             val path = first[1].substringBefore('?')
             val ua = lines.firstOrNull { it.lowercase().startsWith("user-agent:") }?.substringAfter(':')?.trim() ?: ""
             val ip = sock.inetAddress.hostAddress ?: "?"
+            // 4.2.15: halaman mengikuti bahasa browser teman (Indonesia bila bahasa browsernya Indonesia)
+            val lang = lines.firstOrNull { it.lowercase().startsWith("accept-language:") }?.substringAfter(':')?.trim()?.lowercase() ?: ""
+            val en = !(lang.startsWith("id") || lang.startsWith("in") || lang.startsWith("ms"))
             when {
                 method == "GET" && path == "/" -> {
-                    val body = page().toByteArray()
+                    val body = page(en).toByteArray()
                     head(out, "200 OK", "text/html; charset=utf-8", body.size.toLong(),
                         "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:\r\n")
                     out.write(body)
@@ -125,7 +128,7 @@ class AppShare(private val ctx: Context) {
                     d.last = System.currentTimeMillis()
                 }
                 else -> {
-                    val body = "Tidak ada".toByteArray()
+                    val body = (if (en) "Not found" else "Tidak ada").toByteArray()
                     head(out, "404 Not Found", "text/plain; charset=utf-8", body.size.toLong())
                     out.write(body)
                 }
@@ -140,11 +143,12 @@ class AppShare(private val ctx: Context) {
 
     private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 
-    private fun page(): String {
+    private fun page(en: Boolean): String {
+        fun w(id: String, e: String) = if (en) e else id
         val mb = String.format(java.util.Locale.US, "%.1f", apk.length() / 1048576.0).removeSuffix(".0")
         val from = esc(Net.deviceName())
-        return """<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pasang DropBridge</title><style>
+        return """<!DOCTYPE html><html lang="${w("id", "en")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${w("Pasang DropBridge", "Install DropBridge")}</title><style>
 body{margin:0;font-family:system-ui,sans-serif;background:#F3F6F5;color:#0E1A18}
 main{max-width:420px;margin:0 auto;padding:32px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 .ic{width:72px;height:72px;border-radius:20px;background:#0F766E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800}
@@ -154,11 +158,11 @@ ol{width:100%;box-sizing:border-box;text-align:left;background:#fff;border:1px s
 li+li{margin-top:8px}small{color:#7E918C;font-size:12px}
 @media(prefers-color-scheme:dark){body{background:#0A1A18;color:#E6EFED}p{color:#A9BAB6}ol{background:#12241F;border-color:#2A3D39}}
 </style></head><body><main>
-<div class="ic">⇅</div><h1>Pasang DropBridge</h1>
-<p>Dari <b>$from</b>. Kirim foto dan file ke laptop dan HP lain lewat Wi-Fi, tanpa internet.</p>
-<a class="btn" href="/$fileName" download="$fileName">⬇ Unduh aplikasi ($mb MB)</a>
-<ol><li><b>Buka file yang diunduh</b><br>$fileName</li><li><b>Tekan Pasang</b><br>Bila diminta, izinkan "Instal aplikasi tak dikenal" untuk browser ini, sekali saja.</li></ol>
-<small>Android 5 ke atas. iPhone: pakai DropBridge lewat browser saja.</small>
+<div class="ic">⇅</div><h1>${w("Pasang DropBridge", "Install DropBridge")}</h1>
+<p>${w("Dari", "From")} <b>$from</b>. ${w("Kirim foto dan file ke laptop dan HP lain lewat Wi-Fi, tanpa internet.", "Send photos and files to laptops and other phones over Wi-Fi, without internet.")}</p>
+<a class="btn" href="/$fileName" download="$fileName">⬇ ${w("Unduh aplikasi", "Download app")} ($mb MB)</a>
+<ol><li><b>${w("Buka file yang diunduh", "Open the downloaded file")}</b><br>$fileName</li><li><b>${w("Tekan Pasang", "Press Install")}</b><br>${w("Bila diminta, izinkan \"Instal aplikasi tak dikenal\" untuk browser ini, sekali saja.", "If asked, allow \"Install unknown apps\" for this browser, just once.")}</li></ol>
+<small>${w("Android 5 ke atas. iPhone: pakai DropBridge lewat browser saja.", "Android 5 and up. iPhone: just use DropBridge in the browser.")}</small>
 </main></body></html>"""
     }
 }

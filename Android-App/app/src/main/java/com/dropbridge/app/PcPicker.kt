@@ -31,8 +31,8 @@ object PcPicker {
         }
         box.addView(View(c).apply { background = Ui.rounded(c, Ui.LINE, 4) }, LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = Ui.dp(c, 8) })
         val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(Ui.text(c, if (onQr != null) "Kirim ke mana?" else "Kirim ke PC mana?", 18f, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        head.addView(Ui.text(c, "Tutup", 14f, true, Ui.ACCENT).apply {
+        head.addView(Ui.text(c, if (onQr != null) L.t("Kirim ke mana?") else L.t("Kirim ke PC mana?"), 18f, true), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        head.addView(Ui.text(c, L.t("Tutup"), 14f, true, Ui.ACCENT).apply {
             minimumHeight = Ui.dp(c, 44); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 12), 0, Ui.dp(c, 4), 0)
             isClickable = true; isFocusable = true; setOnClickListener { d.dismiss() }
         })
@@ -41,19 +41,19 @@ object PcPicker {
         val full = onQr != null
         fun capView(t: String, top: Int) = Ui.caption(c, t).apply { setPadding(Ui.dp(c, 6), Ui.dp(c, top), 0, Ui.dp(c, 4)) }
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        val nearCap = capView("Di sekitar", 12).apply { visibility = View.GONE }
+        val nearCap = capView(L.t("Di sekitar"), 12).apply { visibility = View.GONE }
         val nearList = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        val nearHint = Ui.text(c, "HP: penerima ditanya Terima/Tolak dulu. Laptop: sambung sekali dengan kode 4 angka.", 12f, false, Ui.MUTED).apply {
+        val nearHint = Ui.text(c, L.t("HP: penerima ditanya Terima/Tolak dulu. Laptop: sambung sekali dengan kode 4 angka."), 12f, false, Ui.MUTED).apply {
             setPadding(Ui.dp(c, 6), Ui.dp(c, 2), Ui.dp(c, 6), 0); visibility = View.GONE
         }
         val scrollBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        if (full) scrollBox.addView(capView("★ Favorit & tepercaya", 4))
+        if (full) scrollBox.addView(capView(L.t("★ Favorit & tepercaya"), 4))
         scrollBox.addView(list)
         scrollBox.addView(nearCap)
         scrollBox.addView(nearList)
         scrollBox.addView(nearHint)
         if (onQr != null) {
-            scrollBox.addView(capView("HP tanpa aplikasi", 12))
+            scrollBox.addView(capView(L.t("HP tanpa aplikasi"), 12))
             val sel = false
             val q = LinearLayout(c).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -63,7 +63,7 @@ object PcPicker {
                 isFocusable = true
                 setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 8), 0)
                 background = Ui.ripple(c, Ui.CARD, 14, Ui.ACCENT)
-                contentDescription = "HP lain tanpa aplikasi. Teman cukup scan QR dengan kamera"
+                contentDescription = L.t("HP lain tanpa aplikasi. Teman cukup scan QR dengan kamera")
                 setOnClickListener { d.dismiss(); onQr() }
             }
             q.addView(FrameLayout(c).apply {
@@ -71,8 +71,8 @@ object PcPicker {
                 addView(IconView(c, Icon.QR, android.graphics.Color.WHITE, 20, 2f), FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), Gravity.CENTER))
             }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)).apply { rightMargin = Ui.dp(c, 12) })
             val qc = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-            qc.addView(Ui.text(c, "HP lain tanpa aplikasi", 16f, true))
-            qc.addView(Ui.text(c, "Teman cukup scan QR dengan kamera. Tanpa internet, tanpa pasang apa pun. iPhone juga bisa.", 12f, false, Ui.MUTED))
+            qc.addView(Ui.text(c, L.t("HP lain tanpa aplikasi"), 16f, true))
+            qc.addView(Ui.text(c, L.t("Teman cukup scan QR dengan kamera. Tanpa internet, tanpa pasang apa pun. iPhone juga bisa."), 12f, false, Ui.MUTED))
             q.addView(qc, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             q.addView(if (sel) IconView(c, Icon.CHECK, Ui.ACCENT, 22, 2.6f) else IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f))
             scrollBox.addView(q)
@@ -81,14 +81,14 @@ object PcPicker {
         val note = Ui.text(c, "", 12f, false, Ui.MUTED).apply { setPadding(Ui.dp(c, 4), Ui.dp(c, 6), Ui.dp(c, 4), 0) }
         box.addView(note)
         val btns = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-        val again = Ui.button(c, "Cari ulang", Ui.Kind.OUTLINE, 50) {}
-        val manual = Ui.button(c, "Isi manual", Ui.Kind.OUTLINE, 50) {
+        val again = Ui.button(c, L.t("Cari ulang"), Ui.Kind.OUTLINE, 50) {}
+        val manual = Ui.button(c, L.t("Isi manual"), Ui.Kind.OUTLINE, 50) {
             d.dismiss(); Ui.goTab(act, Ui.TAB_HOST)  // alamat manual ada di tab Perangkat
         }
         btns.addView(again, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))
         btns.addView(manual, Ui.lp(c, 0, Ui.WRAP, l = 5, weight = 1f))
         box.addView(btns, Ui.lp(c, t = 10))
-        box.addView(Ui.text(c, "Pilihan diingat. Kalau PC terpilih mati, file menunggu di antrean (tidak dikirim ke PC lain).", 12f, false, Ui.MUTED).apply {
+        box.addView(Ui.text(c, L.t("Pilihan diingat. Kalau PC terpilih mati, file menunggu di antrean (tidak dikirim ke PC lain)."), 12f, false, Ui.MUTED).apply {
             setPadding(Ui.dp(c, 4), Ui.dp(c, 8), Ui.dp(c, 4), 0)
         })
 
@@ -104,7 +104,7 @@ object PcPicker {
                 isFocusable = true
                 setPadding(Ui.dp(c, 8), 0, Ui.dp(c, 8), 0)
                 background = if (selected) Ui.ripple(c, Ui.TINT, 14) else Ui.ripple(c, Ui.CARD, 14)
-                contentDescription = "$name, $os. $line" + if (selected) ". Dipilih" else ""
+                contentDescription = "$name, $os. $line" + if (selected) L.t(". Dipilih") else ""
                 setOnClickListener { click() }
                 if (long != null) setOnLongClickListener { long(); true }
             }
@@ -134,7 +134,7 @@ object PcPicker {
         fun favMenu(title: String, key: String, forget: (() -> Unit)?, after: () -> Unit) {
             val fav = Fav.has(key)
             val opts = ArrayList<Pair<String, () -> Unit>>()
-            opts.add((if (fav) "☆ Hapus dari favorit" else "★ Jadikan favorit") to { Fav.set(key, !fav); after() })
+            opts.add((if (fav) L.t("☆ Hapus dari favorit") else L.t("★ Jadikan favorit")) to { Fav.set(key, !fav); after() })
             if (forget != null) opts.add("Lupakan" to forget)
             AlertDialog.Builder(act).setTitle(title).setItems(opts.map { it.first }.toTypedArray()) { _, w -> opts[w].second() }.show()
         }
@@ -152,11 +152,11 @@ object PcPicker {
                 val fav = Fav.laptop(e)
                 if (full && !here && !fav && !searching) { hidden++; continue }
                 val line = when {
-                    here -> (if (f == null && Net.viaRemote) "Lewat internet (Tailscale)" else "Wi-Fi ini") + (if (sel) " · dipilih" else "")
-                    searching -> "Mencari…"
-                    e.remote.isNotEmpty() -> "Tidak di Wi-Fi ini · bisa lewat Tailscale"
-                    full -> "Tidak terjangkau · masuk antrean, terkirim saat terjangkau" + (if (sel) " · dipilih" else "")
-                    else -> "Mati atau di jaringan lain"
+                    here -> (if (f == null && Net.viaRemote) L.t("Lewat internet (Tailscale)") else L.t("Wi-Fi ini")) + (if (sel) L.t(" · dipilih") else "")
+                    searching -> L.t("Mencari…")
+                    e.remote.isNotEmpty() -> L.t("Tidak di Wi-Fi ini · bisa lewat Tailscale")
+                    full -> L.t("Tidak terjangkau · masuk antrean, terkirim saat terjangkau") + (if (sel) L.t(" · dipilih") else "")
+                    else -> L.t("Mati atau di jaringan lain")
                 }
                 list.addView(row((if (fav) "★ " else "") + e.label, e.os, line, here, sel, click = {
                     if (onQr != null) Prefs.sendTo = "pc"
@@ -165,10 +165,10 @@ object PcPicker {
                     d.dismiss()
                 }, long = {
                     val forget = {
-                        AlertDialog.Builder(act).setTitle("Lupakan ${e.label}?")
-                            .setMessage("Sambungannya dihapus dari HP ini. Untuk memakai lagi, sambungkan dengan kode 4 angka.")
-                            .setPositiveButton("Lupakan") { _, _ -> if (!sel) { Pcs.forget(e); render() } }
-                            .setNegativeButton("Batal", null).show()
+                        AlertDialog.Builder(act).setTitle(L.f("Lupakan {}?", e.label))
+                            .setMessage(L.t("Sambungannya dihapus dari HP ini. Untuk memakai lagi, sambungkan dengan kode 4 angka."))
+                            .setPositiveButton(L.t("Lupakan")) { _, _ -> if (!sel) { Pcs.forget(e); render() } }
+                            .setNegativeButton(L.t("Batal"), null).show()
                         Unit
                     }
                     if (full && !active) favMenu(e.label, Fav.key(e), forget) { render() } else forget()
@@ -181,21 +181,21 @@ object PcPicker {
                 if (f == null && !fav && !searching) { hidden++; continue }
                 val nt = Titip.count(m.id)
                 val sub = when {
-                    f != null -> "Tepercaya · " + (if (m.ts.isNotEmpty() && f.base.endsWith(m.ts)) "Tailscale" else "Wi-Fi ini") + " · kirim langsung"
-                    searching -> "Mencari…"
-                    nt > 0 -> "Tidak terjangkau · ⏳ $nt file titip, terkirim saat terjangkau"
-                    else -> "Tidak terjangkau · masuk antrean, terkirim saat terjangkau"
+                    f != null -> L.t("Tepercaya · ") + (if (m.ts.isNotEmpty() && f.base.endsWith(m.ts)) "Tailscale" else L.t("Wi-Fi ini")) + L.t(" · kirim langsung")
+                    searching -> L.t("Mencari…")
+                    nt > 0 -> L.f("Tidak terjangkau · ⏳ {} file titip, terkirim saat terjangkau", nt)
+                    else -> L.t("Tidak terjangkau · masuk antrean, terkirim saat terjangkau")
                 }
-                list.addView(DevRow.make(c, Icon.PHONE, f != null, (if (fav) "★ " else "") + m.name, sub, if (f == null && nt > 0) "$nt antre" else null, null) {
+                list.addView(DevRow.make(c, Icon.PHONE, f != null, (if (fav) "★ " else "") + m.name, sub, if (f == null && nt > 0) L.f("{} antre", nt) else null, null) {
                     d.dismiss()
                     if (f != null) PeerSendActivity.open(act, f) else PeerSendActivity.openOffline(act, m.id, m.name)
                 }.apply { setOnLongClickListener { favMenu(m.name, m.id, null) { render() }; true } })
             }
             if (list.childCount == 0) {
                 list.addView(Ui.text(c, when {
-                    searching -> "Mencari di Wi-Fi ini…"
-                    full -> "Tidak ada perangkat tepercaya yang terjangkau. Tahan baris perangkat untuk menjadikannya ★ favorit."
-                    else -> "Belum ada PC. Pastikan DropBridge jalan di laptop dan HP satu Wi-Fi."
+                    searching -> L.t("Mencari di Wi-Fi ini…")
+                    full -> L.t("Tidak ada perangkat tepercaya yang terjangkau. Tahan baris perangkat untuk menjadikannya ★ favorit.")
+                    else -> L.t("Belum ada PC. Pastikan DropBridge jalan di laptop dan HP satu Wi-Fi.")
                 }, 14f, false, Ui.MUTED).apply {
                     gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 18), 0, Ui.dp(c, 18))
                 }, Ui.lp(c))
@@ -208,13 +208,13 @@ object PcPicker {
             for (f in shown) {
                 val phone = f.kind == "phone"
                 val name = f.host.ifEmpty { f.base.removePrefix("http://") }
-                val sub = (if (phone) "Android" else f.os.ifEmpty { "Laptop" }) + " · Wi-Fi ini" + if (!phone) " · belum tersambung" else ""
-                nearList.addView(DevRow.make(c, if (phone) Icon.PHONE else Icon.LAPTOP, true, name, sub, if (phone) "Ditanya dulu" else "Sambung", null) {
+                val sub = (if (phone) "Android" else f.os.ifEmpty { L.t("Laptop") }) + L.t(" · Wi-Fi ini") + if (!phone) L.t(" · belum tersambung") else ""
+                nearList.addView(DevRow.make(c, if (phone) Icon.PHONE else Icon.LAPTOP, true, name, sub, if (phone) L.t("Ditanya dulu") else L.t("Sambung"), null) {
                     if (phone) { d.dismiss(); PeerSendActivity.open(act, f) }
                     else PairSheet.open(act, f) { if (onQr != null) Prefs.sendTo = "pc"; d.dismiss(); onChanged() }
                 })
             }
-            if (shown.size < near.size) nearList.addView(Ui.text(c, "+${near.size - shown.size} lainnya", 14f, true, Ui.ACCENT).apply {
+            if (shown.size < near.size) nearList.addView(Ui.text(c, L.f("+{} lainnya", near.size - shown.size), 14f, true, Ui.ACCENT).apply {
                 minimumHeight = Ui.dp(c, 44); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 14), 0, Ui.dp(c, 14), 0)
                 isClickable = true; isFocusable = true; setOnClickListener { nearAll = true; render() }
             })
@@ -223,16 +223,16 @@ object PcPicker {
             nearHint.visibility = if (anyNear && full) View.VISIBLE else View.GONE
             nearList.visibility = if (anyNear) View.VISIBLE else View.GONE
             note.text = when {
-                searching -> "Mencari di Wi-Fi ini…"
-                full && hidden > 0 -> "$hidden perangkat tidak terjangkau · lihat di Perangkat"
-                full -> "Tahan baris perangkat tepercaya untuk ★ favorit."
-                else -> "Tahan lama sebuah PC untuk melupakannya."
+                searching -> L.t("Mencari di Wi-Fi ini…")
+                full && hidden > 0 -> L.f("{} perangkat tidak terjangkau · lihat di Perangkat", hidden)
+                full -> L.t("Tahan baris perangkat tepercaya untuk ★ favorit.")
+                else -> L.t("Tahan lama sebuah PC untuk melupakannya.")
             }
             note.setTextColor(if (full && hidden > 0 && !searching) Ui.ACCENT else Ui.MUTED)
             again.isEnabled = !searching
             again.alpha = if (searching) 0.5f else 1f
         }
-        if (full) note.setOnClickListener { if (note.text.contains("lihat di Perangkat")) { d.dismiss(); Ui.goTab(act, Ui.TAB_HOST) } }
+        if (full) note.setOnClickListener { if (note.text.contains(L.t("lihat di Perangkat"))) { d.dismiss(); Ui.goTab(act, Ui.TAB_HOST) } }
 
         fun search() {
             searching = true

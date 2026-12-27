@@ -57,7 +57,7 @@ object Recv {
         val j = matesJson()
         val old = j.optJSONObject(id)
         // ts = alamat Tailscale pasangan (4.2.1): dipakai saat beda tempat, diingat sejak bertemu di Wi-Fi
-        j.put(id, JSONObject().put("name", name.ifEmpty { old?.optString("name") ?: "Perangkat" }).put("kind", kind)
+        j.put(id, JSONObject().put("name", name.ifEmpty { old?.optString("name") ?: L.t("Perangkat") }).put("kind", kind)
             .put("os", os).put("addr", addr.ifEmpty { old?.optString("addr") ?: "" }).put("ts", ts.ifEmpty { old?.optString("ts") ?: "" }))
         Prefs.put("mates", j.toString())
     }
@@ -139,7 +139,7 @@ object Recv {
     class Ask(val id: String, val pair: Boolean, val from: JSONObject, val code: String, val count: Int, val total: Long,
               val names: List<Pair<String, Long>>, val text: String, val created: Long) {
         val left: Int get() = (ASK_SECONDS - (System.currentTimeMillis() - created) / 1000).toInt()
-        val fromName: String get() = from.optString("name").ifEmpty { "Perangkat" }
+        val fromName: String get() = from.optString("name").ifEmpty { L.t("Perangkat") }
     }
 
     fun asks(): List<Ask> = server?.asks() ?: emptyList()

@@ -83,14 +83,14 @@ object Downloaded {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         try { a.startActivity(i) } catch (x: ActivityNotFoundException) {
-            Toast.makeText(a, "Tidak ada aplikasi di HP ini untuk membuka ${e.name}", Toast.LENGTH_LONG).show()
+            Toast.makeText(a, L.f("Tidak ada aplikasi di HP ini untuk membuka {}", e.name), Toast.LENGTH_LONG).show()
         }
     }
 
     /** Pasang APK. Pertama kali Android meminta izin "Pasang aplikasi dari DropBridge". */
     fun install(a: Activity, e: Entry) {
         if (Build.VERSION.SDK_INT >= 26 && !a.packageManager.canRequestPackageInstalls()) {
-            Toast.makeText(a, "Izinkan DropBridge memasang aplikasi, lalu kembali dan ketuk Pasang lagi", Toast.LENGTH_LONG).show()
+            Toast.makeText(a, L.t("Izinkan DropBridge memasang aplikasi, lalu kembali dan ketuk Pasang lagi"), Toast.LENGTH_LONG).show()
             try {
                 a.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${a.packageName}")))
             } catch (x: Exception) { /* HP tertentu: pengaturan tidak tersedia */ }
@@ -101,7 +101,7 @@ object Downloaded {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         try { a.startActivity(i) } catch (x: Exception) {
-            Toast.makeText(a, "Tidak bisa membuka pemasang: ${x.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(a, L.f("Tidak bisa membuka pemasang: {}", x.message), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -113,7 +113,7 @@ object Downloaded {
             Intent(Intent.ACTION_VIEW).apply { setDataAndType(doc, "vnd.android.document/directory"); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) },
             Intent(DownloadManager.ACTION_VIEW_DOWNLOADS),
         )
-        Toast.makeText(a, "Lokasi: $rel/${e.name}", Toast.LENGTH_LONG).show()
+        Toast.makeText(a, L.f("Lokasi: {}/{}", rel, e.name), Toast.LENGTH_LONG).show()
         for (i in tries) {
             try { a.startActivity(i); return } catch (x: Exception) { /* coba cara berikutnya */ }
         }
@@ -125,7 +125,7 @@ object Downloaded {
             putExtra(Intent.EXTRA_STREAM, e.uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        a.startActivity(Intent.createChooser(send, "Bagikan ${e.name}"))
+        a.startActivity(Intent.createChooser(send, L.f("Bagikan {}", e.name)))
     }
 
     /** Hapus salinan lama di HP sebelum unduh versi baru (file buatan aplikasi ini sendiri). */
@@ -141,14 +141,14 @@ object Downloaded {
         val px = Ui.dp(c, 22)
         return when (st) {
             State.NONE -> null
-            State.LOADING -> RingView(c, pct).apply { contentDescription = "Sedang diunduh" }
+            State.LOADING -> RingView(c, pct).apply { contentDescription = L.t("Sedang diunduh") }
             else -> FrameLayout(c).apply {
                 background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
                     setColor(if (st == State.OK) Ui.OK else Tokens.WARNING)
                     setStroke(Ui.dp(c, 2), Ui.CARD)
                 }
-                contentDescription = if (st == State.OK) "Sudah di HP" else "Ada versi baru di laptop"
+                contentDescription = if (st == State.OK) L.t("Sudah di HP") else L.t("Ada versi baru di laptop")
                 addView(IconView(c, if (st == State.OK) Icon.CHECK else Icon.DOWN, Ui.WHITE, 12, 2.8f), FrameLayout.LayoutParams(Ui.dp(c, 12), Ui.dp(c, 12), Gravity.CENTER))
                 minimumWidth = px
             }

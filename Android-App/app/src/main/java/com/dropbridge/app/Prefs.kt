@@ -10,6 +10,9 @@ object Prefs {
     fun init(ctx: Context) {
         if (sp == null) {
             sp = ctx.applicationContext.getSharedPreferences("dropbridge", Context.MODE_PRIVATE)
+            // 4.2.15: HP yang diperbarui dari versi lama tetap Indonesia; pasang baru mengikuti bahasa HP
+            sp?.let { p -> if (!p.contains("lang") && p.all.isNotEmpty()) p.edit().putString("lang", "id").apply() }
+            L.init(ctx)
             Net.setAppVersion(Ui.appVersion(ctx.applicationContext))
         }
     }
@@ -201,20 +204,20 @@ object Diag {
             for (i in 0 until a.length()) a.getJSONObject(i).let { ev.add(it.optLong("ts") to it.optString("m")) }
         } catch (e: Exception) {}
         Recv.log().groupBy { it.batch.ifEmpty { it.ts.toString() } }.values.forEach { g ->
-            ev.add(g.maxOf { it.ts } to "terima ${g.size} file dari ${g.first().from.ifEmpty { "perangkat" }}")
+            ev.add(g.maxOf { it.ts } to L.f("terima {} file dari {}", g.size, g.first().from.ifEmpty { "perangkat" }))
         }
-        val pc = Prefs.pcName.ifEmpty { "belum tersambung" }
-        val link = if (Beat.alive()) (if (Net.viaRemote) "lewat internet (Tailscale) · siap" else "Wi-Fi · siap") else "tidak terjangkau"
+        val pc = Prefs.pcName.ifEmpty { L.t("belum tersambung") }
+        val link = if (Beat.alive()) (if (Net.viaRemote) L.t("lewat internet (Tailscale) · siap") else L.t("Wi-Fi · siap")) else L.t("tidak terjangkau")
         val lines = arrayListOf(
-            "DropBridge Android ${Ui.appVersion(c)} · Android ${android.os.Build.VERSION.RELEASE} · ${android.os.Build.MODEL}",
-            "HP: ${Net.deviceName()} · menerima: ${if (Recv.on) "nyala" else "mati"}",
-            "Laptop: $pc ${Prefs.pcVersion} · $link",
-            "HP tepercaya: ${Recv.mates().size} · antrean kirim: ${Queue.all().size}",
-            "Status: ${Status.line.ifEmpty { "-" }}",
-            "Kejadian terakhir:",
+            L.f("DropBridge Android {} · Android {} · {}", Ui.appVersion(c), android.os.Build.VERSION.RELEASE, android.os.Build.MODEL),
+            L.f("HP: {} · menerima: {}", Net.deviceName(), if (Recv.on) "nyala" else "mati"),
+            L.f("Laptop: {} {} · {}", pc, Prefs.pcVersion, link),
+            L.f("HP tepercaya: {} · antrean kirim: {}", Recv.mates().size, Queue.all().size),
+            L.f("Status: {}", Status.line.ifEmpty { "-" }),
+            L.t("Kejadian terakhir:"),
         )
         val last10 = ev.sortedBy { it.first }.takeLast(10).reversed()
-        if (last10.isEmpty()) lines.add(" (belum ada)") else last10.forEach { lines.add(" ${fmt.format(java.util.Date(it.first))} ${it.second}") }
+        if (last10.isEmpty()) lines.add(L.t(" (belum ada)")) else last10.forEach { lines.add(" ${fmt.format(java.util.Date(it.first))} ${it.second}") }
         return lines.joinToString("\n")
     }
 }
