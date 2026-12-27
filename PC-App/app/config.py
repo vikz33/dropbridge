@@ -77,6 +77,7 @@ DEFAULTS = {
     "approve_new": True,  # HP baru harus diizinkan dari PC ini walau PIN-nya benar
     "welcomed": "",  # versi terakhir yang sudah melihat halaman Selamat datang
     "device_name": "",  # nama laptop ini bagi perangkat lain (kosong = nama komputer)
+    "lang": "",  # 4.2.14: bahasa menu tray/notifikasi: "" = ikuti sistem, "id", "en" (diatur dari Pengaturan › Bahasa)
     "accept_unknown": True,  # 4.0: perangkat belum dikenal boleh menawarkan kiriman (tetap ditanya Terima/Tolak)
     "update_check": True,  # cek pembaruan ke GitHub di latar belakang (false = hanya bila diminta)
 }
@@ -118,6 +119,16 @@ class Settings:
         self.update_check: bool = bool(cfg["update_check"])
         self.device_name: str = str(cfg.get("device_name") or "").strip()[:60]
         self.accept_unknown: bool = bool(cfg.get("accept_unknown", True))
+        # Laptop yang diperbarui dari versi sebelum 4.2.14 (sudah punya pengaturan, belum ada "lang") tetap Indonesia;
+        # pemasangan baru mengikuti bahasa sistem.
+        if "lang" not in raw and raw.get("shared_dir"):
+            cfg["lang"] = "id"
+            try:
+                raw["lang"] = "id"
+                CONFIG_PATH.write_text(json.dumps(raw, indent=2, ensure_ascii=False), encoding="utf-8")
+            except OSError:
+                pass
+        self.lang: str = str(cfg.get("lang") or "") if cfg.get("lang") in ("", "id", "en") else ""
         # Kode tetap PC ini: aplikasi Android mengenali PC yang sama walau alamat IP-nya berubah
         self.pc_id: str = str(raw.get("pc_id") or "")
         if not self.pc_id:

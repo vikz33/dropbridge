@@ -64,10 +64,10 @@
 
   const fmtTime = (ts) => {
     const d = Date.now() / 1000 - ts;
-    if (d < 45) return 'baru saja';
-    if (d < 3600) return Math.round(d / 60) + ' mnt lalu';
-    if (d < 86400) return Math.round(d / 3600) + ' jam lalu';
-    return new Date(ts * 1000).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    if (d < 45) return t('baru saja');
+    if (d < 3600) return Math.round(d / 60) + t(' mnt lalu');
+    if (d < 86400) return Math.round(d / 3600) + t(' jam lalu');
+    return new Date(ts * 1000).toLocaleString((window.DB_LANG === 'en' ? 'en-GB' : 'id-ID'), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
 
   const extOf = (name) => {
@@ -101,7 +101,7 @@
   const depthOf = (p) => (p ? p.split('/').length : 0);
   const labelOf = (p) => p.split('/').pop();
   const parentOf = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
-  const pathLabel = (p) => (p ? p.split('/').join(' › ') : 'Tanpa folder');
+  const pathLabel = (p) => (p ? p.split('/').join(' › ') : t('Tanpa folder'));
   const encPath = (p) => p.split('/').map(encodeURIComponent).join('/');
 
   // Apakah a dan b hanya berbeda satu huruf (tambah/kurang/ganti)?
@@ -118,25 +118,25 @@
   }
 
   // Tujuan "Tanpa folder" (langsung di folder penyimpanan) ditulis apa adanya di kotak folder
-  const ROOT_LABEL = 'Tanpa folder';
-  const isRootLabel = (s) => s.trim().toLowerCase() === ROOT_LABEL.toLowerCase();
+  const ROOT_LABEL = t('Tanpa folder');
+  const isRootLabel = (s) => { const v = s.trim().toLowerCase(); return v === ROOT_LABEL.toLowerCase() || v === 'tanpa folder' || v === 'no folder'; };
   const findFolder = (name) => folders.find((f) => f.name.toLowerCase() === name.toLowerCase());
 
   // action: { label, onclick } mis. "Urungkan" setelah menghapus; tampil 4 detik
   function toast(msg, type = '', action = null) {
-    const t = el('div', { class: 'toast ' + type }, el('span', { text: msg }));
+    const tw = el('div', { class: 'toast ' + type }, el('span', { text: t(msg) }));
     const ms = action ? 4000 : 2600;
     if (action) {
-      t.classList.add('has-act');
-      t.append(el('button', { type: 'button', class: 'toast-act', text: action.label, onclick: () => { t.remove(); action.onclick(); } }));
+      tw.classList.add('has-act');
+      tw.append(el('button', { type: 'button', class: 'toast-act', text: action.label, onclick: () => { tw.remove(); action.onclick(); } }));
     }
     // Saat lembar/dialog terbuka, toast harus di dalamnya supaya tampil dan bisa diketuk (lapisan atas)
     const box = $('#toasts');
     const top = $$('dialog[open]').pop() || document.body;
     if (box.parentElement !== top) top.append(box);
-    box.append(t);
-    setTimeout(() => t.classList.add('out'), ms);
-    setTimeout(() => t.remove(), ms + 400);
+    box.append(tw);
+    setTimeout(() => tw.classList.add('out'), ms);
+    setTimeout(() => tw.remove(), ms + 400);
   }
 
   // Clipboard API butuh HTTPS; di http://192.168.x.x harus pakai cara lama.
@@ -178,16 +178,16 @@
     const r = await fetch(path, { credentials: 'same-origin', ...opts });
     if (r.status === 401 && path !== '/api/login') {
       showLogin();
-      const e = new Error('Sesi berakhir, masukkan PIN lagi.');
+      const e = new Error(t('Sesi berakhir, masukkan PIN lagi.'));
       e.status = 401;
       throw e;
     }
     if (!r.ok) {
-      let msg = 'Terjadi kesalahan (' + r.status + ')';
+      let msg = t('Terjadi kesalahan (') + r.status + ')';
       let data = {};
       try {
         data = await r.json();
-        if (typeof data.detail === 'string') msg = data.detail;
+        if (typeof data.detail === 'string') msg = t(data.detail);
       } catch { /* abaikan */ }
       const e = new Error(msg);
       e.status = r.status;
@@ -204,20 +204,20 @@
     renderRouteRow();
   }
 
-  const pcLabel = () => (isOnPc ? 'PC ini' : (pcName || 'PC'));
+  const pcLabel = () => (isOnPc ? t('PC ini') : (pcName || 'PC'));
 
   // Baris status di bawah judul: koneksi + jumlah perangkat
   function renderStatus() {
-    const t = $('#statusText');
-    if (!online) { t.textContent = 'Terputus dari ' + pcLabel() + ' · cek Wi-Fi'; return; }
+    const st = $('#statusText');
+    if (!online) { st.textContent = t('Terputus dari ') + pcLabel() + t(' · cek Wi-Fi'); return; }
     const n = devInfo.phones != null ? devInfo.phones : (devInfo.online || 0);
     // Jalur sambungan: Wi-Fi/hotspot yang sama (tanpa internet) atau Tailscale (lewat internet)
-    t.textContent = isOnPc ? (n ? `${n} HP terhubung` : 'Siap menerima di Wi-Fi ini') : `Terhubung ke ${pcLabel()}` + (via === 'tailscale' ? ' · lewat internet (Tailscale)' : ' · Wi-Fi lokal, tanpa internet');
+    st.textContent = isOnPc ? (n ? T`${n} HP terhubung` : t('Siap menerima di Wi-Fi ini')) : T`Terhubung ke ${pcLabel()}` + (via === 'tailscale' ? t(' · lewat internet (Tailscale)') : t(' · Wi-Fi lokal, tanpa internet'));
   }
 
   function setTitle() {
-    const where = isOnPc ? 'PC ini' : pcLabel();
-    const page = route.type === 'recv' ? 'Terima' : route.type === 'kirim' ? 'Kirim' : route.type === 'send' ? 'Kirim ke ' + where : route.type === 'more' ? (route.name === 'kelola' ? 'Kelola perangkat' : 'Perangkat') : route.type === 'welcome' ? 'Selamat datang' : 'File di ' + where;
+    const where = isOnPc ? t('PC ini') : pcLabel();
+    const page = route.type === 'recv' ? t('Terima') : route.type === 'kirim' ? t('Kirim') : route.type === 'send' ? t('Kirim ke ') + where : route.type === 'more' ? (route.name === 'kelola' ? t('Kelola perangkat') : t('Perangkat')) : route.type === 'welcome' ? t('Selamat datang') : t('File di ') + where;
     $('#pageTitle').textContent = page;
     document.title = page + ' · DropBridge';
   }
@@ -255,21 +255,21 @@
       box.hidden = false;
       const img = el('img', {
         class: 'addr-qr', width: 168, height: 168,
-        alt: 'Kode QR untuk membuka DropBridge dari HP',
+        alt: t('Kode QR untuk membuka DropBridge dari HP'),
         src: '/api/qr?pin=1&i=' + qrIdx + '&t=' + Date.now(),
       });
       const qrBox = el('div', { class: 'addr-qrbox' }, img,
-        el('div', { class: 'addr-qrcap', text: isOnPc ? 'Scan dengan kamera HP: langsung terbuka dan masuk, tanpa mengetik PIN.' : 'Teman scan QR ini, lalu masukkan PIN dari layar PC.' }));
+        el('div', { class: 'addr-qrcap', text: isOnPc ? t('Scan dengan kamera HP: langsung terbuka dan masuk, tanpa mengetik PIN.') : t('Teman scan QR ini, lalu masukkan PIN dari layar PC.') }));
       img.addEventListener('error', () => { qrBox.hidden = true; });
       box.append(
         el('div', { class: 'addr-wrap' },
           qrBox,
           el('div', { class: 'addr-side' },
-            el('div', { class: 'addr-title', text: 'Atau ketik alamat ini di browser HP (ketuk untuk menyalin dan memilih QR):' }),
+            el('div', { class: 'addr-title', text: t('Atau ketik alamat ini di browser HP (ketuk untuk menyalin dan memilih QR):') }),
             el('div', { class: 'addr-list' },
               urls.map((u, idx) => el('button', {
                 type: 'button', text: u, 'aria-pressed': idx === qrIdx ? 'true' : 'false',
-                onclick: async () => { qrIdx = idx; renderAddr(); toast((await copyText(u)) ? 'Alamat disalin' : 'Gagal menyalin'); },
+                onclick: async () => { qrIdx = idx; renderAddr(); toast((await copyText(u)) ? t('Alamat disalin') : t('Gagal menyalin')); },
               }))))));
     }
   }
@@ -287,7 +287,7 @@
     const list = remoteName ? [...remoteUrls, `http://${remoteName}:${location.port || 8000}`] : remoteUrls;
     $('#remoteList').replaceChildren(...list.map((u) => el('button', {
       type: 'button', text: u,
-      onclick: async () => toast((await copyText(u)) ? 'Alamat disalin' : 'Gagal menyalin'),
+      onclick: async () => toast((await copyText(u)) ? t('Alamat disalin') : t('Gagal menyalin')),
     })));
   }
 
@@ -304,6 +304,8 @@
       welcomeDue = !!d.welcome;
       if (d.updated && !updToastShown) showUpdatedToast(d.version || '');
       if (d.notify != null) $('#notifyChk').checked = !!d.notify;
+      // 4.2.14: di laptop sendiri, bahasa yang tersimpan di server dipakai bila browser ini belum memilih
+      if (d.lang && !store.get('db_lang') && d.lang !== (window.DB_LANG_PREF || 'system')) { store.set('db_lang', d.lang); location.reload(); return; }
       pcInfo = { version: d.version || '', os: d.os || '', name: d.pc_name || '', url: (d.urls || [])[0] || '' };
       renderStore();
       renderApk();
@@ -349,7 +351,7 @@
           tabindex: '-1',
           onmousedown: (e) => e.preventDefault(), // jangan hilangkan fokus dari input
           onclick: () => choose(f.name),
-        }, el('span', { text: pathLabel(f.name) }), el('span', { class: 'cnt', text: f.count + ' file' })))));
+        }, el('span', { text: pathLabel(f.name) }), el('span', { class: 'cnt', text: T`${f.count} file` })))));
       active = -1;
       list.hidden = false;
     }
@@ -370,33 +372,33 @@
       };
       const raw = input.value;
       if (!raw.trim()) return;
-      if (tagEl && isRootLabel(raw)) { tag('Langsung di penyimpanan', '', 'ok'); return; }
+      if (tagEl && isRootLabel(raw)) { tag(t('Langsung di penyimpanan'), '', 'ok'); return; }
       const cleaned = cleanFolder(raw);
-      if (!cleaned) { hintEl.classList.add('warn'); hintEl.textContent = 'Nama folder tidak valid.'; return; }
+      if (!cleaned) { hintEl.classList.add('warn'); hintEl.textContent = t('Nama folder tidak valid.'); return; }
       if (depthOf(cleaned) > MAX_DEPTH) {
-        tag(`Maks. ${MAX_DEPTH} tingkat`, '', 'bad');
+        tag(T`Maks. ${MAX_DEPTH} tingkat`, '', 'bad');
         hintEl.classList.add('warn');
-        hintEl.textContent = `Paling banyak ${MAX_DEPTH} tingkat folder, mis. Kontainer/Pos/Tanggal.`;
+        hintEl.textContent = T`Paling banyak ${MAX_DEPTH} tingkat folder, mis. Kontainer/Pos/Tanggal.`;
         return;
       }
       const exist = findFolder(cleaned);
-      if (cleaned !== raw.trim() && cleaned !== raw.trim().replace(/\s*[\/\\]\s*/g, '/')) hintEl.append(el('div', { class: 'sub', text: 'Nama disesuaikan menjadi: ' + pathLabel(cleaned) }));
+      if (cleaned !== raw.trim() && cleaned !== raw.trim().replace(/\s*[\/\\]\s*/g, '/')) hintEl.append(el('div', { class: 'sub', text: t('Nama disesuaikan menjadi: ') + pathLabel(cleaned) }));
       if (exist) {
-        tag('Sudah ada', `Folder sudah ada · ${exist.count} file`, 'ok');
+        tag(t('Sudah ada'), T`Folder sudah ada · ${exist.count} file`, 'ok');
         return;
       }
       const par = parentOf(cleaned);
-      tag(par ? 'Subfolder baru' : 'Folder baru', par
-        ? `Subfolder baru di ${pathLabel(findFolder(par) ? findFolder(par).name : par)}, dibuat saat file dikirim.`
-        : 'Folder baru, dibuat saat file dikirim.');
+      tag(par ? t('Subfolder baru') : t('Folder baru'), par
+        ? T`Subfolder baru di ${pathLabel(findFolder(par) ? findFolder(par).name : par)}, dibuat saat file dikirim.`
+        : t('Folder baru, dibuat saat file dikirim.'));
       if (cleaned.length >= 4) {
         const sim = folders.filter((f) => withinOneEdit(f.name, cleaned)).slice(0, 3);
         if (sim.length) {
           hintEl.classList.add('warn', 'similar');
           hintEl.append(el('div', {},
-            'Mirip dengan ',
+            t('Mirip dengan '),
             sim.map((f) => el('button', { type: 'button', class: 'link', text: pathLabel(f.name), onclick: () => choose(f.name) })),
-            '. Salah ketik?'));
+            t('. Salah ketik?')));
         }
       }
     }
@@ -482,7 +484,7 @@
     }
     if (inFolder()) {
       const root = route.type === 'root';
-      $('#fvTitle').textContent = root ? 'Tanpa folder' : labelOf(route.name);
+      $('#fvTitle').textContent = root ? t('Tanpa folder') : labelOf(route.name);
       $('#fvMeta').textContent = '';
       $('#fvMenu').hidden = root;
       $('#gNew').hidden = root || depthOf(route.name) >= MAX_DEPTH;
@@ -607,8 +609,8 @@
 
   // ---------- Urutkan ----------
   const SORTS = {
-    folder: [['new', 'Terbaru diubah'], ['old', 'Terlama diubah'], ['az', 'Nama A–Z'], ['za', 'Nama Z–A'], ['big', 'Ukuran terbesar']],
-    file: [['new', 'Terbaru diambil'], ['old', 'Terlama diambil'], ['az', 'Nama A–Z'], ['za', 'Nama Z–A'], ['big', 'Ukuran terbesar']],
+    folder: [['new', t('Terbaru diubah')], ['old', t('Terlama diubah')], ['az', t('Nama A–Z')], ['za', t('Nama Z–A')], ['big', t('Ukuran terbesar')]],
+    file: [['new', t('Terbaru diambil')], ['old', t('Terlama diambil')], ['az', t('Nama A–Z')], ['za', t('Nama Z–A')], ['big', t('Ukuran terbesar')]],
   };
   const pref = {
     folderSort: store.get('db_fsort') || 'new',
@@ -689,18 +691,18 @@
   }
 
   function folderMenu(f, btn) {
-    const items = [{ label: 'Kirim ke sini', icon: IC.up, onclick: () => sendTo(f.name) }];
-    if (!f.root && depthOf(f.name) < MAX_DEPTH) items.push({ label: 'Folder baru di dalamnya', icon: IC.newf, onclick: () => openNew(f.name) });
-    if (!f.root) items.push({ label: 'Unduh semua (ZIP)', icon: IC.down, href: '/api/folders/' + encPath(f.name) + '/zip', download: labelOf(f.name) + '.zip' });
+    const items = [{ label: t('Kirim ke sini'), icon: IC.up, onclick: () => sendTo(f.name) }];
+    if (!f.root && depthOf(f.name) < MAX_DEPTH) items.push({ label: t('Folder baru di dalamnya'), icon: IC.newf, onclick: () => openNew(f.name) });
+    if (!f.root) items.push({ label: t('Unduh semua (ZIP)'), icon: IC.down, href: '/api/folders/' + encPath(f.name) + '/zip', download: labelOf(f.name) + '.zip' });
     openMenu(btn, items);
   }
 
   function folderItem(f, fullPath = false) {
     const href = f.root ? '#/root' : '#/f/' + enc(f.name);
-    const sub = (f.subs ? `${f.subs} folder · ` : '') + `${f.count} file · ${fmtSize(f.size)}` + (f.modified && !f.root ? ' · ' + fmtTime(f.modified) : '');
+    const sub = (f.subs ? T`${f.subs} folder · ` : '') + T`${f.count} file · ${fmtSize(f.size)}` + (f.modified && !f.root ? ' · ' + fmtTime(f.modified) : '');
     const shown = f.root ? f.name : fullPath ? pathLabel(f.name) : labelOf(f.name);
     const dots = el('button', {
-      type: 'button', class: 'dots', 'aria-label': 'Pilihan untuk ' + f.name, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+      type: 'button', class: 'dots', 'aria-label': t('Pilihan untuk ') + f.name, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
       onclick: (e) => folderMenu(f, e.currentTarget),
     }, svg(IC.dots));
     return el('li', { class: 'frow' + (f.root ? ' root' : '') },
@@ -719,12 +721,12 @@
     // Tanpa pencarian: folder tingkat atas saja. Dengan pencarian: semua tingkat, tampil jalur lengkap.
     const shown = sortBy(folders.filter((x) => (q ? x.name.toLowerCase().includes(q) : !x.parent)), pref.folderSort);
     // "Tanpa folder" selalu paling atas, apa pun urutannya
-    if (rootInfo.count > 0 && (!q || 'tanpa folder'.includes(q))) {
-      list.append(folderItem({ name: 'Tanpa folder', root: true, count: rootInfo.count, size: rootInfo.size, modified: rootInfo.modified }));
+    if (rootInfo.count > 0 && (!q || ROOT_LABEL.toLowerCase().includes(q) || 'tanpa folder'.includes(q))) {
+      list.append(folderItem({ name: t('Tanpa folder'), root: true, count: rootInfo.count, size: rootInfo.size, modified: rootInfo.modified }));
     }
     for (const f of shown) list.append(folderItem(f, !!q));
     if (!list.children.length) {
-      list.append(el('li', { class: 'empty', text: q ? 'Tidak ada folder yang cocok.' : 'Belum ada folder. Kirim file ke sebuah nama folder dan folder itu akan dibuat otomatis.' }));
+      list.append(el('li', { class: 'empty', text: q ? t('Tidak ada folder yang cocok.') : t('Belum ada folder. Kirim file ke sebuah nama folder dan folder itu akan dibuat otomatis.') }));
     }
   }
   $('#fSearch').addEventListener('input', renderHome);
@@ -757,7 +759,7 @@
     nav.replaceChildren();
     if (route.type !== 'folder') return;
     const parts = route.name.split('/');
-    nav.append(el('a', { href: '#/folders', text: 'File' }));
+    nav.append(el('a', { href: '#/folders', text: t('File') }));
     parts.forEach((x, i) => {
       nav.append(el('span', { 'aria-hidden': 'true', text: '›' }));
       const p = parts.slice(0, i + 1).join('/');
@@ -775,19 +777,19 @@
   function renderMeta() {
     const subs = route.type === 'folder' ? childrenOf(route.name).length : 0;
     const total = files.reduce((n, f) => n + f.size, 0);
-    $('#fvMeta').textContent = (subs ? `${subs} folder · ` : '') + `${files.length} file · ${fmtSize(total)}`;
+    $('#fvMeta').textContent = (subs ? T`${subs} folder · ` : '') + T`${files.length} file · ${fmtSize(total)}`;
   }
 
   const fileUrl = (f, folder) => '/api/files/' + enc(f.name) + '?folder=' + enc(folder);
 
   function fileMenu(f, btn) {
     const folder = curFolder();
-    const items = [{ label: 'Unduh', icon: IC.down, href: fileUrl(f, folder), download: f.name }];
+    const items = [{ label: t('Unduh'), icon: IC.down, href: fileUrl(f, folder), download: f.name }];
     if (navigator.canShare && window.isSecureContext) {
-      items.push({ label: 'Bagikan', icon: IC.share, onclick: () => shareFile(f) });
+      items.push({ label: t('Bagikan'), icon: IC.share, onclick: () => shareFile(f) });
     }
-    items.push({ label: 'Pindah ke folder lain', icon: IC.move, onclick: () => openMove(f) });
-    items.push({ label: 'Hapus', icon: IC.trash, danger: true, onclick: () => removeFile(f) });
+    items.push({ label: t('Pindah ke folder lain'), icon: IC.move, onclick: () => openMove(f) });
+    items.push({ label: t('Hapus'), icon: IC.trash, danger: true, onclick: () => removeFile(f) });
     openMenu(btn, items);
   }
 
@@ -806,7 +808,7 @@
     renderMeta();
     $('#fileLabel').hidden = !files.length;
     if (!files.length) {
-      if ($('#subWrap').hidden) grid.append(el('div', { class: 'empty', text: 'Folder ini kosong. Ketuk Kirim ke folder ini, atau buat subfolder dengan ikon folder+.' }));
+      if ($('#subWrap').hidden) grid.append(el('div', { class: 'empty', text: t('Folder ini kosong. Ketuk Kirim ke folder ini, atau buat subfolder dengan ikon folder+.') }));
       return;
     }
     const folder = curFolder();
@@ -833,7 +835,7 @@
         main.append(el('span', { class: 'tile-name', text: f.name }));
       }
       const dots = el('button', {
-        type: 'button', class: 'dots', 'aria-label': 'Pilihan untuk ' + f.name, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+        type: 'button', class: 'dots', 'aria-label': t('Pilihan untuk ') + f.name, 'aria-haspopup': 'menu', 'aria-expanded': 'false',
         onclick: (e) => fileMenu(f, e.currentTarget),
       }, svg(IC.dots));
       grid.append(el('div', { class: 'tile' + (f.thumb ? ' has-thumb' : '') }, main, dots));
@@ -841,10 +843,10 @@
   }
 
   async function removeFile(f) {
-    if (!confirm(`Hapus "${f.name}" dari PC?\n\nFile dipindah ke Recycle Bin / Tempat Sampah di PC, jadi masih bisa dikembalikan dari sana.`)) return;
+    if (!confirm(T`Hapus "${f.name}" dari PC?\n\nFile dipindah ke Recycle Bin / Tempat Sampah di PC, jadi masih bisa dikembalikan dari sana.`)) return;
     try {
       const r = await api('/api/files/' + enc(f.name) + '?folder=' + enc(curFolder()), { method: 'DELETE' });
-      toast('File dipindah ke ' + (r.trash || 'Tempat Sampah'));
+      toast('File dipindah ke ' + (r.trash || t('Tempat Sampah')));
       await Promise.all([loadFiles(), loadFolders()]);
     } catch (e) { toast(e.message, 'err'); }
   }
@@ -854,10 +856,10 @@
   $('#fvMenu').addEventListener('click', (e) => {
     if (route.type !== 'folder') return;
     openMenu(e.currentTarget, [
-      ...(storageDir ? [{ label: 'Buka di File Explorer', icon: IC.folder, onclick: () => openExplorer(route.name) }] : []),
-      { label: 'Unduh semua (ZIP)', icon: IC.down, href: '/api/folders/' + encPath(route.name) + '/zip', download: labelOf(route.name) + '.zip' },
-      { label: 'Ganti nama', icon: IC.edit, onclick: renameFolder },
-      { label: 'Hapus folder', icon: IC.trash, danger: true, onclick: deleteFolder },
+      ...(storageDir ? [{ label: t('Buka di File Explorer'), icon: IC.folder, onclick: () => openExplorer(route.name) }] : []),
+      { label: t('Unduh semua (ZIP)'), icon: IC.down, href: '/api/folders/' + encPath(route.name) + '/zip', download: labelOf(route.name) + '.zip' },
+      { label: t('Ganti nama'), icon: IC.edit, onclick: renameFolder },
+      { label: t('Hapus folder'), icon: IC.trash, danger: true, onclick: deleteFolder },
     ]);
   });
 
@@ -879,13 +881,13 @@
     if (childrenOf(name).length) { toast('Folder ini berisi subfolder. Hapus subfoldernya dulu.', 'err'); return; }
     let count = files.length;
     for (let attempt = 0; attempt < 3; attempt++) {
-      const ok = confirm(`Hapus folder "${pathLabel(name)}" beserta ${count} file di dalamnya dari PC?\n\nFolder dipindah ke Recycle Bin / Tempat Sampah di PC, jadi masih bisa dikembalikan dari sana.`);
+      const ok = confirm(T`Hapus folder "${pathLabel(name)}" beserta ${count} file di dalamnya dari PC?\n\nFolder dipindah ke Recycle Bin / Tempat Sampah di PC, jadi masih bisa dikembalikan dari sana.`);
       if (!ok) return;
       try {
         const r = await api('/api/folders/' + encPath(name) + '?expect=' + count, { method: 'DELETE' });
         if ($('#folderInput').value === name) setTarget('');
         if (store.get('db_target') === name) store.set('db_target', '');
-        toast('Folder dipindah ke ' + (r.trash || 'Tempat Sampah'));
+        toast('Folder dipindah ke ' + (r.trash || t('Tempat Sampah')));
         location.hash = parentOf(name) ? '#/f/' + enc(parentOf(name)) : '#/folders';
         loadFolders().catch(() => {});
         return;
@@ -1021,18 +1023,18 @@
     const where = toPhone ? tgt.name : (isOnPc && tgt.t === 'peer' ? tgt.name + ' › ' : '') + pathLabel(folder);
     for (const file of arr) {
       // Folder tujuan selalu terlihat di baris, juga saat mengirim atau gagal
-      const dest = el('span', { class: 'up-dest', title: 'Folder tujuan: ' + where });
+      const dest = el('span', { class: 'up-dest', title: t('Folder tujuan: ') + where });
       dest.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
       dest.append(document.createTextNode(where));
       const row = el('li', { class: 'up' },
         el('div', { class: 'up-name', text: file.name, title: file.name }),
         dest,
-        el('div', { class: 'up-state', text: 'Menunggu giliran' }),
+        el('div', { class: 'up-state', text: t('Menunggu giliran') }),
         el('div', { class: 'bar' }, el('i')));
       $('#uploads').prepend(row);
       $('#upCard').hidden = false;
       if (file.size > maxMB * 1024 * 1024) {
-        fail(row, `Terlalu besar (maks ${maxMB} MB)`);
+        fail(row, T`Terlalu besar (maks ${maxMB} MB)`);
         continue;
       }
       queue.push({ file, row, folder, shrink: shrinkOn(), tgt: isOnPc ? { ...tgt } : { t: 'self' } });
@@ -1083,24 +1085,24 @@
     row.classList.add('err');
     const close = () => { row.remove(); syncUpCard(); };
     if (!retry) {
-      $('.up-state', row).textContent = msg + ' (ketuk untuk menutup)';
+      $('.up-state', row).textContent = msg + t(' (ketuk untuk menutup)');
       row.addEventListener('click', close, { once: true });
       return;
     }
     $('.up-state', row).textContent = msg;
     const actions = el('div', { class: 'up-actions' },
       el('button', {
-        type: 'button', class: 'btn small primary', text: 'Coba lagi',
+        type: 'button', class: 'btn small primary', text: t('Coba lagi'),
         onclick: (e) => {
           e.stopPropagation();
           actions.remove();
           row.classList.remove('err');
           $('.bar i', row).style.width = '0%';
-          $('.up-state', row).textContent = 'Menunggu giliran...';
+          $('.up-state', row).textContent = t('Menunggu giliran...');
           retry();
         },
       }),
-      el('button', { type: 'button', class: 'btn ghost small', text: 'Tutup', onclick: (e) => { e.stopPropagation(); close(); } }));
+      el('button', { type: 'button', class: 'btn ghost small', text: t('Tutup'), onclick: (e) => { e.stopPropagation(); close(); } }));
     row.append(actions);
   }
 
@@ -1117,11 +1119,11 @@
       if (r === 'auth') {
         // Sesi habis: simpan sisa antrean, minta login, lalu lanjut sendiri setelah masuk.
         queue.unshift(job);
-        for (const j of queue) $('.up-state', j.row).textContent = 'Menunggu login ulang, lalu lanjut sendiri';
+        for (const j of queue) $('.up-state', j.row).textContent = t('Menunggu login ulang, lalu lanjut sendiri');
         uploading = false;
         $('#upNote').hidden = true;
         showLogin();
-        $('#loginError').textContent = 'Sesi berakhir. Masuk lagi, pengiriman yang tertunda lanjut sendiri.';
+        $('#loginError').textContent = t('Sesi berakhir. Masuk lagi, pengiriman yang tertunda lanjut sendiri.');
         return;
       }
       if (r && r.retry) fail(job.row, r.retry, () => { queue.push(job); runQueue(); });
@@ -1136,7 +1138,7 @@
   function renderSum() {
     const busy = uploading || queue.length;
     const n = Math.min(batch.total, batch.done + (busy ? 1 : 0));
-    $('#upSum').textContent = busy && batch.total ? `Mengirim ${n} dari ${batch.total}` : (batch.total ? `${batch.done} file selesai` : 'Pengiriman');
+    $('#upSum').textContent = busy && batch.total ? T`Mengirim ${n} dari ${batch.total}` : (batch.total ? T`${batch.done} file selesai` : t('Pengiriman'));
     $('#upCount').textContent = !batch.total ? '' : isOnPc && tgt.t === 'phone' ? 'ke ' + tgt.name
       : 'ke ' + (isOnPc && tgt.t === 'peer' ? tgt.name + ' › ' : '') + pathLabel(batch.folder || '');
     $('#upSumBar').style.width = batch.total ? Math.round((batch.done / batch.total) * 100) + '%' : '0%';
@@ -1160,7 +1162,7 @@
     let { file } = job;
     const { row } = job;
     if (photoMaxKB > 0 && job.shrink && SHRINKABLE.test(file.type) && file.size > photoMaxKB * 1024) {
-      $('.up-state', row).textContent = `Mengecilkan foto (${fmtSize(file.size)}) agar di bawah ${photoMaxKB} KB...`;
+      $('.up-state', row).textContent = T`Mengecilkan foto (${fmtSize(file.size)}) agar di bawah ${photoMaxKB} KB...`;
       try {
         const small = await shrinkImage(file, photoMaxKB * 1024);
         if (small !== file) { file = small; $('.up-name', row).textContent = small.name; }
@@ -1185,7 +1187,7 @@
       xhr.setRequestHeader('Content-Type', 'application/octet-stream');
       const t0 = performance.now();
       let tSent = 0, lastT = 0, lastB = 0, speed = 0;
-      xhr.upload.onload = () => { tSent = performance.now(); state.textContent = to.t === 'peer' ? `Mengirim ke ${to.name}...` : 'Terkirim, menunggu PC menyimpan...'; };
+      xhr.upload.onload = () => { tSent = performance.now(); state.textContent = to.t === 'peer' ? T`Mengirim ke ${to.name}...` : t('Terkirim, menunggu PC menyimpan...'); };
       xhr.upload.onprogress = (e) => {
         if (!e.lengthComputable || tSent) return;
         const pct = Math.round((e.loaded / e.total) * 100);
@@ -1196,7 +1198,7 @@
           speed = speed ? speed * 0.6 + inst * 0.4 : inst;
           lastT = nowT; lastB = e.loaded;
         } else if (!lastT) { lastT = nowT; lastB = e.loaded; }
-        const eta = speed > 1024 ? ` · sisa ${fmtDur((e.total - e.loaded) / speed)}` : '';
+        const eta = speed > 1024 ? T` · sisa ${fmtDur((e.total - e.loaded) / speed)}` : '';
         state.textContent = `${pct}% · ${fmtSize(e.loaded)} / ${fmtSize(e.total)}` + (speed ? ` · ${fmtSpeed(speed)}` : '') + eta;
       };
       xhr.onload = () => {
@@ -1213,11 +1215,11 @@
             const now = performance.now();
             const sec = (ms) => (ms / 1000).toFixed(1) + ' dtk';
             const dupe = d.saved && d.saved[0] && d.saved[0].duplicate;
-            if (to.t === 'phone') state.textContent = `Menunggu diambil ${to.name} · ${fmtSize(file.size)}`;
-            else if (dupe) state.textContent = `Sudah ada di ${real || 'Tanpa folder'} (${d.saved[0].name}), tidak disimpan ulang`;
-            else state.textContent = `Selesai · ${fmtSize(file.size)} · ${sec(now - t0)}` + (tSent && tSent - t0 > 300 ? ' · ' + fmtSpeed(file.size * 1000 / (tSent - t0)) : '');
+            if (to.t === 'phone') state.textContent = T`Menunggu diambil ${to.name} · ${fmtSize(file.size)}`;
+            else if (dupe) state.textContent = T`Sudah ada di ${real || ROOT_LABEL} (${d.saved[0].name}), tidak disimpan ulang`;
+            else state.textContent = T`Selesai · ${fmtSize(file.size)} · ${sec(now - t0)}` + (tSent && tSent - t0 > 300 ? ' · ' + fmtSpeed(file.size * 1000 / (tSent - t0)) : '');
             setTimeout(() => { row.remove(); syncUpCard(); }, 15000);
-            if (to.t === 'peer') state.textContent = d.queued ? `Masuk antrean ke ${to.name}: ${d.note || 'dikirim otomatis saat terjangkau'}` : `Terkirim ke ${to.name} · ` + state.textContent;
+            if (to.t === 'peer') state.textContent = d.queued ? T`Masuk antrean ke ${to.name}: ${d.note || 'dikirim otomatis saat terjangkau'}` : T`Terkirim ke ${to.name} · ` + state.textContent;
             if (to.t === 'phone') loadSent().catch(() => {});
             if (real && to.t === 'self') { store.set('db_target', real); rememberTarget(real); }
             if (real && $('#folderInput').value.trim() && cleanFolder($('#folderInput').value).toLowerCase() === folder.toLowerCase()) {
@@ -1229,14 +1231,14 @@
         } else if (xhr.status === 401) {
           result = 'auth';
         } else {
-          let msg = 'Gagal (' + xhr.status + ')';
-          try { const dt = JSON.parse(xhr.responseText).detail; if (typeof dt === 'string') msg = dt; } catch { /* abaikan */ }
+          let msg = t('Gagal (') + xhr.status + ')';
+          try { const dt = JSON.parse(xhr.responseText).detail; if (typeof dt === 'string') msg = t(dt); } catch { /* abaikan */ }
           if (xhr.status >= 500) result = { retry: msg };
           else { fail(row, msg); result = 'fail'; }
         }
         resolve(result);
       };
-      xhr.onerror = () => resolve({ retry: 'Gagal terhubung (koneksi putus?)' });
+      xhr.onerror = () => resolve({ retry: t('Gagal terhubung (koneksi putus?)') });
       xhr.send(file);
     });
   }
@@ -1344,33 +1346,33 @@
   const IC_HP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>';
 
   async function copyClip(c) {
-    toast((await copyText(c.text)) ? 'Disalin. Tempel di aplikasi lain.' : 'Gagal menyalin, tahan lalu pilih teksnya', '');
+    toast((await copyText(c.text)) ? t('Disalin. Tempel di aplikasi lain.') : t('Gagal menyalin, tahan lalu pilih teksnya'), '');
   }
 
   function renderClips() {
     const list = $('#clipList');
     list.replaceChildren();
-    $('#clipCount').textContent = 'SEMUA TEKS · ' + clips.length;
+    $('#clipCount').textContent = t('SEMUA TEKS · ') + clips.length;
     if (!clips.length) {
-      list.append(el('li', { class: 'empty', text: 'Belum ada teks. Tulis di atas, lalu salin di perangkat lain.' }));
+      list.append(el('li', { class: 'empty', text: t('Belum ada teks. Tulis di atas, lalu salin di perangkat lain.') }));
       return;
     }
     for (const c of clips) {
       const fromPc = c.source === 'pc';
-      const who = c.from || (fromPc ? 'Laptop' : c.source === 'hp' ? 'HP' : 'Perangkat');
+      const who = c.from || (fromPc ? 'Laptop' : c.source === 'hp' ? t('HP') : t('Perangkat'));
       const body = el('div', { class: 'clip-text' }, linkify(c.text));
       const item = el('li', { class: 'clip' },
         el('div', { class: 'clip-main' },
           body,
           el('span', { class: 'clip-from ' + (fromPc ? 'pc' : 'hp') }, svg(fromPc ? IC_LAP : IC_HP), el('span', { text: who }), el('span', { class: 'muted', text: '· ' + fmtTime(c.ts) }))),
         el('div', { class: 'clip-acts' },
-          el('button', { type: 'button', class: 'btn soft small', onclick: () => copyClip(c) }, svg(IC_COPY), 'Salin'),
+          el('button', { type: 'button', class: 'btn soft small', onclick: () => copyClip(c) }, svg(IC_COPY), t('Salin')),
           el('button', {
-            type: 'button', class: 'dots', 'aria-label': 'Pilihan teks', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+            type: 'button', class: 'dots', 'aria-label': t('Pilihan teks'), 'aria-haspopup': 'menu', 'aria-expanded': 'false',
             onclick: (e) => openMenu(e.currentTarget, [
-              { label: 'Salin', icon: IC_COPY, onclick: () => copyClip(c) },
-              { label: 'Pilih sebagian', icon: IC_SEL, onclick: () => selectPart(item, body) },
-              { label: 'Hapus', icon: IC.trash, danger: true, onclick: () => removeClip(c) },
+              { label: t('Salin'), icon: IC_COPY, onclick: () => copyClip(c) },
+              { label: t('Pilih sebagian'), icon: IC_SEL, onclick: () => selectPart(item, body) },
+              { label: t('Hapus'), icon: IC.trash, danger: true, onclick: () => removeClip(c) },
             ]),
           }, svg(IC.dots))));
       list.append(item);
@@ -1392,7 +1394,7 @@
       await api('/api/clips/' + c.id, { method: 'DELETE' });
       await loadClips();
       toast('Teks dihapus', '', {
-        label: 'Urungkan',
+        label: t('Urungkan'),
         onclick: async () => {
           try { await api('/api/clips/' + c.id + '/restore', { method: 'POST' }); await loadClips(); }
           catch (e) { toast(e.message, 'err'); }
@@ -1410,7 +1412,7 @@
     $('#clipHead').hidden = !full;
     $('#clipList').hidden = !full;
     $('#clipLocked').hidden = full;
-    $('#clipSendLabel').textContent = textStage ? 'Pilih tujuan' : isOnPc ? 'Kirim' : 'Kirim ke laptop';
+    $('#clipSendLabel').textContent = textStage ? t('Pilih tujuan') : isOnPc ? t('Kirim') : t('Kirim ke laptop');
     $('#clipPaste').hidden = !(navigator.clipboard && navigator.clipboard.readText && window.isSecureContext);
     $('#textDlg').showModal();
     if (full) loadClips().catch(() => {});
@@ -1419,7 +1421,7 @@
   $('#textClose').addEventListener('click', () => $('#textDlg').close());
   $('#textDlg').addEventListener('click', (e) => { if (e.target.id === 'textDlg') e.target.close(); });
   $('#clipPaste').addEventListener('click', async () => {
-    try { const t = await navigator.clipboard.readText(); if (t) $('#clipText').value = t; } catch { toast('Tidak bisa membaca papan klip', 'err'); }
+    try { const t = await navigator.clipboard.readText(); if (t) $('#clipText').value = t; } catch { toast(t('Tidak bisa membaca papan klip'), 'err'); }
   });
 
   $('#clipForm').addEventListener('submit', async (e) => {
@@ -1437,7 +1439,7 @@
     try {
       await api('/api/clips', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ text, source: deviceKind }) });
       ta.value = '';
-      toast(isOnPc ? 'Teks tersimpan, bisa disalin dari HP' : 'Teks terkirim ke laptop');
+      toast(isOnPc ? t('Teks tersimpan, bisa disalin dari HP') : t('Teks terkirim ke laptop'));
       if (myRole === 'full') await loadClips();
     } catch (err) { toast(err.message, 'err'); }
   });
@@ -1459,7 +1461,7 @@
   function openNew(parent, after) {
     newParent = parent || '';
     newDone = after || ((p) => { location.hash = '#/f/' + enc(p); });
-    $('#newWhere').textContent = 'di ' + (newParent ? 'File › ' + pathLabel(newParent) : 'File (tingkat atas)');
+    $('#newWhere').textContent = 'di ' + (newParent ? t('File › ') + pathLabel(newParent) : t('File (tingkat atas)'));
     $('#newName').value = '';
     $('#newErr').textContent = '';
     $('#newDlg').showModal();
@@ -1471,13 +1473,13 @@
   $('#newForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const nm = cleanPart($('#newName').value);
-    if (!nm) { $('#newErr').textContent = 'Isi nama folder.'; return; }
-    if ($('#newName').value.includes('/') || $('#newName').value.includes('\\')) { $('#newErr').textContent = 'Nama folder tidak boleh berisi / atau \\.'; return; }
+    if (!nm) { $('#newErr').textContent = t('Isi nama folder.'); return; }
+    if ($('#newName').value.includes('/') || $('#newName').value.includes('\\')) { $('#newErr').textContent = t('Nama folder tidak boleh berisi / atau \\.'); return; }
     const full = newParent ? newParent + '/' + nm : nm;
     try {
       const d = await api('/api/folders', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ name: full }) });
       $('#newDlg').close();
-      toast(d.created ? 'Folder dibuat: ' + pathLabel(d.name) : 'Folder sudah ada: ' + pathLabel(d.name));
+      toast(d.created ? t('Folder dibuat: ') + pathLabel(d.name) : t('Folder sudah ada: ') + pathLabel(d.name));
       await loadFolders().catch(() => {});
       if (newDone) newDone(d.name);
     } catch (err) { $('#newErr').textContent = err.message; }
@@ -1497,14 +1499,14 @@
         el('span', { class: 'fic' + (root ? ' root' : '') }, svg(IC.folder)),
         el('span', { class: 'meta' },
           el('span', { class: 'name' + (root ? '' : ' code'), text: root ? ROOT_LABEL : (meta === undefined ? labelOf(f.name) : pathLabel(f.name)) }),
-          el('span', { class: 'sub', text: meta !== undefined ? meta : (f.subs ? `${f.subs} folder · ` : '') + `${f.count} file` })),
+          el('span', { class: 'sub', text: meta !== undefined ? meta : (f.subs ? T`${f.subs} folder · ` : '') + T`${f.count} file` })),
         chev ? svg(IC.chev) : ''));
   }
   function renderPick() {
     const nav = $('#pickCrumbs');
     nav.replaceChildren();
     if (pickPath) {
-      nav.append(el('button', { type: 'button', class: 'link', text: 'Semua folder', onclick: () => { pickPath = ''; renderPick(); } }));
+      nav.append(el('button', { type: 'button', class: 'link', text: t('Semua folder'), onclick: () => { pickPath = ''; renderPick(); } }));
       const parts = pickPath.split('/');
       parts.forEach((x, i) => {
         nav.append(el('span', { 'aria-hidden': 'true', text: ' › ' }));
@@ -1518,7 +1520,7 @@
     $('#pickRecentCap').hidden = !recent.length;
     $('#pickRecent').replaceChildren(...recent.map((f) => pickRow(f, {
       onclick: () => chooseTarget(f.name), chev: false, sel: cur !== null && cur.toLowerCase() === f.name.toLowerCase(),
-      meta: (f.subs ? `${f.subs} folder · ` : '') + `${f.count} file · ${fmtTime(f.modified)}`,
+      meta: (f.subs ? T`${f.subs} folder · ` : '') + T`${f.count} file · ${fmtTime(f.modified)}`,
     })));
     $('#pickAllCap').hidden = !!pickPath;
     const kids = sortBy(childrenOf(pickPath), 'az');
@@ -1526,14 +1528,14 @@
     if (!pickPath) {
       rows.unshift(pickRow({ name: '' }, {
         onclick: () => chooseTarget(ROOT_LABEL), chev: false, root: true, sel: cur === '',
-        meta: 'Langsung di folder penyimpanan' + (rootInfo.count ? ` · ${rootInfo.count} file` : ''),
+        meta: t('Langsung di folder penyimpanan') + (rootInfo.count ? T` · ${rootInfo.count} file` : ''),
       }));
     }
-    if (!kids.length && pickPath) rows.push(el('li', { class: 'empty', text: 'Belum ada subfolder di sini.' }));
+    if (!kids.length && pickPath) rows.push(el('li', { class: 'empty', text: t('Belum ada subfolder di sini.') }));
     $('#pickList').replaceChildren(...rows);
     $('#pickUp').hidden = !pickPath;
     $('#pickOk').hidden = !pickPath;
-    $('#pickOk').textContent = 'Pilih ' + (pickPath ? labelOf(pickPath) : '');
+    $('#pickOk').textContent = t('Pilih ') + (pickPath ? labelOf(pickPath) : '');
     $('#pickNew').hidden = depthOf(pickPath) >= MAX_DEPTH;
     $('.pick-foot').classList.toggle('one', !pickPath || depthOf(pickPath) >= MAX_DEPTH);
   }
@@ -1578,7 +1580,7 @@
       $('#welStore').title = d.path;
       $('#welStoreIc').replaceChildren(svg(isCloud(d.path) ? ICON_CLOUD : IC.folder));
       $('#welStoreIc').classList.toggle('cloud', isCloud(d.path));
-      $('#welStoreSub').textContent = (d.imported_from ? 'Diimpor dari pengaturan lama · ' : '') + d.files + ' file' + (isCloud(d.path) ? ' · tersinkron ke cloud' : '');
+      $('#welStoreSub').textContent = (d.imported_from ? t('Diimpor dari pengaturan lama · ') : '') + T`${d.files} file` + (isCloud(d.path) ? t(' · tersinkron ke cloud') : '');
     } catch { /* bukan dari PC ini */ }
   }
 
@@ -1591,7 +1593,7 @@
     if (r.error) { toast(r.error, 'err'); return; }
     storeTarget = r.path;
     if (r.files > 0) {
-      $('#storeAsk').textContent = `Simpan kiriman baru di ${shortPath(r.path)}. Pindahkan juga ${r.files} file yang sudah ada ke sana? File yang sudah ada di tujuan tidak ditimpa.`;
+      $('#storeAsk').textContent = T`Simpan kiriman baru di ${shortPath(r.path)}. Pindahkan juga ${r.files} file yang sudah ada ke sana? File yang sudah ada di tujuan tidak ditimpa.`;
       $('#storeDlg').showModal();
     } else {
       doSwitch(false);
@@ -1601,8 +1603,8 @@
     $('#storeDlg').close();
     try {
       const rep = await api('/api/storage', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ path: storeTarget, move }) });
-      let msg = 'Disimpan di ' + shortPath(rep.path);
-      if (move) msg += ` · ${rep.moved} file dipindah` + (rep.same ? `, ${rep.same} kembar dilewati` : '') + (rep.clash ? `, ${rep.clash} dibiarkan (nama sama, isi beda)` : '');
+      let msg = t('Disimpan di ') + shortPath(rep.path);
+      if (move) msg += T` · ${rep.moved} file dipindah` + (rep.same ? T`, ${rep.same} kembar dilewati` : '') + (rep.clash ? T`, ${rep.clash} dibiarkan (nama sama, isi beda)` : '');
       toast(msg);
       await loadInfo();
       loadFolders().catch(() => {});
@@ -1632,9 +1634,9 @@
     api('/api/welcomed', { method: 'POST' }).catch(() => {});
     const box = el('div', { class: 'upd-toast', role: 'status' },
       el('span', { class: 'ok', text: '✓' }),
-      el('span', {}, el('b', { text: 'Diperbarui ke ' + v })),
-      el('a', { href: 'https://github.com/vikz33/dropbridge/releases/tag/v' + v, target: '_blank', rel: 'noopener', text: 'Yang baru' }),
-      el('button', { type: 'button', 'aria-label': 'Tutup', text: '✕', onclick: () => box.remove() }));
+      el('span', {}, el('b', { text: t('Diperbarui ke ') + v })),
+      el('a', { href: 'https://github.com/vikz33/dropbridge/releases/tag/v' + v, target: '_blank', rel: 'noopener', text: t('Yang baru') }),
+      el('button', { type: 'button', 'aria-label': t('Tutup'), text: '✕', onclick: () => box.remove() }));
     document.body.append(box);
     setTimeout(() => box.remove(), 9000);
   }
@@ -1642,7 +1644,7 @@
     const box = $('#welQr');
     box.hidden = !box.hidden;
     e.currentTarget.setAttribute('aria-expanded', String(!box.hidden));
-    e.currentTarget.textContent = box.hidden ? 'Tampilkan QR' : 'Sembunyikan QR';
+    e.currentTarget.textContent = box.hidden ? t('Tampilkan QR') : t('Sembunyikan QR');
   });
 
   $('#welDone').addEventListener('click', async () => {
@@ -1667,21 +1669,21 @@
     for (const box of $$('[data-apk]')) {
       box.replaceChildren();
       if (!android.available) {
-        box.append(el('p', { class: 'muted small', text: 'APK belum ada di PC ini. Bangun dengan build_apk.bat, atau pakai DropBridge lewat browser HP.' }));
+        box.append(el('p', { class: 'muted small', text: t('APK belum ada di PC ini. Bangun dengan build_apk.bat, atau pakai DropBridge lewat browser HP.') }));
         continue;
       }
       const name = `DropBridge-${android.version}.apk`;
-      const dl = el('a', { class: 'btn primary', href: '/api/app/android', download: name }, svg(IC.down), el('span', { text: isOnPc ? 'Unduh ' + name : 'Pasang aplikasi Android ' + android.version }));
+      const dl = el('a', { class: 'btn primary', href: '/api/app/android', download: name }, svg(IC.down), el('span', { text: isOnPc ? t('Unduh ') + name : t('Pasang aplikasi Android ') + android.version }));
       if (isOnPc && urls.length) {
-        const img = el('img', { class: 'addr-qr', width: 168, height: 168, alt: 'Kode QR untuk mengunduh aplikasi Android', src: '/api/qr?apk=1&i=' + qrIdx + '&t=' + Date.now() });
+        const img = el('img', { class: 'addr-qr', width: 168, height: 168, alt: t('Kode QR untuk mengunduh aplikasi Android'), src: '/api/qr?apk=1&i=' + qrIdx + '&t=' + Date.now() });
         box.append(el('div', { class: 'addr-wrap' },
-          el('div', { class: 'addr-qrbox' }, img, el('div', { class: 'addr-qrcap', text: 'Scan dengan kamera HP untuk mengunduh APK dari laptop ini, tanpa Play Store.' })),
+          el('div', { class: 'addr-qrbox' }, img, el('div', { class: 'addr-qrcap', text: t('Scan dengan kamera HP untuk mengunduh APK dari laptop ini, tanpa Play Store.') })),
           el('div', { class: 'addr-side' },
-            el('b', { text: `DropBridge ${android.version} untuk Android` }),
-            el('p', { class: 'muted small', text: 'Versinya selalu cocok dengan DropBridge di laptop ini. Di HP, izinkan "Instal aplikasi tak dikenal" untuk browser, sekali saja.' }),
+            el('b', { text: T`DropBridge ${android.version} untuk Android` }),
+            el('p', { class: 'muted small', text: t('Versinya selalu cocok dengan DropBridge di laptop ini. Di HP, izinkan "Instal aplikasi tak dikenal" untuk browser, sekali saja.') }),
             dl)));
       } else {
-        box.append(el('p', { class: 'muted small', text: 'Untuk Foto langsung, antrean saat PC tak terjangkau, dan kirim di latar belakang.' }), dl);
+        box.append(el('p', { class: 'muted small', text: t('Untuk Foto langsung, antrean saat PC tak terjangkau, dan kirim di latar belakang.') }), dl);
       }
     }
   }
@@ -1701,18 +1703,42 @@
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(store.get('db_theme')));
   applyTheme(store.get('db_theme'));
 
+  // 4.2.14 (papan 57–59): letak tab di layar lebar: dock melayang di tengah bawah (bawaan) atau di kanan atas
+  function applyNav(n) {
+    n = n === 'top' ? 'top' : 'dock';
+    document.documentElement.dataset.nav = n;
+    for (const b of $$('[data-nav-set]')) b.setAttribute('aria-pressed', b.dataset.navSet === n ? 'true' : 'false');
+  }
+  for (const b of $$('[data-nav-set]')) {
+    b.addEventListener('click', () => { store.set('db_nav', b.dataset.navSet); applyNav(b.dataset.navSet); });
+  }
+  applyNav(store.get('db_nav'));
+
+  // 4.2.14: bahasa tampilan (Ikuti sistem / Indonesia / English). Ganti = muat ulang halaman.
+  // Di laptop sendiri ikut disimpan di server, supaya menu tray dan notifikasi memakai bahasa yang sama.
+  for (const b of $$('[data-lang-set]')) {
+    b.setAttribute('aria-pressed', b.dataset.langSet === (window.DB_LANG_PREF || 'system') ? 'true' : 'false');
+    b.addEventListener('click', async () => {
+      if (b.dataset.langSet === (window.DB_LANG_PREF || 'system')) return;
+      store.set('db_lang', b.dataset.langSet);
+      if (myLocal) { try { await api('/api/settings/lang', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: b.dataset.langSet }) }); } catch (e) { /* abaikan */ } }
+      location.reload();
+    });
+  }
+
   // ---------- Pengaturan (ikon di kanan atas) ----------
   // Urutan sama di semua tempat: Perangkat ini, Laptop ini + Bagikan (hanya di laptop), Tentang, Keluar (tidak di laptop).
   function renderSettings() {
     const onPc = isOnPc;
-    $('#setSub').textContent = onPc ? (pcInfo.name || 'Laptop ini') : (myName || (deviceKind === 'hp' ? 'HP ini' : 'Perangkat ini'));
-    $('#nameLabel').textContent = onPc ? 'Nama laptop' : 'Nama perangkat';
-    $('#nameSub').textContent = onPc ? 'Terlihat di HP saat memilih tujuan' : 'Terlihat di laptop saat minta izin';
+    $('#setSub').textContent = onPc ? (pcInfo.name || t('Laptop ini')) : (myName || (deviceKind === 'hp' ? t('HP ini') : t('Perangkat ini')));
+    $('#nameLabel').textContent = onPc ? t('Nama laptop') : t('Nama perangkat');
+    $('#nameSub').textContent = onPc ? t('Terlihat di HP saat memilih tujuan') : t('Terlihat di laptop saat minta izin');
     $('#renameBtn').hidden = onPc; // nama laptop = nama komputer; diubah dari pengaturan sistem
-    $('#myName').textContent = myName || 'Belum diberi nama';
-    $('#themeSys').textContent = deviceKind === 'hp' ? 'Ikuti HP' : 'Ikuti sistem';
+    $('#myName').textContent = myName || t('Belum diberi nama');
+    $('#themeSys').textContent = deviceKind === 'hp' ? t('Ikuti HP') : t('Ikuti sistem');
+    $('#langSys').textContent = deviceKind === 'hp' ? t('Ikuti HP') : t('Ikuti sistem');
     $('#pcSet').hidden = !myLocal;
-    $('#verName').textContent = onPc ? 'DropBridge PC' : 'Laptop · ' + (pcInfo.name || pcLabel());
+    $('#verName').textContent = onPc ? 'DropBridge PC' : t('Laptop · ') + (pcInfo.name || pcLabel());
     const addr = pcInfo.url ? pcInfo.url.replace(/^https?:\/\//, '') : '';
     $('#verSub').textContent = [pcInfo.os, addr].filter(Boolean).join(' · ');
     $('#verNum').textContent = pcInfo.version;
@@ -1721,11 +1747,11 @@
     $('#guideRow').hidden = !myLocal;
     // 4.2.12: Bagikan › Aplikasi Android (QR yang sudah ada di Perangkat › Pasang aplikasi)
     $('#shareSet').hidden = !(myLocal && onPc && android.available);
-    $('#shareApkSub').textContent = `DropBridge ${android.version || ''} · QR untuk dipasang di HP teman, tanpa internet`;
+    $('#shareApkSub').textContent = T`DropBridge ${android.version || ''} · QR untuk dipasang di HP teman, tanpa internet`;
     renderUpdate();
     if (myLocal) loadUpdate(false);
     $('#logout').hidden = onPc;
-    $('#logout').textContent = 'Keluar dari ' + (pcInfo.name || 'laptop');
+    $('#logout').textContent = t('Keluar dari ') + (pcInfo.name || t('laptop'));
   }
   $('#setBtn').addEventListener('click', () => { renderSettings(); $('#setDlg').showModal(); if (myLocal && !updBusy()) loadUpdate('quiet'); });
   $('#setClose').addEventListener('click', () => $('#setDlg').close());
@@ -1768,12 +1794,12 @@
     if (!show) return;
     const wait = upd.state === 'waiting';
     b.classList.toggle('wait', wait);
-    $('#ubTitle').textContent = wait ? 'Menunggu kiriman selesai' : busy ? 'Memperbarui ke ' + upd.latest + '…' : 'DropBridge ' + upd.latest + ' tersedia';
-    $('#ubSub').textContent = wait ? 'Pembaruan ' + upd.latest + ' mulai sendiri setelahnya, supaya kiriman tidak terputus.'
-      : busy ? 'Lihat kemajuannya di Pengaturan › Tentang.'
-      : [(upd.notes || []).slice(0, 2).join(' · '), upd.size ? mb(upd.size) + ' MB dari GitHub' : ''].filter(Boolean).join(' · ');
+    $('#ubTitle').textContent = wait ? t('Menunggu kiriman selesai') : busy ? t('Memperbarui ke ') + upd.latest + '…' : 'DropBridge ' + upd.latest + ' tersedia';
+    $('#ubSub').textContent = wait ? t('Pembaruan ') + upd.latest + t(' mulai sendiri setelahnya, supaya kiriman tidak terputus.')
+      : busy ? t('Lihat kemajuannya di Pengaturan › Tentang.')
+      : [(upd.notes || []).slice(0, 2).join(' · '), upd.size ? mb(upd.size) + t(' MB dari GitHub') : ''].filter(Boolean).join(' · ');
     $('#ubLater').hidden = busy;
-    $('#ubGo').textContent = wait ? 'Batalkan' : busy ? 'Lihat' : 'Perbarui sekarang';
+    $('#ubGo').textContent = wait ? t('Batalkan') : busy ? t('Lihat') : t('Perbarui sekarang');
     $('#ubGo').classList.toggle('primary', !busy);
   }
   function renderUpdate() {
@@ -1783,11 +1809,11 @@
     if (!myLocal || !upd) { card.hidden = true; return; }
     const busy = updBusy();
     const avail = upd.state === 'available' || busy;
-    const hm = (t) => new Date(t * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    $('#updSub').textContent = busy ? 'Sedang memperbarui…'
+    const hm = (t) => new Date(t * 1000).toLocaleTimeString((window.DB_LANG === 'en' ? 'en-GB' : 'id-ID'), { hour: '2-digit', minute: '2-digit' });
+    $('#updSub').textContent = busy ? t('Sedang memperbarui…')
       : upd.check_error ? upd.check_error
-      : avail ? 'Versi ' + upd.latest + ' tersedia'
-      : upd.checked_at ? 'Sudah versi terbaru · dicek ' + hm(upd.checked_at) : 'Belum dicek';
+      : avail ? t('Versi ') + upd.latest + ' tersedia'
+      : upd.checked_at ? t('Sudah versi terbaru · dicek ') + hm(upd.checked_at) : t('Belum dicek');
     $('#updCheck').disabled = busy || upd.state === 'checking';
     const later = updLater === upd.latest && !busy && !upd.error;
     card.hidden = !avail || later;
@@ -1796,24 +1822,24 @@
     const note = upd.error ? upd.error : (!upd.ready ? upd.missing : (!upd.can_install ? upd.blocked : ''));
     card.classList.toggle('err', !!upd.error);
     card.classList.toggle('warn', !upd.error && !!note);
-    $('#updTitle').textContent = 'Versi ' + upd.latest + ' tersedia';
-    $('#updMeta').textContent = [upd.size ? '±' + mb(upd.size) + ' MB' : '', 'dari GitHub'].filter(Boolean).join(' · ');
+    $('#updTitle').textContent = t('Versi ') + upd.latest + ' tersedia';
+    $('#updMeta').textContent = [upd.size ? '±' + mb(upd.size) + ' MB' : '', t('dari GitHub')].filter(Boolean).join(' · ');
     const ul = $('#updNotes');
     ul.replaceChildren(...(upd.notes || []).map((t) => el('li', { text: t })));
     let msg = note;
-    if (upd.state === 'downloading') msg = 'Mengunduh ' + mb(upd.done) + (upd.total ? ' dari ' + mb(upd.total) : '') + ' MB';
-    else if (upd.state === 'verifying') msg = 'Memeriksa keutuhan file (SHA-256)…';
-    else if (upd.state === 'waiting') msg = 'Menunggu kiriman yang sedang berjalan selesai. Pembaruan mulai sendiri setelahnya.';
+    if (upd.state === 'downloading') msg = t('Mengunduh ') + mb(upd.done) + (upd.total ? t(' dari ') + mb(upd.total) : '') + ' MB';
+    else if (upd.state === 'verifying') msg = t('Memeriksa keutuhan file (SHA-256)…');
+    else if (upd.state === 'waiting') msg = t('Menunggu kiriman yang sedang berjalan selesai. Pembaruan mulai sendiri setelahnya.');
     else if (upd.state === 'installing') msg = upd.platform === 'linux'
-      ? 'Memasang… masukkan kata sandi laptop bila diminta. DropBridge akan tertutup lalu terbuka lagi.'
-      : 'Memasang… izinkan administrator bila diminta. DropBridge akan tertutup lalu terbuka lagi.';
+      ? t('Memasang… masukkan kata sandi laptop bila diminta. DropBridge akan tertutup lalu terbuka lagi.')
+      : t('Memasang… izinkan administrator bila diminta. DropBridge akan tertutup lalu terbuka lagi.');
     $('#updMsg').textContent = msg;
     $('#updMsg').hidden = !msg;
     $('#updBar').hidden = !(upd.state === 'downloading' || upd.state === 'verifying');
     $('#updBar i').style.width = (upd.state === 'verifying' ? 100 : upd.total ? Math.min(100, Math.round((upd.done / upd.total) * 100)) : 0) + '%';
     $('#updGo').hidden = !canGo || upd.state === 'installing';
     $('#updGo').disabled = busy;
-    $('#updGo').textContent = upd.error ? 'Coba lagi' : 'Perbarui sekarang';
+    $('#updGo').textContent = upd.error ? t('Coba lagi') : t('Perbarui sekarang');
     $('#updCancel').hidden = !['downloading', 'waiting'].includes(upd.state);
     $('#updLater').hidden = busy;
     $('#updPage').hidden = canGo && !upd.error;
@@ -1867,21 +1893,21 @@
   function renderUpdated() {
     $('#refreshBtn').hidden = ['welcome', 'modehome'].includes(route.type);
     $('#refreshBtn').title = lastRefresh
-      ? 'Muat ulang · diperbarui ' + new Date(lastRefresh).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-      : 'Muat ulang';
+      ? t('Muat ulang · diperbarui ') + new Date(lastRefresh).toLocaleTimeString((window.DB_LANG === 'en' ? 'en-GB' : 'id-ID'), { hour: '2-digit', minute: '2-digit' })
+      : t('Muat ulang');
   }
   $('#refreshBtn').addEventListener('click', async () => {
     const b = $('#refreshBtn');
     if (b.classList.contains('spin')) return;
     b.classList.add('spin');
-    const now = () => new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    const now = () => new Date().toLocaleTimeString((window.DB_LANG === 'en' ? 'en-GB' : 'id-ID'), { hour: '2-digit', minute: '2-digit' });
     try {
       if (route.type === 'more') { peerSig = ''; await loadPeers(true); renderHub(); }          // Perangkat: cari ulang
       else if (route.type === 'kirim') { await lapPeers(true); renderKirim(); }                 // Kirim (laptop): perangkat
       else if (route.type === 'recv') { recvSig = ''; await loadRecv(); renderRecvMe(); }       // Terima: Baru masuk
       else if (route.type === 'send') { foldersSig = ''; await refresh(); await loadInfo(); }  // Kirim (HP browser): sambungan + folder
       else { foldersSig = filesSig = ''; await refresh(); }                                     // File
-      toast(route.type === 'send' && !online ? 'Laptop tidak terjangkau' : 'Diperbarui ' + now(), route.type === 'send' && !online ? 'err' : '');
+      toast(route.type === 'send' && !online ? t('Laptop tidak terjangkau') : t('Diperbarui ') + now(), route.type === 'send' && !online ? 'err' : '');
     } catch (err) { toast(err.message, 'err'); }
     finally { setTimeout(() => b.classList.remove('spin'), 400); }
   });
@@ -1893,12 +1919,12 @@
     const b = $('#tShrink');
     b.hidden = photoMaxKB <= 0;
     b.setAttribute('aria-pressed', shrinkOn() ? 'true' : 'false');
-    b.title = shrinkOn() ? `Foto dikecilkan ≤ ${photoMaxKB} KB. Ketuk untuk resolusi penuh.` : 'Foto dikirim resolusi penuh. Ketuk untuk mengecilkan.';
+    b.title = shrinkOn() ? T`Foto dikecilkan ≤ ${photoMaxKB} KB. Ketuk untuk resolusi penuh.` : t('Foto dikirim resolusi penuh. Ketuk untuk mengecilkan.');
   }
   $('#tShrink').addEventListener('click', () => {
     store.set('db_shrink', shrinkOn() ? '0' : '1');
     renderShrink();
-    toast(shrinkOn() ? `Foto dikecilkan ≤ ${photoMaxKB} KB` : 'Foto dikirim resolusi penuh');
+    toast(shrinkOn() ? T`Foto dikecilkan ≤ ${photoMaxKB} KB` : t('Foto dikirim resolusi penuh'));
   });
   renderShrink();
   $('#tAll').addEventListener('click', () => { location.hash = '#/folders'; });
@@ -1912,18 +1938,18 @@
     $('#routeRow').hidden = false;
     $('#routeBtn').hidden = !lap;
     const phone = lap && tgt.t === 'phone';
-    $('#routeCap').textContent = !lap ? 'KE PC' : phone ? 'KE HP' : 'KE';
-    $('#routeName').textContent = !lap ? (pcInfo.name || pcLabel()) : tgt.t === 'self' ? 'Laptop ini' : tgt.name;
-    $('#routeOs').textContent = !lap ? (pcInfo.os ? ' · ' + pcInfo.os : '') : tgt.t === 'self' ? (pcInfo.os ? ' · ' + pcInfo.os : '') : tgt.t === 'peer' ? (tgt.os ? ' · ' + osName(tgt.os) : '') : (tgt.app ? ' · aplikasi' : ' · browser');
-    $('#routeSub').textContent = !lap ? '' : tgt.t === 'self' ? shortPath(storageDir || '') : tgt.t === 'peer' ? 'File disimpan di ' + tgt.name : (tgt.app ? 'Tersimpan di Download/DropBridge di HP' : 'Muncul kartu Unduh di browser HP itu');
+    $('#routeCap').textContent = !lap ? t('KE PC') : phone ? t('KE HP') : t('KE');
+    $('#routeName').textContent = !lap ? (pcInfo.name || pcLabel()) : tgt.t === 'self' ? t('Laptop ini') : tgt.name;
+    $('#routeOs').textContent = !lap ? (pcInfo.os ? ' · ' + pcInfo.os : '') : tgt.t === 'self' ? (pcInfo.os ? ' · ' + pcInfo.os : '') : tgt.t === 'peer' ? (tgt.os ? ' · ' + osName(tgt.os) : '') : (tgt.app ? t(' · aplikasi') : t(' · browser'));
+    $('#routeSub').textContent = !lap ? '' : tgt.t === 'self' ? shortPath(storageDir || '') : tgt.t === 'peer' ? t('File disimpan di ') + tgt.name : (tgt.app ? t('Tersimpan di Download/DropBridge di HP') : t('Muncul kartu Unduh di browser HP itu'));
     $('#routeSub').hidden = !lap;
     $('#routeIc').classList.toggle('phone', phone);
     const ic = $('#routeIc svg');
     if (ic) ic.innerHTML = phone ? '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>' : '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>';
     $('#routeDot').classList.toggle('off', !online);
     $('#folderBlock').hidden = phone;
-    $('.dz-title').textContent = !lap || tgt.t === 'self' ? 'Seret file ke sini' : 'Seret file untuk ' + tgt.name;
-    $('.dz-sub').textContent = !lap || tgt.t === 'self' ? 'atau tempel gambar dengan Ctrl+V' : phone ? 'Folder tidak perlu: file masuk ke Download/DropBridge di HP' : 'Folder di atas adalah folder di ' + tgt.name;
+    $('.dz-title').textContent = !lap || tgt.t === 'self' ? t('Seret file ke sini') : t('Seret file untuk ') + tgt.name;
+    $('.dz-sub').textContent = !lap || tgt.t === 'self' ? t('atau tempel gambar dengan Ctrl+V') : phone ? t('Folder tidak perlu: file masuk ke Download/DropBridge di HP') : t('Folder di atas adalah folder di ') + tgt.name;
     $('#sentCard').hidden = !phone || !sentItems.length;
   }
 
@@ -1965,21 +1991,21 @@
   }
 
   function renderTargets() {
-    const laps = [tgtRow({ icon: LAP_IC, title: 'Laptop ini' + (pcInfo.os ? ' · ' + pcInfo.os : ''), sub: 'Simpan di ' + (shortPath(storageDir || '') || 'Documents › DropBridge'), sel: tgt.t === 'self', onclick: () => { setTgt({ t: 'self' }); $('#tgtDlg').close(); } })];
+    const laps = [tgtRow({ icon: LAP_IC, title: t('Laptop ini') + (pcInfo.os ? ' · ' + pcInfo.os : ''), sub: t('Simpan di ') + (shortPath(storageDir || '') || 'Documents › DropBridge'), sel: tgt.t === 'self', onclick: () => { setTgt({ t: 'self' }); $('#tgtDlg').close(); } })];
     for (const p of hubPeers.filter((x) => x.kind !== 'phone')) {
       const name = p.name;
       const sel = tgt.t === 'peer' && tgt.id === p.id;
       const go = () => { setTgt({ t: 'peer', id: p.id, name, os: p.os || '', paired: !!p.paired }); $('#tgtDlg').close(); };
-      const sub = p.paired ? 'Tepercaya · ' + (p.here ? devStatus(true) : 'Tidak terjangkau · masuk antrean') + (p.queue ? ` · ${p.queue} antre` : '')
-        : 'Belum dikenal · penerima ditanya Terima/Tolak';
+      const sub = p.paired ? t('Tepercaya · ') + (p.here ? devStatus(true) : t('Tidak terjangkau · masuk antrean')) + (p.queue ? T` · ${p.queue} antre` : '')
+        : t('Belum dikenal · penerima ditanya Terima/Tolak');
       laps.push(tgtRow({ icon: p.kind === 'phone' ? HP_IC : LAP_IC, phone: p.kind === 'phone', app: true, title: name + (p.os ? ' · ' + osName(p.os) : ''), sub, warn: !p.paired, sel, onclick: go,
-        action: p.paired ? '' : el('button', { type: 'button', class: 'btn small', text: 'Sambungkan', onclick: () => startPair(p) }) }));
+        action: p.paired ? '' : el('button', { type: 'button', class: 'btn small', text: t('Sambungkan'), onclick: () => startPair(p) }) }));
     }
-    if (!hubPeers.some((x) => x.kind !== 'phone')) laps.push(el('li', { class: 'muted small tgt-empty', text: 'Belum ada laptop lain dengan DropBridge 4 di Wi-Fi ini.' }));
+    if (!hubPeers.some((x) => x.kind !== 'phone')) laps.push(el('li', { class: 'muted small tgt-empty', text: t('Belum ada laptop lain dengan DropBridge 4 di Wi-Fi ini.') }));
     $('#tgtLaps').replaceChildren(...laps);
     const phones = tgtPhones.map((h) => tgtRow({
       icon: HP_IC, phone: true, app: !!h.app, title: h.name,
-      sub: (h.app ? 'Aplikasi' : 'Browser') + ' · ' + devStatus(h.online, h.last_seen) + ' · ' + (h.app ? (h.online ? 'langsung tersimpan di HP' : 'diambil saat aplikasi dibuka') : 'muncul kartu Unduh'),
+      sub: (h.app ? t('Aplikasi') : t('Browser')) + ' · ' + devStatus(h.online, h.last_seen) + ' · ' + (h.app ? (h.online ? t('langsung tersimpan di HP') : t('diambil saat aplikasi dibuka')) : t('muncul kartu Unduh')),
       sel: tgt.t === 'phone' && tgt.key === h.key,
       onclick: () => { setTgt({ t: 'phone', key: h.key, name: h.name, app: h.app }); $('#tgtDlg').close(); },
     }));
@@ -1994,11 +2020,11 @@
   let pairing = null;
   let pairBusy = false;
   async function startPair(p) {
-    const name = p.name || p.addr || 'perangkat';
+    const name = p.name || p.addr || t('perangkat');
     const fromTgt = $('#tgtDlg').open;
     pairing = null;
-    $('#peerTitle').textContent = 'Sambung ke ' + name;
-    $('#peerHelp').textContent = 'Menghubungi ' + name + '…';
+    $('#peerTitle').textContent = t('Sambung ke ') + name;
+    $('#peerHelp').textContent = t('Menghubungi ') + name + '…';
     $('#peerCode').replaceChildren();
     $('#peerWait').hidden = true;
     $('#peerErr').hidden = true;
@@ -2007,8 +2033,8 @@
     try {
       const r = await api('/api/peers/pair', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ id: p.manual ? '' : (p.id || ''), addr: p.manual ? p.addr : '' }) });
       pairing = { pair: r.pair, name: r.name, os: p.os || '', fromTgt };
-      $('#peerTitle').textContent = 'Sambung ke ' + r.name;
-      $('#peerHelp').textContent = `Pastikan kode yang sama tampil di ${r.name}, lalu tekan Kode cocok. Di ${r.name} tekan Sambung.`;
+      $('#peerTitle').textContent = t('Sambung ke ') + r.name;
+      $('#peerHelp').textContent = T`Pastikan kode yang sama tampil di ${r.name}, lalu tekan Kode cocok. Di ${r.name} tekan Sambung.`;
       $('#peerCode').replaceChildren(...r.code.split('').map((c) => el('span', { text: c })));
       $('#peerOk').hidden = false;
     } catch (err) {
@@ -2026,7 +2052,7 @@
     $('#peerOk').hidden = true;
     $('#peerErr').hidden = true;
     $('#peerWait').hidden = false;
-    $('#peerWait').textContent = `Menunggu ${cur.name} menekan Sambung…`;
+    $('#peerWait').textContent = T`Menunggu ${cur.name} menekan Sambung…`;
     const end = Date.now() + 130000;
     try {
       while (pairing === cur && Date.now() < end) {
@@ -2039,9 +2065,9 @@
           loadPeers(false).then(() => { if (route.type === 'more') { renderHub(); } }).catch(() => {});
           return;
         }
-        if (r.status !== 'pending') throw new Error(r.status === 'rejected' ? `${cur.name} menolak permintaan sambung.` : (r.message || 'Waktu sambung habis. Coba lagi.'));
+        if (r.status !== 'pending') throw new Error(r.status === 'rejected' ? T`${cur.name} menolak permintaan sambung.` : (r.message || t('Waktu sambung habis. Coba lagi.')));
       }
-      if (pairing === cur) throw new Error('Waktu sambung habis. Coba lagi.');
+      if (pairing === cur) throw new Error(t('Waktu sambung habis. Coba lagi.'));
     } catch (err) {
       $('#peerWait').hidden = true;
       $('#peerErr').textContent = err.message;
@@ -2055,15 +2081,15 @@
     const d = await api('/api/outbox/sent?dev=' + enc(tgt.key));
     sentItems = d.items || [];
     const got = sentItems.filter((i) => i.status === 'received').length;
-    $('#sentTitle').textContent = `${sentItems.length} file untuk ${tgt.name}`;
-    $('#sentSum').textContent = `${got} diterima · ${sentItems.length - got} menunggu`;
+    $('#sentTitle').textContent = T`${sentItems.length} file untuk ${tgt.name}`;
+    $('#sentSum').textContent = T`${got} diterima · ${sentItems.length - got} menunggu`;
     $('#sentList').replaceChildren(...sentItems.slice(0, 8).map((i) => el('li', {},
       el('span', { class: 'sent-name', text: i.name }),
-      i.status === 'received' ? el('span', { class: 'sent-ok', text: '✓ Diterima ' + fmtClock(i.done) })
-        : el('span', { class: 'sent-wait' }, 'Menunggu diambil HP ', el('button', { type: 'button', class: 'linkbtn', text: 'Batal', onclick: async () => { await api('/api/outbox/' + i.id, { method: 'DELETE' }); loadSent(); } })))));
+      i.status === 'received' ? el('span', { class: 'sent-ok', text: t('✓ Diterima ') + fmtClock(i.done) })
+        : el('span', { class: 'sent-wait' }, t('Menunggu diambil HP '), el('button', { type: 'button', class: 'linkbtn', text: t('Batal'), onclick: async () => { await api('/api/outbox/' + i.id, { method: 'DELETE' }); loadSent(); } })))));
     $('#sentCard').hidden = !sentItems.length;
   }
-  const fmtClock = (ts) => new Date(ts * 1000).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  const fmtClock = (ts) => new Date(ts * 1000).toLocaleTimeString((window.DB_LANG === 'en' ? 'en-GB' : 'id-ID'), { hour: '2-digit', minute: '2-digit' });
 
   // HP lewat browser: kiriman dari laptop untuk HP ini
   let obSig = '';
@@ -2076,10 +2102,10 @@
     obSig = sig;
     $('#obCard').hidden = !items.length;
     if (!items.length) return;
-    $('#obTitle').textContent = `Ada ${items.length} file dari ${items[0].from || 'laptop'}`;
+    $('#obTitle').textContent = T`Ada ${items.length} file dari ${items[0].from || 'laptop'}`;
     $('#obList').replaceChildren(...items.map((i) => el('li', {},
       el('span', { class: 'sent-name' }, i.name, el('span', { class: 'muted', text: ' · ' + fmtSize(i.size) })),
-      el('a', { class: 'btn soft small', href: '/api/outbox/' + i.id + '/file?mark=1', download: i.name, text: 'Unduh', onclick: () => setTimeout(() => { obSig = ''; loadOutbox(); }, 4000) }))));
+      el('a', { class: 'btn soft small', href: '/api/outbox/' + i.id + '/file?mark=1', download: i.name, text: t('Unduh'), onclick: () => setTimeout(() => { obSig = ''; loadOutbox(); }, 4000) }))));
   }
 
   // ---------- Kabar file masuk (Home laptop) ----------
@@ -2093,9 +2119,9 @@
     if (first || !d.batches.length) return;
     const b = d.batches[d.batches.length - 1];
     inShown = b;
-    const what = b.images === b.count ? (b.count > 1 ? `${b.count} foto` : '1 foto') : `${b.count} file`;
-    $('#inTitle').textContent = `${what} masuk` + (b.from && b.dev !== 'pc' ? ' dari ' + b.from : '');
-    $('#inSub').replaceChildren('ke ', el('span', { class: 'code', text: pathLabel(b.folder) }), ' · baru saja');
+    const what = b.images === b.count ? (b.count > 1 ? T`${b.count} foto` : '1 foto') : T`${b.count} file`;
+    $('#inTitle').textContent = T`${what} masuk` + (b.from && b.dev !== 'pc' ? ' ' + t('dari ') + b.from : '');
+    $('#inSub').replaceChildren('ke ', el('span', { class: 'code', text: pathLabel(b.folder) }), t(' · baru saja'));
     $('#inBanner').hidden = false;
   }
   $('#inOpen').addEventListener('click', () => { if (inShown) location.hash = inShown.folder ? '#/f/' + enc(inShown.folder) : '#/root'; $('#inBanner').hidden = true; });
@@ -2159,10 +2185,10 @@
 
   const ago = (t) => {
     const s = Math.max(0, Math.round(Date.now() / 1000 - t));
-    if (s < 60) return 'baru saja';
-    if (s < 3600) return Math.floor(s / 60) + ' menit lalu';
-    if (s < 86400) return Math.floor(s / 3600) + ' jam lalu';
-    return Math.floor(s / 86400) + ' hari lalu';
+    if (s < 60) return t('baru saja');
+    if (s < 3600) return Math.floor(s / 60) + t(' menit lalu');
+    if (s < 86400) return Math.floor(s / 3600) + t(' jam lalu');
+    return Math.floor(s / 86400) + t(' hari lalu');
   };
 
   async function updateDevCount() {
@@ -2172,15 +2198,15 @@
     } catch { /* abaikan */ }
   }
 
-  const ROLE_NAMES = { full: 'Penuh', get: 'Lihat dan unduh', view: 'Lihat', send: 'Hanya kirim' };
-  const roleName = (r) => ROLE_NAMES[r] || 'Hanya kirim';
+  const ROLE_NAMES = { full: t('Penuh'), get: t('Lihat dan unduh'), view: t('Lihat'), send: t('Hanya kirim') };
+  const roleName = (r) => ROLE_NAMES[r] || t('Hanya kirim');
   const GUEST_ROLES = ['send', 'view', 'get'];
   async function setRole(v, to, done) {
     try { await api('/api/devices/' + v.id + '/role', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ role: to }) }); toast('Hak diubah: ' + roleName(to)); done(); }
     catch (err) { toast(err.message, 'err'); }
   }
   // Laptop tamu: tiga tingkat hak dalam satu pilihan
-  const rolePicker = (v, done) => el('div', { class: 'seg seg-text role-pick', role: 'group', 'aria-label': 'Hak laptop tamu' },
+  const rolePicker = (v, done) => el('div', { class: 'seg seg-text role-pick', role: 'group', 'aria-label': t('Hak laptop tamu') },
     ...GUEST_ROLES.map((r) => el('button', { type: 'button', text: roleName(r), 'aria-pressed': String(v.role === r), onclick: () => { if (v.role !== r) setRole(v, r, done); } })));
 
   // 4.2.4: satu daftar Perangkat (Tepercaya lewat aplikasi + HP/browser lewat PIN). Ambil data lalu gambar ulang.
@@ -2192,8 +2218,8 @@
 
   /** Satu-satunya teks status perangkat (Perangkat, Kirim, Pilih tujuan). */
   function devStatus(here, seen, ts) {
-    if (here) return (ts ? 'Lewat internet (Tailscale)' : 'Wi-Fi ini') + ' · siap';
-    return 'Tidak terjangkau' + (seen ? ' · terlihat ' + ago(seen) : '');
+    if (here) return (ts ? t('Lewat internet (Tailscale)') : t('Wi-Fi ini')) + t(' · siap');
+    return t('Tidak terjangkau') + (seen ? t(' · terlihat ') + ago(seen) : '');
   }
 
   // ---------- Halaman Perangkat ----------
@@ -2219,8 +2245,8 @@
     const act = hubDevs.filter((v) => !v.local && !v.pending && v.online).length + hubPeers.filter((p) => p.paired && p.here).length;
     const pend = hubDevs.filter((v) => v.pending).length;
     $('#hubSum').textContent = [
-      act ? `${act} perangkat terjangkau` : 'Belum ada perangkat terjangkau',
-      pend ? `${pend} menunggu izin` : '',
+      act ? T`${act} perangkat terjangkau` : t('Belum ada perangkat terjangkau'),
+      pend ? T`${pend} menunggu izin` : '',
     ].filter(Boolean).join(' · ');
     renderPendingCards();
   }
@@ -2267,15 +2293,15 @@
     recvSig = sig;
     const last = d.last;
     $('#recvRing').classList.toggle('busy', !!d.busy);
-    $('#recvState').textContent = d.busy && last ? `Menerima dari ${last.from || 'perangkat'} · ${last.count} masuk` : d.busy ? 'Menerima…' : 'Siap menerima di Wi-Fi ini';
+    $('#recvState').textContent = d.busy && last ? T`Menerima dari ${last.from || 'perangkat'} · ${last.count} masuk` : d.busy ? t('Menerima…') : t('Siap menerima di Wi-Fi ini');
     $('#recvState').classList.toggle('on', !!d.busy);
     const rows = (d.recent || []).map((b) => {
-      const what = b.count === 1 ? b.name : b.count + (b.images === b.count ? ' foto' : ' file');
+      const what = b.count === 1 ? b.name : (b.images === b.count ? T`${b.count} foto` : T`${b.count} file`);
       const r = el('a', { class: 'dev-row recv-row', href: b.folder ? '#/f/' + enc(b.folder) : '#/root' },
-        el('span', { class: 'hd-tx' }, el('b', { text: what }), el('small', { class: 'muted', text: [b.from ? 'dari ' + b.from : '', pathLabel(b.folder || ''), ago(b.ts)].filter(Boolean).join(' · ') })));
+        el('span', { class: 'hd-tx' }, el('b', { text: what }), el('small', { class: 'muted', text: [b.from ? t('dari ') + b.from : '', pathLabel(b.folder || ''), ago(b.ts)].filter(Boolean).join(' · ') })));
       return r;
     });
-    $('#recvList').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: 'Belum ada kiriman sejak DropBridge dinyalakan.' })]));
+    $('#recvList').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: t('Belum ada kiriman sejak DropBridge dinyalakan.') })]));
   }
   async function lapPeers(fresh) {
     await loadPeers(fresh);
@@ -2284,7 +2310,7 @@
     if (lapMode()) { try { tgtPhones = (await api('/api/outbox/phones')).phones || []; } catch { /* tanpa HP PIN */ } }
   }
   function renderRecvMe() {
-    $('#recvName').textContent = (peerData.me && peerData.me.name) || pcInfo.name || 'Laptop ini';
+    $('#recvName').textContent = (peerData.me && peerData.me.name) || pcInfo.name || t('Laptop ini');
     $('#recvHintName').textContent = $('#recvName').textContent;
     $('#recvAddr').textContent = [pcInfo.os, pcInfo.url ? pcInfo.url.replace(/^https?:\/\//, '') : ''].filter(Boolean).join(' · ');
     $('#recvDir').textContent = storageDir ? shortPath(storageDir) : 'Documents › DropBridge';
@@ -2294,14 +2320,14 @@
   function renderRecvAsks() {
     const cards = recvAsks.map((a) => {
       const pair = a.kind === 'pair';
-      const sub = pair ? 'Ingin tersambung · cocokkan kode ' + a.code
-        : a.text && !a.count ? 'Teks · belum dikenal' : `${a.count} file · ${fmtSize(a.total)} · belum dikenal · masuk ${pathLabel(a.folder)}`;
+      const sub = pair ? t('Ingin tersambung · cocokkan kode ') + a.code
+        : a.text && !a.count ? t('Teks · belum dikenal') : T`${a.count} file · ${fmtSize(a.total)} · belum dikenal · masuk ${pathLabel(a.folder)}`;
       return el('div', { class: 'card recv-ask' },
-        el('b', { text: pair ? `${a.from.name} ingin tersambung` : `${a.from.name} ingin mengirim` }),
+        el('b', { text: pair ? T`${a.from.name} ingin tersambung` : T`${a.from.name} ingin mengirim` }),
         el('small', { text: sub }),
         el('span', { class: 'recv-ask-acts' },
-          el('button', { class: 'btn small', type: 'button', text: 'Tolak', onclick: () => { askNow = a; answerAsk(false); } }),
-          el('button', { class: 'btn small primary', type: 'button', text: pair ? 'Lihat kode' : 'Terima', onclick: () => { if (pair) { askSeen.add(a.id); openAsk(a); } else { askNow = a; answerAsk(true); } } })));
+          el('button', { class: 'btn small', type: 'button', text: t('Tolak'), onclick: () => { askNow = a; answerAsk(false); } }),
+          el('button', { class: 'btn small primary', type: 'button', text: pair ? t('Lihat kode') : t('Terima'), onclick: () => { if (pair) { askSeen.add(a.id); openAsk(a); } else { askNow = a; answerAsk(true); } } })));
     });
     $('#recvAsks').replaceChildren(...cards);
   }
@@ -2311,7 +2337,7 @@
     try {
       await api('/api/peers/me', { method: 'PATCH', headers: JSON_HEADERS, body: JSON.stringify({ accept_unknown: on }) });
       peerData.me.accept_unknown = on; peerSig = ''; renderRecvMe();
-      toast(on ? 'Kiriman dari yang belum dikenal akan ditanyakan' : 'Kiriman dari yang belum dikenal ditolak');
+      toast(on ? t('Kiriman dari yang belum dikenal akan ditanyakan') : t('Kiriman dari yang belum dikenal ditolak'));
     } catch (err) { toast(err.message, 'err'); }
   });
   setInterval(() => { if (route.type === 'recv' && !document.hidden) { loadRecv().catch(() => {}); checkPrompts().catch(() => {}); } }, 2000);
@@ -2331,7 +2357,7 @@
     if (route.type !== 'kirim') return;
     const total = staged.reduce((n, f) => n + f.size, 0);
     $('#kStaged').classList.toggle('on', staged.length > 0);
-    $('#kStagedTx').textContent = staged.length ? `${staged.length} file dipilih · ${fmtSize(total)} · ketuk perangkat tujuan` : 'Pilih file, tarik file ke halaman ini, atau Ctrl+V';
+    $('#kStagedTx').textContent = staged.length ? T`${staged.length} file dipilih · ${fmtSize(total)} · ketuk perangkat tujuan` : t('Pilih file, tarik file ke halaman ini, atau Ctrl+V');
     $('#kClear').hidden = !staged.length;
     // 4.2.4: satu baris per perangkat. HP Tepercaya yang terjangkau dikirimi langsung; yang tidak terjangkau
     // atau HP lama / browser lewat PIN dititipkan (diambil sendiri saat aplikasi / halaman dibuka).
@@ -2345,16 +2371,16 @@
       const direct = !phone || p.here || p.reach;
       if (phone && !p.paired && !p.here) continue;
       let sub, to, here = !!p.here;
-      if (!p.paired) { sub = [osName(p.os), 'belum dikenal · ditanya dulu'].filter(Boolean).join(' · '); to = { peer: p }; }
-      else if (direct) { sub = [here ? devStatus(true) : 'Tidak terjangkau · masuk antrean', phone ? 'masuk Download › DropBridge' : osName(p.os)].filter(Boolean).join(' · '); to = { peer: p }; }
-      else if (pin) { here = !!pin.online; sub = devStatus(here, pin.last_seen) + ' · diambil saat aplikasi HP dibuka'; to = { pin }; }
-      else { sub = devStatus(false, p.last_seen) + ' · kirim saat satu Wi-Fi'; to = null; }
+      if (!p.paired) { sub = [osName(p.os), t('belum dikenal · ditanya dulu')].filter(Boolean).join(' · '); to = { peer: p }; }
+      else if (direct) { sub = [here ? devStatus(true) : t('Tidak terjangkau · masuk antrean'), phone ? t('masuk Download › DropBridge') : osName(p.os)].filter(Boolean).join(' · '); to = { peer: p }; }
+      else if (pin) { here = !!pin.online; sub = devStatus(here, pin.last_seen) + t(' · diambil saat aplikasi HP dibuka'); to = { pin }; }
+      else { sub = devStatus(false, p.last_seen) + t(' · kirim saat satu Wi-Fi'); to = null; }
       items.push({ name: p.name, phone, here, seen: p.last_seen || 0, paired: !!p.paired, sub, to });
     }
     for (const h of tgtPhones) {
       if (h.pc || usedPins.has(h.key)) continue;
       items.push({ name: h.name, phone: true, here: !!h.online, seen: h.last_seen || 0, paired: true,
-        sub: devStatus(h.online, h.last_seen) + (h.app ? ' · Aplikasi ' + h.app + ' · diambil saat aplikasi dibuka' : ' · Browser · muncul kartu Unduh'), to: { pin: h } });
+        sub: devStatus(h.online, h.last_seen) + (h.app ? t(' · Aplikasi ') + h.app + t(' · diambil saat aplikasi dibuka') : t(' · Browser · muncul kartu Unduh')), to: { pin: h } });
     }
     items.sort((a, b) => (b.paired - a.paired) || (b.here - a.here) || (b.seen - a.seen));
     const rows = items.map((it) => {
@@ -2362,9 +2388,9 @@
       ic.innerHTML = it.phone ? HP_IC : LAP_IC;
       const row = el('button', { type: 'button', class: 'dev-row kirim-dev' + (it.paired && !it.here ? ' far' : '') }, ic,
         el('span', { class: 'hd-tx' }, el('b', { text: it.name }), el('small', { class: 'muted', text: it.sub })),
-        el('span', { class: 'kchip ' + (it.paired ? 'ok' : 'warn'), text: it.paired ? 'Tepercaya' : 'Ditanya dulu' }));
+        el('span', { class: 'kchip ' + (it.paired ? 'ok' : 'warn'), text: it.paired ? t('Tepercaya') : t('Ditanya dulu') }));
       const go = (files) => {
-        if (!it.to) { toast(`${it.name} tidak terjangkau. Kirim saat satu Wi-Fi, atau nyalakan Tailscale.`); return false; }
+        if (!it.to) { toast(T`${it.name} tidak terjangkau. Kirim saat satu Wi-Fi, atau nyalakan Tailscale.`); return false; }
         sendFilesTo(it.to, files);
         return true;
       };
@@ -2381,7 +2407,7 @@
       });
       return row;
     });
-    $('#kDevs').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: 'Tidak ada perangkat DropBridge lain di Wi-Fi ini. Tekan Cari lagi, atau sambungkan lewat tab Perangkat.' })]));
+    $('#kDevs').replaceChildren(...(rows.length ? rows : [el('p', { class: 'muted small', text: t('Tidak ada perangkat DropBridge lain di Wi-Fi ini. Tekan Cari lagi, atau sambungkan lewat tab Perangkat.') })]));
   }
   function sendFilesTo(to, files) {
     if (!files.length) return;
@@ -2390,13 +2416,13 @@
       const h = to.pin;
       setTgt({ t: 'phone', key: h.key, name: h.name, app: h.app });
       enqueue(files, folder);
-      toast(`${files.length} file dititipkan untuk ${h.name}`);
+      toast(T`${files.length} file dititipkan untuk ${h.name}`);
       return;
     }
     const p = to.peer;
     setTgt({ t: 'peer', id: p.id, name: p.name, os: p.os || '', paired: !!p.paired });
     enqueue(files, folder);
-    toast(`${files.length} file ke ${p.name}` + (p.paired ? '' : ' (penerima ditanya Terima/Tolak)'));
+    toast(T`${files.length} file ke ${p.name}` + (p.paired ? '' : t(' (penerima ditanya Terima/Tolak)')));
   }
   $('#kPickFile').addEventListener('click', () => pickInto(kInput, stage));
   $('#kPickText').addEventListener('click', () => openText(true));
@@ -2425,8 +2451,8 @@
     if (route.type === 'more') renderPeers();
   }
 
-  const GRANT_LABEL = [['auto_accept', 'Kirim tanpa ditanya'], ['choose_folder', 'Pilih folder tujuan'], ['view', 'Lihat isi folder'],
-    ['download', 'Unduh file'], ['mkdir', 'Buat folder'], ['manage', 'Kelola (pindah, ganti nama, hapus)']];
+  const GRANT_LABEL = [['auto_accept', t('Kirim tanpa ditanya')], ['choose_folder', t('Pilih folder tujuan')], ['view', t('Lihat isi folder')],
+    ['download', t('Unduh file')], ['mkdir', t('Buat folder')], ['manage', t('Kelola (pindah, ganti nama, hapus)')]];
   const openGrants = new Set();
 
   // HP lewat PIN yang sama dengan HP Tepercaya (nama sama, lewat aplikasi): satu baris saja
@@ -2438,11 +2464,11 @@
     if (!myLocal) return el('span', { class: 'role-chip ' + v.role, text: roleName(v.role) });
     return el('button', {
       class: 'role-chip ' + v.role, type: 'button', text: roleName(v.role),
-      title: 'Ketuk untuk mengubah hak', 'aria-label': 'Hak: ' + roleName(v.role) + '. Ketuk untuk mengubah.',
+      title: t('Ketuk untuk mengubah hak'), 'aria-label': t('Hak: ') + roleName(v.role) + t('. Ketuk untuk mengubah.'),
       onclick: async () => {
         if (v.guest) { setRole(v, GUEST_ROLES[(GUEST_ROLES.indexOf(v.role) + 1) % 3], renderDevices); return; }
         const to = v.role === 'full' ? 'send' : 'full';
-        if (!confirm(`Ubah hak ${v.name} menjadi "${roleName(to)}"?`)) return;
+        if (!confirm(T`Ubah hak ${v.name} menjadi "${roleName(to)}"?`)) return;
         setRole(v, to, renderDevices);
       },
     });
@@ -2462,22 +2488,22 @@
     const ic = el('span', { class: 'tgt-ic' + (phone ? ' phone' : '') + (p.paired ? '' : ' unk') });
     ic.innerHTML = phone ? HP_IC : LAP_IC;
     const sub = p.paired
-      ? [devStatus(here, seen, v && v.tailscale), phone ? (v ? 'Aplikasi ' + v.app : 'Aplikasi HP') : osName(p.os)].filter(Boolean).join(' · ')
+      ? [devStatus(here, seen, v && v.tailscale), phone ? (v ? t('Aplikasi ') + v.app : t('Aplikasi HP')) : osName(p.os)].filter(Boolean).join(' · ')
       : [osName(p.os), p.addr, p.app ? 'versi ' + p.app : ''].filter(Boolean).join(' · ');
     const acts = el('span', { class: 'peer-acts' },
-      p.queue ? el('span', { class: 'q-chip', text: p.queue + ' antre' }) : '',
+      p.queue ? el('span', { class: 'q-chip', text: p.queue + t(' antre') }) : '',
       v ? roleChip(v) : '',
-      el('button', { class: 'btn small primary', type: 'button', text: 'Kirim', onclick: () => sendToPeer(p, p.name) }),
-      p.paired && !phone ? el('button', { class: 'btn small', type: 'button', text: 'Lihat isi', onclick: () => openPeerView(p) }) : '',
+      el('button', { class: 'btn small primary', type: 'button', text: t('Kirim'), onclick: () => sendToPeer(p, p.name) }),
+      p.paired && !phone ? el('button', { class: 'btn small', type: 'button', text: t('Lihat isi'), onclick: () => openPeerView(p) }) : '',
       p.paired
-        ? el('button', { class: 'btn small ghost', type: 'button', text: 'Hak', 'aria-expanded': String(openGrants.has(p.id)), onclick: () => { if (openGrants.has(p.id)) openGrants.delete(p.id); else openGrants.add(p.id); peerSig = ''; renderPeers(); } })
-        : el('button', { class: 'btn small', type: 'button', text: 'Sambung', onclick: () => startPair(p) }),
-      p.paired ? el('button', { class: 'btn small danger', type: 'button', text: 'Putus', onclick: async () => { if (await forgetPeer(p) && v) await dropPin(v, true); } }) : '');
+        ? el('button', { class: 'btn small ghost', type: 'button', text: t('Hak'), 'aria-expanded': String(openGrants.has(p.id)), onclick: () => { if (openGrants.has(p.id)) openGrants.delete(p.id); else openGrants.add(p.id); peerSig = ''; renderPeers(); } })
+        : el('button', { class: 'btn small', type: 'button', text: t('Sambung'), onclick: () => startPair(p) }),
+      p.paired ? el('button', { class: 'btn small danger', type: 'button', text: t('Putus'), onclick: async () => { if (await forgetPeer(p) && v) await dropPin(v, true); } }) : '');
     const row = el('div', { class: 'dev-row peer-row' + (p.paired && !here ? ' far' : '') }, ic,
       el('span', { class: 'hd-tx' }, el('b', { text: p.name }), el('small', { class: 'muted', text: sub })), acts);
     if (!p.paired || !openGrants.has(p.id)) return row;
     const box = el('div', { class: 'peer-grants' },
-      el('p', { class: 'muted small', text: `Yang boleh dilakukan ${p.name} di laptop ini:` }),
+      el('p', { class: 'muted small', text: T`Yang boleh dilakukan ${p.name} di laptop ini:` }),
       ...GRANT_LABEL.map(([k, label]) => el('label', {}, el('input', { type: 'checkbox', checked: !!p.grants[k], onchange: (e) => setGrant(p, k, e.target.checked) }), ' ' + label)));
     return el('div', { class: 'peer-wrap' }, row, box);
   }
@@ -2486,15 +2512,15 @@
   function pinRow(v) {
     const ic = el('span', { class: 'tgt-ic' + (v.pc ? '' : ' phone') });
     ic.innerHTML = v.pc ? LAP_IC : HP_IC;
-    const sub = [devStatus(v.online, v.last_seen, v.tailscale), v.app ? 'Aplikasi ' + v.app + ' · lewat PIN' : v.pc ? 'Laptop tamu' : 'Browser · lewat PIN'].join(' · ');
+    const sub = [devStatus(v.online, v.last_seen, v.tailscale), v.app ? t('Aplikasi ') + v.app + t(' · lewat PIN') : v.pc ? t('Laptop tamu') : t('Browser · lewat PIN')].join(' · ');
     const acts = el('span', { class: 'peer-acts' }, roleChip(v),
-      myLocal && !v.current ? el('button', { class: 'btn small danger', type: 'button', text: 'Putus', onclick: async () => {
-        if (!confirm(`Putuskan ${v.name}? Untuk terhubung lagi, HP itu perlu PIN dan izin dari laptop ini.`)) return;
+      myLocal && !v.current ? el('button', { class: 'btn small danger', type: 'button', text: t('Putus'), onclick: async () => {
+        if (!confirm(T`Putuskan ${v.name}? Untuk terhubung lagi, HP itu perlu PIN dan izin dari laptop ini.`)) return;
         await dropPin(v); renderDevices();
       } }) : '');
     return el('div', { class: 'dev-row peer-row' + (v.online ? '' : ' far') + (appOld(v.app) ? ' dev-old' : '') }, ic,
-      el('span', { class: 'hd-tx' }, el('b', { text: v.name + (v.current ? ' (perangkat ini)' : '') }), el('small', { class: 'muted', text: sub }),
-        appOld(v.app) ? el('small', { class: 'dev-old-note', text: `Versi lama. Perbarui ke ${android.version} lewat kartu Aplikasi Android.` }) : ''), acts);
+      el('span', { class: 'hd-tx' }, el('b', { text: v.name + (v.current ? t(' (perangkat ini)') : '') }), el('small', { class: 'muted', text: sub }),
+        appOld(v.app) ? el('small', { class: 'dev-old-note', text: T`Versi lama. Perbarui ke ${android.version} lewat kartu Aplikasi Android.` }) : ''), acts);
   }
 
   // 4.2.5: Perangkat = hanya yang terjangkau; Kelola perangkat (#/perangkat/kelola) = semua tepercaya + HP lewat PIN
@@ -2506,7 +2532,7 @@
     $('#devNote').hidden = myLocal;
     $('#devOthers').hidden = !myLocal || !kelola;
     for (const [id, on] of [['#peerTitle', true], ['#kelolaBack', kelola], ['#peerHint', !kelola], ['#kelolaHint', kelola], ['#nearPart', !kelola], ['#kelolaLink', !kelola], ['#peerAddrForm', !kelola]]) $(id).hidden = !on;
-    $('#peerTitle').textContent = kelola ? 'Kelola perangkat' : 'Di sekitar';
+    $('#peerTitle').textContent = kelola ? t('Kelola perangkat') : t('Di sekitar');
     const tr = hubPeers.filter((p) => p.paired);
     const nb = hubPeers.filter((p) => !p.paired);
     const used = new Set(tr.map(pinFor).filter(Boolean).map((v) => v.id));
@@ -2515,12 +2541,12 @@
       ...hubDevs.filter((v) => !v.local && !v.pending && !used.has(v.id)).map((v) => ({ here: !!v.online, seen: v.last_seen || 0, node: pinRow(v) })),
     ].sort((a, b) => (b.here - a.here) || (b.seen - a.seen));
     const shown = kelola ? items : items.filter((x) => x.here);
-    $('#kelolaCount').textContent = `Kelola perangkat (${items.length})`;
-    $('#trustedCap').textContent = kelola ? `TEPERCAYA · ${items.length}` : 'TEPERCAYA';
-    const empty = kelola ? 'Belum ada. Sambungkan laptop atau HP di halaman Perangkat.'
-      : items.length ? 'Tidak ada perangkat tepercaya yang terjangkau sekarang. Semuanya ada di Kelola perangkat.' : 'Belum ada. Sambungkan laptop atau HP di bawah supaya kiriman langsung diterima.';
+    $('#kelolaCount').textContent = T`Kelola perangkat (${items.length})`;
+    $('#trustedCap').textContent = kelola ? T`TEPERCAYA · ${items.length}` : t('TEPERCAYA');
+    const empty = kelola ? t('Belum ada. Sambungkan laptop atau HP di halaman Perangkat.')
+      : items.length ? t('Tidak ada perangkat tepercaya yang terjangkau sekarang. Semuanya ada di Kelola perangkat.') : t('Belum ada. Sambungkan laptop atau HP di bawah supaya kiriman langsung diterima.');
     $('#peerTrusted').replaceChildren(...(shown.length ? shown.map((x) => x.node) : [el('p', { class: 'muted small', text: empty })]));
-    $('#peerNearby').replaceChildren(...(nb.length ? nb.map(peerRow) : [el('p', { class: 'muted small', text: isOnPc && myLocal ? 'Tidak ada DropBridge 4 lain di Wi-Fi ini. Tekan Cari lagi, atau isi alamatnya.' : 'Hanya terlihat di laptop itu sendiri.' })]));
+    $('#peerNearby').replaceChildren(...(nb.length ? nb.map(peerRow) : [el('p', { class: 'muted small', text: isOnPc && myLocal ? t('Tidak ada DropBridge 4 lain di Wi-Fi ini. Tekan Cari lagi, atau isi alamatnya.') : t('Hanya terlihat di laptop itu sendiri.') })]));
   }
 
   async function setGrant(p, k, on) {
@@ -2533,10 +2559,10 @@
   }
 
   async function forgetPeer(p) {
-    if (!confirm(`Putus dengan ${p.name}? Antrean ke sana dibatalkan. Untuk tersambung lagi perlu kode sambung baru.`)) return false;
+    if (!confirm(T`Putus dengan ${p.name}? Antrean ke sana dibatalkan. Untuk tersambung lagi perlu kode sambung baru.`)) return false;
     try {
       const r = await api('/api/peers/' + enc(p.id), { method: 'DELETE' });
-      toast(r.told ? 'Diputus di kedua sisi' : `Diputus di sini. ${p.name} sedang tidak terjangkau.`);
+      toast(r.told ? t('Diputus di kedua sisi') : T`Diputus di sini. ${p.name} sedang tidak terjangkau.`);
       if (tgt.t === 'peer' && tgt.id === p.id) setTgt({ t: 'self' });
       peerSig = '';
       await loadPeers(false);
@@ -2562,24 +2588,24 @@
 
   // Lihat isi perangkat Tepercaya
   async function openPeerView(p, folder = '') {
-    $('#gViewTitle').textContent = 'Isi ' + p.name + (folder ? ' · ' + pathLabel(folder) : '');
+    $('#gViewTitle').textContent = t('Isi ') + p.name + (folder ? ' · ' + pathLabel(folder) : '');
     const msg = $('#gViewMsg');
     msg.hidden = true;
     const list = $('#gViewList');
-    list.replaceChildren(el('p', { class: 'muted small', text: 'Memuat…' }));
+    list.replaceChildren(el('p', { class: 'muted small', text: t('Memuat…') }));
     if (!$('#gView').open) $('#gView').showModal();
     try {
       const rows = [];
-      if (folder) rows.push(el('button', { class: 'btn ghost g-found', type: 'button', text: '← Kembali', onclick: () => openPeerView(p, folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : '') }));
+      if (folder) rows.push(el('button', { class: 'btn ghost g-found', type: 'button', text: t('← Kembali'), onclick: () => openPeerView(p, folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : '') }));
       const [fd, fs] = await Promise.all([api('/api/peers/folders?id=' + enc(p.id)), api('/api/peers/files?id=' + enc(p.id) + '&folder=' + enc(folder))]);
       for (const f of (fd.folders || []).filter((x) => (x.parent || '') === folder)) {
-        rows.push(el('button', { class: 'btn ghost g-found', type: 'button', text: (f.label || f.name.split('/').pop()) + ` · ${f.count} file`, onclick: () => openPeerView(p, f.name) }));
+        rows.push(el('button', { class: 'btn ghost g-found', type: 'button', text: (f.label || f.name.split('/').pop()) + T` · ${f.count} file`, onclick: () => openPeerView(p, f.name) }));
       }
       for (const f of fs.files || []) {
         rows.push(el('div', { class: 'g-row' }, el('span', { class: 'hd-tx' }, el('b', { text: f.name }), el('small', { class: 'muted', text: fmtSize(f.size) })),
-          el('a', { class: 'btn small', href: '/api/peers/download?id=' + enc(p.id) + '&folder=' + enc(folder) + '&name=' + enc(f.name), text: 'Unduh', download: f.name })));
+          el('a', { class: 'btn small', href: '/api/peers/download?id=' + enc(p.id) + '&folder=' + enc(folder) + '&name=' + enc(f.name), text: t('Unduh'), download: f.name })));
       }
-      if (rows.length === (folder ? 1 : 0)) { msg.textContent = 'Folder ini kosong.'; msg.hidden = false; }
+      if (rows.length === (folder ? 1 : 0)) { msg.textContent = t('Folder ini kosong.'); msg.hidden = false; }
       list.replaceChildren(...rows);
     } catch (e) { msg.textContent = e.message; msg.hidden = false; }
   }
@@ -2604,18 +2630,18 @@
     askNow = a;
     const pair = a.kind === 'pair';
     const who = a.from.name + (a.from.os ? ' · ' + osName(a.from.os) : '');
-    $('#askTitle').textContent = pair ? `${a.from.name} ingin tersambung` : `${a.from.name} ingin mengirim`;
-    $('#askSub').textContent = pair ? `Cocokkan kode ini dengan yang tampil di ${who}.` : a.text && !a.count ? 'Teks' + ' · belum dikenal'
-      : `${a.count} file · ${fmtSize(a.total)} · belum dikenal · disimpan ke ${pathLabel(a.folder)}`;
+    $('#askTitle').textContent = pair ? T`${a.from.name} ingin tersambung` : T`${a.from.name} ingin mengirim`;
+    $('#askSub').textContent = pair ? T`Cocokkan kode ini dengan yang tampil di ${who}.` : a.text && !a.count ? t('Teks') + t(' · belum dikenal')
+      : T`${a.count} file · ${fmtSize(a.total)} · belum dikenal · disimpan ke ${pathLabel(a.folder)}`;
     $('#askCode').hidden = !pair;
     $('#askCode').replaceChildren(...(pair ? a.code.split('').map((c) => el('span', { text: c })) : []));
     $('#askFiles').replaceChildren(...(pair ? [] : [...(a.files || []).map((f) => el('li', {}, el('span', { text: f.name }), el('span', { class: 'muted', text: fmtSize(f.size) }))),
-      ...(a.count > (a.files || []).length ? [el('li', { class: 'muted', text: `+ ${a.count - a.files.length} file lain` })] : []),
+      ...(a.count > (a.files || []).length ? [el('li', { class: 'muted', text: T`+ ${a.count - a.files.length} file lain` })] : []),
       ...(a.text ? [el('li', { class: 'ask-text', text: a.text })] : [])]));
     $('#askGrants').hidden = !pair;
-    $('#askGrants').replaceChildren(...(pair ? [el('p', { class: 'muted small', text: `Yang boleh dilakukan ${a.from.name} di laptop ini (bisa diubah nanti):` }),
+    $('#askGrants').replaceChildren(...(pair ? [el('p', { class: 'muted small', text: T`Yang boleh dilakukan ${a.from.name} di laptop ini (bisa diubah nanti):` }),
       ...GRANT_LABEL.map(([k, label]) => el('label', {}, el('input', { type: 'checkbox', 'data-g': k, checked: k !== 'manage' }), ' ' + label))] : []));
-    $('#askYes').textContent = pair ? 'Sambung' : 'Terima';
+    $('#askYes').textContent = pair ? t('Sambung') : t('Terima');
     $('#askDlg').showModal();
   }
   async function answerAsk(accept) {
@@ -2625,7 +2651,7 @@
     for (const c of $$('#askGrants input[data-g]')) grants[c.dataset.g] = c.checked;
     try {
       await api('/api/peers/prompts/' + enc(a.id), { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ accept, grants }) });
-      toast(accept ? (a.kind === 'pair' ? 'Tersambung dengan ' + a.from.name : 'Diterima') : 'Ditolak');
+      toast(accept ? (a.kind === 'pair' ? t('Tersambung dengan ') + a.from.name : t('Diterima')) : t('Ditolak'));
       if (a.kind === 'pair' && accept) { peerSig = ''; loadPeers(false).catch(() => {}); }
     } catch (err) { toast(err.message, 'err'); }
     askNow = null;
@@ -2639,7 +2665,7 @@
   async function sendToPeer(x, name) {
     setTgt({ t: 'peer', id: x.id, name, os: x.os || '', paired: !!x.paired });
     location.hash = lapMode() ? '#/kirim' : '#/';
-    toast('Tujuan: ' + name + (x.paired ? '' : ' (penerima akan ditanya Terima/Tolak)'));
+    toast('Tujuan: ' + name + (x.paired ? '' : t(' (penerima akan ditanya Terima/Tolak)')));
   }
 
   // Kartu "ingin terhubung" di samping peta (hanya laptop ini yang bisa menjawab)
@@ -2648,9 +2674,9 @@
     const list = myLocal ? hubDevs.filter((v) => v.pending) : [];
     box.replaceChildren(...list.map((v) => el('section', { class: 'card pend-card' },
       (() => { const b = el('span', { class: 'tgt-ic phone' }); b.innerHTML = HP_IC; return b; })(),
-      el('span', { class: 'hd-tx' }, el('b', { text: v.name + ' ingin terhubung' }), el('small', { class: 'muted', text: 'PIN benar · otomatis ditolak ' + mmss(v.wait || 0) })),
-      el('button', { class: 'btn small', type: 'button', text: 'Tolak', onclick: () => answer(v, false) }),
-      el('button', { class: 'btn small primary', type: 'button', text: 'Izinkan…', onclick: () => openApprove(v) }))));
+      el('span', { class: 'hd-tx' }, el('b', { text: T`${v.name} ingin tersambung` }), el('small', { class: 'muted', text: t('PIN benar · otomatis ditolak ') + mmss(v.wait || 0) })),
+      el('button', { class: 'btn small', type: 'button', text: t('Tolak'), onclick: () => answer(v, false) }),
+      el('button', { class: 'btn small primary', type: 'button', text: t('Izinkan…'), onclick: () => openApprove(v) }))));
   }
 
   // ---------- Izin HP baru (hanya di PC ini) ----------
@@ -2688,7 +2714,7 @@
   function openApprove(v) {
     apDev = v;
     setApRole('send');
-    $('#apSub').textContent = [v.name, v.name === v.kind ? '' : v.kind, v.ip, 'PIN benar'].filter(Boolean).join(' · ');
+    $('#apSub').textContent = [v.name, v.name === v.kind ? '' : v.kind, v.ip, t('PIN benar')].filter(Boolean).join(' · ');
     let left = v.wait || 120;
     $('#apLeft').textContent = mmss(left);
     clearInterval(apTimer);
@@ -2705,7 +2731,7 @@
     try {
       if (allow) await api('/api/devices/' + v.id + '/approve', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ role: apRole }) });
       else await api('/api/devices/' + v.id + '/reject', { method: 'POST' });
-      toast(allow ? `${v.name} diizinkan (${roleName(apRole)})` : `${v.name} ditolak`);
+      toast(allow ? T`${v.name} diizinkan (${roleName(apRole)})` : T`${v.name} ditolak`);
     } catch (err) { toast(err.message, 'err'); }
     clearInterval(apTimer);
     if ($('#approveDlg').open) $('#approveDlg').close();
@@ -2723,7 +2749,7 @@
   });
 
   $('#pinBtn').addEventListener('click', async () => {
-    if (!confirm('Ganti PIN dengan angka acak baru?\n\nHP yang sudah terhubung tetap terhubung. HP baru memakai PIN baru.')) return;
+    if (!confirm(t('Ganti PIN dengan angka acak baru?\n\nHP yang sudah terhubung tetap terhubung. HP baru memakai PIN baru.'))) return;
     try {
       const r = await api('/api/pin', { method: 'POST', headers: JSON_HEADERS, body: '{}' });
       toast('PIN baru: ' + r.pin);
@@ -2735,8 +2761,8 @@
 
   $('#renameBtn').addEventListener('click', openName);
   $('#devOthers').addEventListener('click', async () => {
-    if (!confirm('Putuskan semua HP? Untuk terhubung lagi, mereka perlu PIN dan izin dari laptop ini.')) return;
-    try { const r = await api('/api/devices/revoke-others', { method: 'POST' }); toast(r.revoked + ' perangkat diputuskan'); loadHub().catch(() => {}); updateDevCount(); }
+    if (!confirm(t('Putuskan semua HP? Untuk terhubung lagi, mereka perlu PIN dan izin dari laptop ini.'))) return;
+    try { const r = await api('/api/devices/revoke-others', { method: 'POST' }); toast(r.revoked + t(' perangkat diputuskan')); loadHub().catch(() => {}); updateDevCount(); }
     catch (err) { toast(err.message, 'err'); }
   });
   setInterval(() => { if (loggedIn && !document.hidden) updateDevCount(); }, 15000);
@@ -2787,7 +2813,7 @@
         const r = await fetch('/api/session', { credentials: 'same-origin' });
         if (r.status === 401) {
           let d = {}; try { d = await r.json(); } catch { /* abaikan */ }
-          stop(typeof d.detail === 'string' && d.detail !== 'Belum login.' ? d.detail : 'Waktu tunggu habis. Masukkan PIN lagi.');
+          stop(typeof d.detail === 'string' && d.detail !== 'Belum login.' ? t(d.detail) : t('Waktu tunggu habis. Masukkan PIN lagi.'));
           return;
         }
         const d = await r.json();
@@ -2828,7 +2854,7 @@
       if (r.ok) { const d = await r.json(); if (d.pending) waitApproval(); else showApp(); } else showLogin();
     } catch {
       showLogin();
-      $('#loginError').textContent = 'Tidak bisa terhubung ke PC. Cek Wi-Fi dan alamatnya.';
+      $('#loginError').textContent = t('Tidak bisa terhubung ke PC. Cek Wi-Fi dan alamatnya.');
     }
   })();
 })();

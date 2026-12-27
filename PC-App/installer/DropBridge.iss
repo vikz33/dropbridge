@@ -26,14 +26,34 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=yes
+; 4.2.14: dua bahasa; dipilih otomatis dari bahasa Windows (Indonesia → id, lainnya → English)
+ShowLanguageDialog=no
+LanguageDetectionMethod=uilanguage
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "id"; MessagesFile: "Indonesian.isl"
 
 [Messages]
-FinishedLabel=DropBridge {#MyVer} sudah terpasang.%n%nPengaturan sebelumnya (PIN, perangkat, folder penyimpanan) tetap dipakai, jadi HP tidak perlu dihubungkan ulang.%n%nKalau DropBridge versi start.bat masih jalan, hentikan dulu lewat ikon tray > Berhenti.
+en.FinishedLabel=DropBridge {#MyVer} is installed.%n%nPrevious settings (PIN, devices, storage folder) are kept, so phones do not need to be connected again.%n%nIf the start.bat version of DropBridge is still running, stop it first from the tray icon > Quit.
+id.FinishedLabel=DropBridge {#MyVer} sudah terpasang.%n%nPengaturan sebelumnya (PIN, perangkat, folder penyimpanan) tetap dipakai, jadi HP tidak perlu dihubungkan ulang.%n%nKalau DropBridge versi start.bat masih jalan, hentikan dulu lewat ikon tray > Berhenti.
+
+[CustomMessages]
+en.Opts=Options:
+id.Opts=Pilihan:
+en.TaskAuto=Start automatically when Windows starts
+id.TaskAuto=Jalankan otomatis saat Windows menyala
+en.TaskFw=Allow in Windows Firewall (Private and Public networks, needed for phones and Tailscale)
+id.TaskFw=Izinkan di Windows Firewall (jaringan Private dan Public, perlu untuk HP dan Tailscale)
+en.TaskDesk=Create a Desktop icon
+id.TaskDesk=Buat ikon di Desktop
+en.RunNow=Run DropBridge now
+id.RunNow=Jalankan DropBridge sekarang
 
 [Tasks]
-Name: "autostart"; Description: "Jalankan otomatis saat Windows menyala"; GroupDescription: "Pilihan:"
-Name: "firewall"; Description: "Izinkan di Windows Firewall (jaringan Private dan Public, perlu untuk HP dan Tailscale)"; GroupDescription: "Pilihan:"
-Name: "desktopicon"; Description: "Buat ikon di Desktop"; GroupDescription: "Pilihan:"; Flags: unchecked
+Name: "autostart"; Description: "{cm:TaskAuto}"; GroupDescription: "{cm:Opts}"
+Name: "firewall"; Description: "{cm:TaskFw}"; GroupDescription: "{cm:Opts}"
+Name: "desktopicon"; Description: "{cm:TaskDesk}"; GroupDescription: "{cm:Opts}"; Flags: unchecked
 
 [Files]
 Source: "..\dist\DropBridge\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -52,7 +72,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""DropBridge"""; Flags: runhidden; Tasks: firewall
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""DropBridge"" dir=in action=allow program=""{app}\DropBridge.exe"" enable=yes profile=private,public"; Flags: runhidden; Tasks: firewall
-Filename: "{app}\DropBridge.exe"; Description: "Jalankan DropBridge sekarang"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\DropBridge.exe"; Description: "{cm:RunNow}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; Pembaruan dari dalam aplikasi (pemasangan senyap): buka DropBridge lagi sendiri
 Filename: "{app}\DropBridge.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
 

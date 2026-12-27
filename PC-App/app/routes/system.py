@@ -153,6 +153,19 @@ def set_notify(body: NotifyIn):
     return {"ok": True, "notify": body.on}
 
 
+class LangIn(BaseModel):
+    lang: str
+
+
+@router.post("/settings/lang", dependencies=[Depends(_pc_only)])
+def set_lang(body: LangIn):
+    """4.2.14: bahasa menu tray dan notifikasi laptop ("system" = ikuti sistem)."""
+    v = body.lang if body.lang in ("id", "en") else ""
+    save_setting("lang", v)
+    settings.lang = v
+    return {"ok": True, "lang": v or "system"}
+
+
 # ---------- Jendela desktop ----------
 @router.post("/desktop/show")
 def desktop_show(request: Request, path: str = ""):

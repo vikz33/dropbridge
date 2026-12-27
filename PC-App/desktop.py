@@ -58,16 +58,22 @@ def ask(text: str, title: str = "DropBridge", buttons: int = 0x4) -> int:
     if os.name != "nt":
         if not shutil.which("zenity"):
             return 2
-        cmd = ["zenity", "--question", "--no-wrap", f"--title={title}", f"--text={text}", "--ok-label=Ya", "--cancel-label=Tidak"]
+        cmd = ["zenity", "--question", "--no-wrap", f"--title={title}", f"--text={text}", "--ok-label=" + tr("Ya"), "--cancel-label=" + tr("Tidak")]
         if buttons == 0x3:
-            cmd.append("--extra-button=Batal")
+            cmd.append("--extra-button=" + tr("Batal"))
         r = subprocess.run(cmd, capture_output=True, check=False)
-        if r.stdout.decode("utf-8", "replace").strip() == "Batal":
+        if r.stdout.decode("utf-8", "replace").strip() == tr("Batal"):
             return 2
         return 6 if r.returncode == 0 else (2 if buttons == 0x3 and r.returncode not in (0, 1) else 7)
     import ctypes
     return ctypes.windll.user32.MessageBoxW(None, text, title, buttons | 0x20 | 0x40000)
 
+
+try:
+    from app.i18n import tr
+except Exception:  # berkas kurang: tetap bisa menampilkan pesan
+    def tr(text: str, **kw) -> str:
+        return text.format(**kw) if kw else text
 
 try:
     import uvicorn
@@ -83,7 +89,7 @@ try:
     from app.version import VERSION
 except Exception:
     traceback.print_exc()
-    message("DropBridge gagal dimulai: ada berkas yang kurang.\n\nDetail di " + str(globals().get("_LOG", "server.log")))
+    message(tr("DropBridge gagal dimulai: ada berkas yang kurang.\n\nDetail di {log}", log=str(globals().get("_LOG", "server.log"))))
     sys.exit(1)
 
 START_HIDDEN = "--tray" in sys.argv
@@ -272,7 +278,7 @@ class Desktop:
         self.window.hide()
         if not self.hid_once:
             self.hid_once = True
-            self.notify("DropBridge tetap berjalan di tray, HP masih bisa mengirim. Klik ikonnya untuk membuka lagi.")
+            self.notify(tr("DropBridge tetap berjalan di tray, HP masih bisa mengirim. Klik ikonnya untuk membuka lagi."))
         return False
 
     # ----- notifikasi -----
@@ -296,7 +302,7 @@ class Desktop:
 
     def on_update(self, ver: str) -> None:
         """Versi baru ada di GitHub (sekali per versi): beri tahu dan munculkan item di menu tray."""
-        self.notify(f"DropBridge {ver} tersedia. Buka Pengaturan > Tentang untuk memperbarui.", "Pembaruan tersedia")
+        self.notify(tr("DropBridge {v} tersedia. Buka Pengaturan > Tentang untuk memperbarui.", v=ver), tr("Pembaruan tersedia"))
         try:
             if self.icon:
                 self.icon.update_menu()
@@ -305,8 +311,8 @@ class Desktop:
 
     def on_approve(self, dev: dict) -> None:
         """HP baru memasukkan PIN yang benar: minta izin di jendela (halaman Ekosistem)."""
-        name = dev.get("name") or dev.get("kind") or "HP baru"
-        self.notify(f"{name} ({dev.get('ip', '')}) ingin terhubung.\nBuka DropBridge untuk Izinkan atau Tolak.", "HP baru ingin terhubung")
+        name = dev.get("name") or dev.get("kind") or tr("HP baru")
+        self.notify(tr("{name} ({ip}) ingin terhubung.\nBuka DropBridge untuk Izinkan atau Tolak.", name=name, ip=dev.get("ip", "")), tr("HP baru ingin terhubung"))
         self.show("#/ekosistem")
 
     def on_file(self, folder: str, name: str) -> None:
@@ -329,12 +335,12 @@ class Desktop:
         total = sum(got.values())
         if len(got) == 1:
             folder = next(iter(got))
-            text = f"{total} file masuk ke {path_label(folder)}"
+            text = tr("{n} file masuk ke {folder}", n=total, folder=path_label(folder))
         else:
             folder = max(got, key=got.get)
-            text = f"{total} file masuk ke {len(got)} folder"
+            text = tr("{n} file masuk ke {k} folder", n=total, k=len(got))
         self.last_folder, self.last_folder_at = folder, time.time()
-        self.notify(text + "\nKlik ikon DropBridge untuk membuka.", "File masuk")
+        self.notify(text + tr("\nKlik ikon DropBridge untuk membuka."), tr("File masuk"))
 
     def open_default(self, icon=None, item=None) -> None:
         # Baru saja ada file masuk: langsung buka foldernya
@@ -358,10 +364,9 @@ class Desktop:
         move = False
         if n:
             r = ask(
-                f"Simpan kiriman baru di:\n{target}\n\n"
-                f"Pindahkan juga {n} file yang sudah ada di\n{settings.shared_dir}\nke folder baru itu?\n\n"
-                "Ya = pindahkan (file yang sudah ada di tujuan tidak ditimpa)\n"
-                "Tidak = biarkan di tempat lama\nBatal = jangan ganti folder",
+                tr("Simpan kiriman baru di:\n{target}\n\nPindahkan juga {n} file yang sudah ada di\n{old}\nke folder baru itu?\n\n"
+                   "Ya = pindahkan (file yang sudah ada di tujuan tidak ditimpa)\nTidak = biarkan di tempat lama\nBatal = jangan ganti folder",
+                   target=target, n=n, old=settings.shared_dir),
                 buttons=0x3,
             )
             if r == 2:
@@ -372,14 +377,14 @@ class Desktop:
         except StorageError as e:
             message(e.message)
             return
-        text = f"Folder penyimpanan sekarang:\n{rep['path']}"
+        text = tr("Folder penyimpanan sekarang:\n{path}", path=rep["path"])
         if move:
-            text += f"\n\nDipindah: {rep['moved']} file."
+            text += tr("\n\nDipindah: {n} file.", n=rep["moved"])
             if rep["same"]:
-                text += f"\nSudah ada (kembar, dilewati): {rep['same']} file."
+                text += tr("\nSudah ada (kembar, dilewati): {n} file.", n=rep["same"])
             if rep["clash"]:
-                text += f"\nNama sama tapi isi beda, dibiarkan di folder lama: {rep['clash']} file."
-        text += "\n\nTips OneDrive: klik kanan folder itu > 'Selalu simpan di perangkat ini' supaya thumbnail tetap cepat."
+                text += tr("\nNama sama tapi isi beda, dibiarkan di folder lama: {n} file.", n=rep["clash"])
+        text += tr("\n\nTips OneDrive: klik kanan folder itu > 'Selalu simpan di perangkat ini' supaya thumbnail tetap cepat.")
         message(text)
         if self.icon:
             self.icon.update_menu()
@@ -425,7 +430,7 @@ class Desktop:
             try:
                 set_autostart(not autostart_on())
             except OSError as e:
-                message(f"Gagal mengatur mulai otomatis: {e}")
+                message(tr("Gagal mengatur mulai otomatis: {e}", e=e))
 
         def toggle_notify(icon, item):
             settings.notify = not settings.notify
@@ -435,29 +440,29 @@ class Desktop:
             self.quit()
 
         android = android_info()
-        ver = f"Versi {VERSION}" + (f" · Android {android['version']}" if android["available"] else "")
+        ver = lambda item: tr("Versi {v}", v=VERSION) + (f" · Android {android['version']}" if android["available"] else "")
         menu = pystray.Menu(
-            pystray.MenuItem("Buka DropBridge", self.open_default, default=True),
-            pystray.MenuItem("Ekosistem: tambah HP (QR)", lambda i, it: self.show("#/ekosistem")),
-            pystray.MenuItem("Buka folder penyimpanan", open_folder),
+            pystray.MenuItem(lambda item: tr("Buka DropBridge"), self.open_default, default=True),
+            pystray.MenuItem(lambda item: tr("Ekosistem: tambah HP (QR)"), lambda i, it: self.show("#/ekosistem")),
+            pystray.MenuItem(lambda item: tr("Buka folder penyimpanan"), open_folder),
             pystray.MenuItem(
-                "Folder penyimpanan",
+                lambda item: tr("Folder penyimpanan"),
                 pystray.Menu(
-                    pystray.MenuItem(lambda item: f"Sekarang: {short(settings.shared_dir)}", None, enabled=False),
-                    pystray.MenuItem("Simpan di OneDrive kantor (folder DropBridge)", bg(to_onedrive),
+                    pystray.MenuItem(lambda item: tr("Sekarang: {path}", path=short(settings.shared_dir)), None, enabled=False),
+                    pystray.MenuItem(lambda item: tr("Simpan di OneDrive kantor (folder DropBridge)"), bg(to_onedrive),
                                      visible=storage_admin.onedrive_work() is not None),
-                    pystray.MenuItem("Pilih folder lain…", bg(choose)),
+                    pystray.MenuItem(lambda item: tr("Pilih folder lain…"), bg(choose)),
                 ),
             ),
             pystray.MenuItem(f"PIN: {settings.pin}", None, enabled=False),
             pystray.MenuItem(ver, None, enabled=False),
-            pystray.MenuItem(lambda item: f"Perbarui ke {updater.status()['latest']}…", lambda i, it: self.show("#/pengaturan"),
+            pystray.MenuItem(lambda item: tr("Perbarui ke {v}…", v=updater.status()["latest"]), lambda i, it: self.show("#/pengaturan"),
                              visible=lambda item: updater.status()["state"] == "available" and updater.status()["newer"]),
             pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Mulai otomatis saat " + ("Windows" if os.name == "nt" else "laptop") + " menyala",
+            pystray.MenuItem(lambda item: tr("Mulai otomatis saat {os} menyala", os="Windows" if os.name == "nt" else tr("laptop")),
                              toggle_autostart, checked=lambda item: autostart_on()),
-            pystray.MenuItem("Notifikasi saat file masuk", toggle_notify, checked=lambda item: settings.notify),
-            pystray.MenuItem("Berhenti", bg(quit_all)),
+            pystray.MenuItem(lambda item: tr("Notifikasi saat file masuk"), toggle_notify, checked=lambda item: settings.notify),
+            pystray.MenuItem(lambda item: tr("Berhenti"), bg(quit_all)),
         )
         return pystray.Icon("DropBridge", icon_image(), f"DropBridge {VERSION}", menu)
 
@@ -484,7 +489,7 @@ class Desktop:
         print(f"DropBridge {VERSION} aktif di {LOCAL} · PIN {settings.pin} · folder {settings.shared_dir}", flush=True)
         time.sleep(1.0)
         if self.server.error or not self.server.thread.is_alive():
-            message(f"Server DropBridge gagal jalan.\n\nDetail di {USER_DIR / 'data' / 'server.log'}")
+            message(tr("Server DropBridge gagal jalan.\n\nDetail di {log}", log=USER_DIR / "data" / "server.log"))
             return
         events.on("file", self.on_file)
         events.on("show", lambda route: self.show(route or None))
@@ -554,8 +559,8 @@ class Desktop:
             webview.start(private_mode=False, storage_path=storage)
         except Exception:
             traceback.print_exc()
-            message("Jendela DropBridge tidak bisa dibuka (WebView2/WebKitGTK tidak tersedia?).\n"
-                    "DropBridge tetap jalan dan dibuka di browser.")
+            message(tr("Jendela DropBridge tidak bisa dibuka (WebView2/WebKitGTK tidak tersedia?).\n"
+                       "DropBridge tetap jalan dan dibuka di browser."))
             self.window = None
             webbrowser.open(f"http://localhost:{settings.port}/")
             while not self.quitting:

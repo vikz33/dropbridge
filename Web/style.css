@@ -888,3 +888,20 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .kelola-link { text-decoration: none; color: inherit; font-weight: 700; }
 .kelola-link > span:last-child { font-size: 20px; color: var(--text-muted); }
 #devOthers { justify-self: start; }
+
+/* ---------- 4.2.14: dock di tengah bawah (layar lebar; papan 57–59) ---------- */
+@media (min-width: 700px) {
+  html:not([data-nav="top"]) .mainnav {
+    position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40;
+    gap: 4px; padding: 6px; border-radius: 22px; background: color-mix(in srgb, var(--card) 92%, transparent);
+    box-shadow: 0 8px 28px rgba(14, 26, 24, .16); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  html:not([data-nav="top"]) .mainnav a { flex-direction: column; gap: 3px; padding: 8px 18px; border-radius: 16px; font-size: 12px; font-weight: 700; }
+  html:not([data-nav="top"]) .mainnav a svg { display: block; }
+  html:not([data-nav="top"]) .mainnav a[aria-current="page"] { background: var(--accent-soft); color: var(--on-accent-soft); }
+  html:not([data-nav="top"]) .wrap { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  html:not([data-nav="top"]) .toasts { bottom: calc(104px + env(safe-area-inset-bottom)); }
+  html:not([data-nav="top"]) .upd-toast { bottom: 104px; }
+}
+@media (max-width: 699px) { .nav-row { display: none !important; } }
+.theme-row > b { white-space: nowrap; }

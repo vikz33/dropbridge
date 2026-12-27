@@ -1,8 +1,8 @@
 # DropBridge — Panduan Serah Terima untuk Tim
 
-> Versi yang dibahas: **PC 4.2.13 · Android 4.2.13** (26 Desember 2026).
+> Versi yang dibahas: **PC 4.2.14 · Android 4.2.14** (27 Desember 2026).
 > Repo: `github.com/vikz33/dropbridge` (branch `main`) · lokasi kerja pemilik: `C:\Dev\DropBridge`.
-> Status uji: 4.2.x lolos tes otomatis laptop dan uji emulator; **4.2.5–4.2.13 belum diuji di perangkat sungguhan**.
+> Status uji: 4.2.x lolos tes otomatis laptop dan uji emulator; **4.2.5–4.2.14 belum diuji di perangkat sungguhan**.
 > Dokumen lain: `RINGKASAN_PROYEK.md` (detail teknis + riwayat), `PEKERJAAN_TERTUNDA.md` (TLS + perapian),
 > `design/protocol.md` (protokol antarperangkat), `README.md` (panduan pengguna + catatan per versi).
 
@@ -72,7 +72,7 @@ Menu: **Perangkat · Kirim · Terima · File**, ikon ↻ muat ulang dan ⚙ Peng
 | Uji HP | emulator Android + `adb reverse tcp:8000 tcp:8000`, atau HP sungguhan di Wi-Fi yang sama |
 | Build semua | `build_semua.bat` → `Rilis/`: `DropBridge-<v>.apk`, `DropBridge-Setup-<v>.exe`, `dropbridge_<v>_amd64.deb` (+ `.sha256`) |
 | Rilis | `git push` → `rilis_github.bat` (menolak bila ada commit belum di-push). Laptop memperbarui diri dari GitHub Releases; HP mengambil APK dari laptop yang tersambung |
-| Naikkan versi | `PC-App/app/version.py` dan `Android-App/app/build.gradle.kts` (`versionName` + `versionCode`, mis. 4.2.13 = `40213`) |
+| Naikkan versi | `PC-App/app/version.py` dan `Android-App/app/build.gradle.kts` (`versionName` + `versionCode`, mis. 4.2.14 = `40214`) |
 
 **Kunci tanda tangan APK**: `Android-App/kunci/dropbridge.keystore` (tidak ikut Git). Wajib dicadangkan dan diserahkan
 dengan aman ke penerus. Hilang = semua HP harus hapus aplikasi dulu sebelum bisa memasang versi baru.
@@ -86,13 +86,19 @@ Linux `~/.local/share/DropBridge`; file kiriman bawaan di `Documents\DropBridge`
 1. **Diskusi dulu**, kerjakan setelah perintah eksplisit ("gas", "kerjakan", "lanjut").
 2. **Perubahan tampilan disetujui lewat ilustrasi** dulu, baru kode.
 3. Web dan Android **dibuat semirip mungkin**; fitur baru untuk keduanya.
-4. Sebut versi per sisi, mis. "PC 4.2.13 · Android 4.2.13"; **major.minor PC dan Android selalu sama**.
+4. Sebut versi per sisi, mis. "PC 4.2.14 · Android 4.2.14"; **major.minor PC dan Android selalu sama**.
 5. **Lokasi simpan hanya bisa diganti dari laptop.**
 6. **Jangan menyentuh struktur folder Documents 01–99 milik pemilik.**
 7. Linux (Mint + Ubuntu) tidak boleh tertinggal.
 8. Bahasa tampilan dan catatan: **Bahasa Indonesia** sehari-hari.
 9. Penghapusan file selalu ke Recycle Bin/Trash, dengan konfirmasi.
 10. Protokol: ubah `design/protocol.md` dulu, baru kode.
+11. **Dua bahasa (sejak 4.2.14): setiap teks baru yang dilihat pengguna wajib ada dalam Indonesia dan English.**
+    - Web: tulis teks Indonesia di kode dengan `t('...')` atau `` T`... ${x} ...` ``, lalu tambahkan terjemahannya ke kamus `EN` di `Web/i18n.js` (isian `${x}` ditulis `{}` di kunci). Teks di `index.html` cukup ditambah ke kamus.
+    - Pesan `detail` dari server: tambahkan kalimat Indonesianya ke kamus `EN` di `Web/i18n.js`.
+    - Menu tray, notifikasi, kotak pesan laptop: `tr("...", nama=nilai)` dan kamus `EN` di `PC-App/app/i18n.py`.
+    - Installer: `[CustomMessages]` `en.` + `id.` di `PC-App/installer/DropBridge.iss`.
+    - Android (mulai 4.2.15): menyusul.
 
 ## 7. Peta kode (tempat yang paling sering disentuh)
 
@@ -110,7 +116,7 @@ Jangan mengubah pencegah duplikat tanpa memahami lanjut-unggah: keduanya bergant
 
 ## 8. Yang tertunda dan langkah berikutnya
 
-1. **Uji di gudang** untuk 4.2.5–4.2.13 di HP dan laptop sungguhan (daftar di `RINGKASAN_PROYEK.md` bagian 9).
+1. **Uji di gudang** untuk 4.2.5–4.2.14 di HP dan laptop sungguhan (daftar di `RINGKASAN_PROYEK.md` bagian 9).
    Prioritas pertama; perbaiki yang dilaporkan sebelum pekerjaan lain.
 2. **TLS antar-aplikasi (4.3)**: ditunda selama dipakai di Wi-Fi kantor + hotspot sendiri. Rancangan lengkap di
    `PEKERJAAN_TERTUNDA.md` bagian T1.

@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0F766E">
+  <meta name="google" content="notranslate">
   <title>DropBridge</title>
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
-  <script>try{var t=localStorage.getItem('db_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <script>try{var t=localStorage.getItem('db_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;var n=localStorage.getItem('db_nav');document.documentElement.dataset.nav=n==='top'?'top':'dock';}catch(e){}</script>
 </head>
 <body>
 
@@ -436,6 +437,19 @@
               <button type="button" data-theme-set="dark">Gelap</button>
             </div>
           </div>
+          <div class="srow theme-row nav-row" title="Bawah = dock di tengah bawah, seperti di HP"><b>Letak tab</b>
+            <div class="seg seg-text" role="group" aria-label="Letak tab">
+              <button type="button" data-nav-set="top">Atas</button>
+              <button type="button" data-nav-set="dock">Bawah (dock)</button>
+            </div>
+          </div>
+          <div class="srow theme-row"><b>Bahasa</b>
+            <div class="seg seg-text" role="group" aria-label="Bahasa">
+              <button type="button" data-lang-set="system" id="langSys">Ikuti sistem</button>
+              <button type="button" data-lang-set="id" translate="no">Indonesia</button>
+              <button type="button" data-lang-set="en" translate="no">English</button>
+            </div>
+          </div>
         </div>
       </section>
       <section class="sset" id="pcSet" hidden>
@@ -581,6 +595,7 @@
     </div>
   </dialog>
 
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
