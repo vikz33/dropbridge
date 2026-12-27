@@ -1393,3 +1393,13 @@ Saat dibuka = tanpa ikon di notifikasi, tapi HP hanya bisa dikirimi selama aplik
 {} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana.	{} is on this Wi-Fi: tap its tile under Send to to send there.
 Belum ada file yang terkirim.	No files sent yet.
 Pastikan DropBridge jalan di perangkat itu dan satu Wi-Fi dengan HP ini.	Make sure DropBridge is running on that device and it is on the same Wi-Fi as this phone.
+Mencoba lagi {}/{}…	Retrying {}/{}…
+{} dari {} file masuk antrean	{} of {} files queued
+Galeri tidak memberi izin baca untuk file ini. Coba bagikan lagi dari Galeri dalam jumlah lebih sedikit.	The Gallery did not allow reading these files. Try sharing again from the Gallery in smaller batches.
+Ruang penyimpanan HP penuh. Kosongkan sedikit ruang, lalu coba lagi.	Phone storage is full. Free up some space, then try again.
+Memori HP penuh saat menyalin. Tutup aplikasi lain, lalu coba lagi.	Phone memory ran out while copying. Close other apps, then try again.
+{} file gagal dibaca.	{} files could not be read.
+{} file sudah masuk antrean dan dikirim ke {}.	{} files are queued and being sent to {}.
+Rincian tersimpan di Pengaturan › Salin info masalah.	Details are saved in Settings › Copy problem info.
+Coba lagi yang gagal ({})	Retry the failed ones ({})
+{} dari {} file gagal dibaca dan tidak ikut dikirim.	{} of {} files could not be read and were not sent.

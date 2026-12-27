@@ -229,6 +229,7 @@ class PeerSendActivity : Activity() {
             val d = java.io.File(cacheDir, "kirim-sekali-" + System.currentTimeMillis()).apply { mkdirs() }
             dir = d
             val files = ArrayList<Pair<java.io.File, String>>()
+            val bad = ArrayList<String>()
             for ((i, u) in uris.withIndex()) {
                 if (stop) break
                 var nm = "file"
@@ -238,7 +239,12 @@ class PeerSendActivity : Activity() {
                     }
                 } catch (e: Exception) { /* pakai nama awal */ }
                 val dst = java.io.File(d, "$i")
-                val ok = try { contentResolver.openInputStream(u)?.use { ins -> dst.outputStream().use { ins.copyTo(it) } } != null } catch (e: Exception) { false }
+                var ok = false
+                for (t in 0..1) {  // 4.3.6: coba sekali lagi; catat alasan bila tetap gagal
+                    ok = try { contentResolver.openInputStream(u)?.use { ins -> dst.outputStream().use { ins.copyTo(it) } } != null } catch (e: Throwable) { if (t == 1) bad.add(nm + " — " + e.javaClass.simpleName); false }
+                    if (ok) break
+                    Thread.sleep(300)
+                }
                 // 4.3.3: Kecilkan foto juga berlaku untuk kiriman ke HP
                 if (ok && shrink && ImageShrink.isImageName(nm) && dst.length() > ImageShrink.MAX_BYTES && ImageShrink.shrink(dst))
                     nm = nm.substringBeforeLast('.') + ".jpg"
@@ -246,6 +252,10 @@ class PeerSendActivity : Activity() {
                 runOnUiThread { showRun(L.f("Menyiapkan {} dari {} file…", i + 1, n), (i + 1) * 100 / n, "", nm, L.t("Foto disalin dulu. Jangan tutup lembar ini sampai selesai menyiapkan.")) }
             }
             if (stop) { busy = false; runOnUiThread { cleanup() }; return@Thread }
+            if (bad.isNotEmpty()) {
+                Diag.note("Kirim ke $name: ${bad.size} dari $n file gagal dibaca. Contoh: ${bad[0]}")
+                runOnUiThread { Toast.makeText(applicationContext, L.f("{} dari {} file gagal dibaca dan tidak ikut dikirim.", bad.size, n), Toast.LENGTH_LONG).show() }
+            }
             val canTitip = link != null && intent.getStringExtra("kind") == "phone"
             when {
                 files.isEmpty() -> runOnUiThread { showFail(L.t("File tidak bisa dibaca."), name, 0, emptyList(), 0, false, base, link) }

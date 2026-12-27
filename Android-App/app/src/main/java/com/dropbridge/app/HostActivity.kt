@@ -213,9 +213,8 @@ class HostActivity : Activity() {
                 else -> L.f("Tidak terjangkau{} · bisa dititipi", Seen.ago(seen))
             }
             val v = DevRow.make(c, Icon.PHONE, f != null, (if (Fav.has(m.id)) "★ " else "") + m.name, sub, null, dots(c) { phoneMenu(f, m) }) {
-                // 4.2.8 (papan 44–45): ada titipan → lihat titipan; tidak terjangkau → pilih file lalu titip
-                if (nt > 0) Titip.sheet(this, m.id, m.name) { renderDevices(true) }
-                else if (f != null) PeerSendActivity.open(this, f) else PeerSendActivity.openOffline(this, m.id, m.name)
+                // 4.3.6: sama dengan laptop: buka tab Kirim dengan HP ini terpilih (Foto langsung / Pilih file). Titipan lewat ⋮.
+                sendPhone(m.id, f)
             }
             items.add(Item(f != null, seen, v))
         }
@@ -245,7 +244,7 @@ class HostActivity : Activity() {
             val name = f.host.ifEmpty { f.base.removePrefix("http://") }
             val sub = (if (phone) "Android" else f.os.ifEmpty { L.t("Laptop") }) + L.t(" · Wi-Fi ini") + if (!phone && f.version.isNotEmpty()) " · DropBridge ${f.version}" else ""
             nearBox.addView(DevRow.make(c, if (phone) Icon.PHONE else Icon.LAPTOP, true, name, sub, L.t("Ditanya"), dots(c) { nearMenu(f) }) {
-                PeerSendActivity.open(this, f)
+                if (phone && f.id.isNotEmpty()) sendPhone(f.id, f) else PeerSendActivity.open(this, f)
             })
         }
     }
@@ -259,6 +258,13 @@ class HostActivity : Activity() {
 
     /** Laptop tepercaya: kirim lewat tab Kirim (antrean, folder tujuan, terkirim sendiri bila sempat terputus). */
     private fun sendLaptop(e: PcEntry, f: Net.Found?) { pickLaptop(e, f); Ui.goTab(this, Ui.TAB_SEND) }
+
+    /** 4.3.6: HP jadi tujuan di tab Kirim (seperti laptop), bukan langsung membuka pemilih file. */
+    private fun sendPhone(id: String, f: Net.Found?) {
+        if (f != null && DevTiles.found.none { it.id == f.id }) DevTiles.found = DevTiles.found + f
+        DevTiles.peer = id
+        Ui.goTab(this, Ui.TAB_SEND)
+    }
 
     private fun menu(title: String, opts: List<Pair<String, () -> Unit>>) {
         AlertDialog.Builder(this).setTitle(title).setItems(opts.map { it.first }.toTypedArray()) { _, w -> opts[w].second() }.show()
@@ -291,7 +297,7 @@ class HostActivity : Activity() {
 
     private fun phoneMenu(f: Net.Found?, m: Recv.Mate) {
         val opts = ArrayList<Pair<String, () -> Unit>>()
-        opts.add("Kirim file" to { if (f != null) PeerSendActivity.open(this, f) else PeerSendActivity.openOffline(this, m.id, m.name) })
+        opts.add("Kirim file" to { sendPhone(m.id, f) })
         val fav = Fav.has(m.id)
         opts.add((if (fav) L.t("☆ Hapus dari favorit") else L.t("★ Jadikan favorit")) to { Fav.set(m.id, !fav); renderDevices(true) })
         if (Titip.count(m.id) > 0) opts.add("Lihat titipan (${Titip.count(m.id)})" to { Titip.sheet(this, m.id, m.name) { renderDevices(true) } })

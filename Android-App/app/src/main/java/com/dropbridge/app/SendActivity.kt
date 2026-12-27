@@ -652,11 +652,12 @@ class SendActivity : Activity() {
         queueAndFinish(folder)
     }
 
-    private fun queueAndFinish(folder: String) {
+    private fun queueAndFinish(folder: String, only: List<Int>? = null, already: Int = 0) {
         sendBtn.isEnabled = false
         info2.text = L.t("Foto disalin dan dikecilkan dulu. Jangan tutup layar ini sampai selesai; lalu pengiriman jalan di latar.")
-        sendBtn.text = L.f("Menyiapkan {}/{}…", 0, uris.size)
         val list = uris
+        val todo = only ?: list.indices.toList()
+        sendBtn.text = L.f("Menyiapkan {}/{}…", 0, todo.size)
         val app = applicationContext
         val shrink = shrinkSwitch.isChecked
         val label = if (folder.isEmpty()) L.t("Tanpa folder") else pathLabel(folder)
@@ -665,30 +666,73 @@ class SendActivity : Activity() {
         val base = customBase.trim()
         val per = HashMap(perFile)
         Thread {
-            var n = 0
-            for ((i, u) in list.withIndex()) {
-                runOnUiThread { sendBtn.text = L.f("Menyiapkan {}/{}…", i + 1, list.size) }  // 4.3.5 (papan 81)
+            val why = HashMap<Int, String>()
+            fun addOne(i: Int): Boolean {
+                val u = list[i]
+                val w: (String) -> Unit = { why[i] = it }
                 val added = when (mode) {
-                    "otomatis" -> Queue.add(app, u, folder, shrink, auto)
+                    "otomatis" -> Queue.add(app, u, folder, shrink, auto, why = w)
                     "sendiri" -> when {
-                        per.containsKey(i) -> Queue.add(app, u, folder, shrink, rename = per[i])
-                        base.isNotEmpty() -> Queue.add(app, u, folder, shrink, "custom", base)
-                        else -> Queue.add(app, u, folder, shrink)
+                        per.containsKey(i) -> Queue.add(app, u, folder, shrink, rename = per[i], why = w)
+                        base.isNotEmpty() -> Queue.add(app, u, folder, shrink, "custom", base, why = w)
+                        else -> Queue.add(app, u, folder, shrink, why = w)
                     }
-                    else -> Queue.add(app, u, folder, shrink)
+                    else -> Queue.add(app, u, folder, shrink, why = w)
                 }
-                if (added != null) n++
+                if (added != null) why.remove(i)
+                return added != null
+            }
+            var n = 0
+            val failed = ArrayList<Int>()
+            for ((k, i) in todo.withIndex()) {
+                runOnUiThread { sendBtn.text = L.f("Menyiapkan {}/{}…", k + 1, todo.size) }  // 4.3.5 (papan 81)
+                if (addOne(i)) n++ else failed.add(i)
+            }
+            // 4.3.6: yang gagal dicoba sekali lagi selagi izin dari Galeri masih berlaku
+            if (failed.isNotEmpty()) {
+                Thread.sleep(600)
+                val again = ArrayList(failed); failed.clear()
+                for ((k, i) in again.withIndex()) {
+                    runOnUiThread { sendBtn.text = L.f("Mencoba lagi {}/{}…", k + 1, again.size) }
+                    if (addOne(i)) n++ else failed.add(i)
+                }
             }
             if (folder.isNotEmpty()) Prefs.lastFolder = folder
+            val total = already + n
+            val all = already + todo.size
+            if (failed.isNotEmpty()) {
+                val kinds = failed.mapNotNull { why[it] }.groupingBy { it.substringBefore(':') }.eachCount()
+                    .entries.joinToString(", ") { "${it.key} ×${it.value}" }
+                val ex = failed.firstOrNull()?.let { why[it] } ?: ""
+                Diag.note("Antrean: $total dari $all file masuk, ${failed.size} gagal dibaca ($kinds). Contoh: ${Queue.nameOf(app, list[failed[0]])} — $ex")
+            }
             runOnUiThread {
-                if (n > 0) {
-                    UploadService.start(app)
-                    Toast.makeText(this, L.f("{} file masuk antrean, dikirim ke {}", n, label), Toast.LENGTH_LONG).show()
-                } else {
-                    Toast.makeText(this, L.t("File tidak bisa dibaca"), Toast.LENGTH_LONG).show()
-                }
-                finish()
+                if (n > 0) UploadService.start(app)
+                if (failed.isEmpty()) {
+                    Toast.makeText(this, if (total > 0) L.f("{} file masuk antrean, dikirim ke {}", total, label) else L.t("File tidak bisa dibaca"), Toast.LENGTH_LONG).show()
+                    finish()
+                } else showFailed(folder, failed, total, all, label, failed.firstNotNullOfOrNull { why[it] } ?: "")
             }
         }.start()
+    }
+
+    /** 4.3.6: sebagian file gagal disalin ke antrean — jangan diam-diam; tawarkan coba lagi. */
+    private fun showFailed(folder: String, failed: List<Int>, ok: Int, all: Int, label: String, reason: String) {
+        val c: android.content.Context = this
+        val (d, box) = Ui.sheet(this, L.f("{} dari {} file masuk antrean", ok, all))
+        val r = when {
+            reason.startsWith("SecurityException") -> L.t("Galeri tidak memberi izin baca untuk file ini. Coba bagikan lagi dari Galeri dalam jumlah lebih sedikit.")
+            reason.contains("ENOSPC", true) || reason.contains("No space", true) -> L.t("Ruang penyimpanan HP penuh. Kosongkan sedikit ruang, lalu coba lagi.")
+            reason.startsWith("OutOfMemoryError") -> L.t("Memori HP penuh saat menyalin. Tutup aplikasi lain, lalu coba lagi.")
+            else -> ""
+        }
+        box.addView(Ui.text(c, (L.f("{} file gagal dibaca.", failed.size) + " " + r).trim(), 14f, false, Ui.INK), Ui.lp(c, b = 6))
+        if (ok > 0) box.addView(Ui.text(c, L.f("{} file sudah masuk antrean dan dikirim ke {}.", ok, label), 13f, false, Ui.MUTED), Ui.lp(c, b = 6))
+        box.addView(Ui.text(c, L.t("Rincian tersimpan di Pengaturan › Salin info masalah."), 12f, false, Ui.MUTED), Ui.lp(c, b = 14))
+        var retry = false
+        box.addView(Ui.button(c, L.f("Coba lagi yang gagal ({})", failed.size), Ui.Kind.PRIMARY, 52) { retry = true; d.dismiss() }, Ui.lp(c, b = 8))
+        box.addView(Ui.button(c, L.t("Tutup"), Ui.Kind.OUTLINE, 52) { d.dismiss() })
+        d.setOnDismissListener { if (retry) queueAndFinish(folder, failed, ok) else finish() }
+        d.show()
     }
 }

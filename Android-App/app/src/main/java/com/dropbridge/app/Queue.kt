@@ -158,7 +158,9 @@ object Queue {
     }
 
     /** Salin satu file ke antrean. Mengembalikan null jika gagal dibaca. */
-    fun add(c: Context, uri: Uri, folder: String, shrink: Boolean = true, mode: String = "", base: String = "", rename: String? = null): Item? {
+    /** [why] (4.3.6): alasan bila gagal (izin, ruang penuh, dll.) untuk pesan + Salin info masalah. */
+    fun add(c: Context, uri: Uri, folder: String, shrink: Boolean = true, mode: String = "", base: String = "", rename: String? = null, why: ((String) -> Unit)? = null): Item? {
+        var made: File? = null
         try {
             var name = queryName(c, uri)
             var modified = queryLong(c, uri, "datetaken")
@@ -170,9 +172,9 @@ object Queue {
             if (modified <= 0) modified = System.currentTimeMillis()
 
             val id = UUID.randomUUID().toString().replace("-", "")
-            val dest = File(dir(), id)
+            val dest = File(dir(), id).also { made = it }
             var size = 0L
-            val input = c.contentResolver.openInputStream(uri) ?: return null
+            val input = c.contentResolver.openInputStream(uri) ?: run { why?.invoke("tidak ada data"); return null }
             input.use { ins ->
                 dest.outputStream().use { out ->
                     val buf = ByteArray(64 * 1024)
@@ -196,7 +198,9 @@ object Queue {
                 save(list)
             }
             return item
-        } catch (e: Exception) {
+        } catch (e: Throwable) {  // 4.3.6: juga OutOfMemoryError dll.; jangan dilewati diam-diam
+            try { made?.delete() } catch (x: Exception) { }
+            why?.invoke(e.javaClass.simpleName + (e.message?.let { ": " + it.take(80) } ?: ""))
             return null
         }
     }
