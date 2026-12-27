@@ -643,6 +643,7 @@
     'Folder tidak bisa dipakai: {}': 'The folder cannot be used: {}',
     'Pengelola file tidak bisa dibuka.': 'The file manager could not be opened.',
     'Disk laptop penuh': 'The laptop disk is full',
+    ' · menerima sampai {}': ' · receiving until {}',
     // ---------- 4.3 Bagikan ke sekitar ----------
     'KODE': 'CODE',
     'Bagikan ke sekitar…': 'Share nearby…',

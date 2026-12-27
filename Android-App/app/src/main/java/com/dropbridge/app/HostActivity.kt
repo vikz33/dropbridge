@@ -206,7 +206,7 @@ class HostActivity : Activity() {
             val seen = Seen.at(m.id)
             val nt = Titip.count(m.id)
             val sub = when {
-                wifi != null -> L.t("Wi-Fi ini · siap")
+                wifi != null -> Recv.untilText(m.id)?.let { L.t("Wi-Fi ini") + " · " + it } ?: L.t("Wi-Fi ini · siap") // 4.3.2
                 ts != null -> L.t("Lewat internet (Tailscale) · siap")
                 searching -> L.t("Mencari…")
                 nt > 0 -> L.f("Tidak terjangkau · ⏳ Titip {} file, terkirim saat tersambung", nt)

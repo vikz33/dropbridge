@@ -293,14 +293,30 @@ def dbp_list(request: Request, code: str = ""):
     return share.public(s)
 
 
+def _thumb(it: dict):
+    """4.3.2: gambar kecil foto yang dibagikan (layar isi di HP penerima). None = bukan foto / gagal."""
+    from pathlib import Path
+    from ..services import thumbs
+    from ..services.storage import guess_mime
+    if not thumbs.thumbable(guess_mime(it["name"])):
+        return None
+    t = thumbs.make_thumb(Path(it["path"]), "share/" + it["id"])
+    return FileResponse(t, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"}) if t else None
+
+
 @router.get("/dbp/1/share/{iid}")
-def dbp_item(iid: str, request: Request, code: str = ""):
+def dbp_item(iid: str, request: Request, code: str = "", thumb: int = 0):
     trusted, key, name, kind = _who_dbp(request)
     try:
         s = share.check(_ip(request), trusted, code)
         it = share.item(s, iid)
     except share.Denied as e:
         _dbp(e)
+    if thumb:
+        t = _thumb(it)
+        if t is None:
+            _dbp(share.Denied(404, "not_found", "Tidak ada gambar kecil."))
+        return t  # gambar kecil tidak dihitung "diambil"
     share.note(key, name, kind, iid, it["size"])
     return FileResponse(it["path"], filename=None, headers={"Content-Disposition": content_disposition(it["name"])})
 

@@ -51,7 +51,7 @@ class RecvService : Service() {
         }
 
         /** Tetap di latar dengan notifikasi: menerima saat aplikasi ditutup, atau 4.3 sedang membagikan ke sekitar. */
-        fun want(): Boolean = Recv.on || Share.active
+        fun want(): Boolean = Recv.on || Share.active || Recv.timed
 
         fun stop(c: Context) { c.stopService(Intent(c, RecvService::class.java)) }
     }
@@ -125,7 +125,14 @@ class RecvService : Service() {
                     for (t in Net.broadcastTargets()) try { s.send(DatagramPacket(out, out.size, t, Net.UDP_PORT)) } catch (e: Exception) { /* abaikan */ }
                 }
             } catch (e: Exception) { /* coba lagi nanti */ }
-            for (i in 0 until 30) { if (!alive) return; Thread.sleep(1000) }
+            for (i in 0 until 30) {
+                if (!alive) return
+                if (Recv.timedOver()) { // 4.3.2: waktu "10 menit" habis → kembali "Saat dibuka"
+                    Recv.until = 0
+                    android.os.Handler(android.os.Looper.getMainLooper()).post { RecvService.ensure(applicationContext); RecvNote.idle(applicationContext); Recv.announce(applicationContext) }
+                }
+                Thread.sleep(1000)
+            }
         }
     }
 
@@ -176,6 +183,15 @@ object RecvNote {
 
     /** Notifikasi tetap saat diam: "siap menerima", atau 4.3 "Membagikan ke sekitar" dengan +10 mnt / Hentikan. */
     fun idleNote(c: Context): Notification {
+        if (!Share.active && Recv.timed) {
+            val b = builder(c, CH_ON).setContentTitle(L.f("Menerima sampai {}", java.text.SimpleDateFormat("HH.mm", L.locale()).format(java.util.Date(Recv.until))))
+                .setContentText(L.t("Terlihat dan bisa dikirimi walau aplikasi ditutup.")).setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setOngoing(true).setContentIntent(open(c, ReceiveActivity::class.java, 6)).setWhen(Recv.until).setShowWhen(true)
+            if (Build.VERSION.SDK_INT >= 24) b.setUsesChronometer(true).setChronometerCountDown(true)
+            b.addAction(Notification.Action.Builder(0, L.t("+10 mnt"), recvAct(c, "more", 15)).build())
+            b.addAction(Notification.Action.Builder(0, L.t("Hentikan"), recvAct(c, "stop", 16)).build())
+            return b.build()
+        }
         if (!Share.active) return base(c, L.t("DropBridge siap menerima"), L.t("Bisa ditemukan di Wi-Fi ini · ketuk untuk membuka"))
         val f = Share.files().size; val t = Share.texts().size
         val what = listOfNotNull(if (f > 0) L.f("{} file", f) else null, if (t > 0) L.f("{} teks", t) else null).joinToString(" + ")
@@ -191,6 +207,10 @@ object RecvNote {
         b.addAction(Notification.Action.Builder(0, L.t("Hentikan"), shareAct(c, "stop", 14)).build())
         return b.build()
     }
+
+    private fun recvAct(c: Context, what: String, code: Int): PendingIntent =
+        PendingIntent.getBroadcast(c, code, Intent(c, RecvActionReceiver::class.java).putExtra("recv", what),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     private fun shareAct(c: Context, what: String, code: Int): PendingIntent =
         PendingIntent.getBroadcast(c, code, Intent(c, RecvActionReceiver::class.java).putExtra("share", what),
@@ -259,7 +279,7 @@ object RecvNote {
 
     fun progress(c: Context, from: String, i: Int, n: Int) {
         Recv.live = Recv.Live(from, i, n, System.currentTimeMillis())
-        if (!RecvService.running || RecvService.light || Share.active) return
+        if (!RecvService.running || RecvService.light || Share.active || Recv.timed) return
         try { nm(c).notify(RecvService.NOTIF_ID, base(c, L.f("Menerima dari {}", from), if (n > 1) L.f("{} dari {} file", i, n) else L.t("1 file"))) } catch (e: Exception) { /* abaikan */ }
     }
 
@@ -267,7 +287,7 @@ object RecvNote {
         val what = if (n == 1) "1 ${if (photos) "foto" else "file"}" else "$n ${if (photos) "foto" else "file"}"
         Recv.live = null
         Ui.syncDots()
-        if (RecvService.running && !RecvService.light) try { nm(c).notify(RecvService.NOTIF_ID, if (Share.active) idleNote(c) else base(c, L.t("DropBridge siap menerima"), L.f("Terakhir: {} dari {}", what, from))) } catch (e: Exception) { /* abaikan */ }
+        if (RecvService.running && !RecvService.light) try { nm(c).notify(RecvService.NOTIF_ID, if (Share.active || Recv.timed) idleNote(c) else base(c, L.t("DropBridge siap menerima"), L.f("Terakhir: {} dari {}", what, from))) } catch (e: Exception) { /* abaikan */ }
         val b = builder(c, CH_DONE).setContentTitle(L.f("{} dari {}", what, from)).setContentText(L.f("Tersimpan di {} › DropBridge", if (photos) "Galeri · Pictures" else "Download"))
             .setSmallIcon(android.R.drawable.stat_sys_download_done).setContentIntent(open(c, ReceiveActivity::class.java, 3)).setAutoCancel(true)
         try { nm(c).notify(DONE_ID, b.build()) } catch (e: Exception) { /* abaikan */ }
@@ -290,6 +310,10 @@ object RecvNote {
 class RecvActionReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         Prefs.init(c)
+        when (i.getStringExtra("recv")) {
+            "more" -> { Recv.extend(c, 10); return }
+            "stop" -> { Recv.setMode(c, "open"); return }
+        }
         when (i.getStringExtra("share")) {
             "more" -> { Share.extend(10); return }
             "stop" -> { Share.stop(c); return }

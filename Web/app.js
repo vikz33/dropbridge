@@ -2217,7 +2217,9 @@
   }
 
   /** Satu-satunya teks status perangkat (Perangkat, Kirim, Pilih tujuan). */
-  function devStatus(here, seen, ts) {
+  function devStatus(here, seen, ts, until) {
+    // 4.3.2: HP yang memilih "Terima 10 menit" mengumumkan sampai kapan ia menerima
+    if (here && until && until * 1000 > Date.now()) return (ts ? t('Lewat internet (Tailscale)') : t('Wi-Fi ini')) + T` · menerima sampai ${new Date(until * 1000).toLocaleTimeString(document.documentElement.lang || 'id', { hour: '2-digit', minute: '2-digit' })}`;
     if (here) return (ts ? t('Lewat internet (Tailscale)') : t('Wi-Fi ini')) + t(' · siap');
     return t('Tidak terjangkau') + (seen ? t(' · terlihat ') + ago(seen) : '');
   }
@@ -2595,7 +2597,7 @@
       if (phone && !p.paired && !p.here) continue;
       let sub, to, here = !!p.here;
       if (!p.paired) { sub = [osName(p.os), t('belum dikenal · ditanya dulu')].filter(Boolean).join(' · '); to = { peer: p }; }
-      else if (direct) { sub = [here ? devStatus(true) : t('Tidak terjangkau · masuk antrean'), phone ? t('masuk Download › DropBridge') : osName(p.os)].filter(Boolean).join(' · '); to = { peer: p }; }
+      else if (direct) { sub = [here ? devStatus(true, 0, false, p.until) : t('Tidak terjangkau · masuk antrean'), phone ? t('masuk Download › DropBridge') : osName(p.os)].filter(Boolean).join(' · '); to = { peer: p }; }
       else if (pin) { here = !!pin.online; sub = devStatus(here, pin.last_seen) + t(' · diambil saat aplikasi HP dibuka'); to = { pin }; }
       else { sub = devStatus(false, p.last_seen) + t(' · kirim saat satu Wi-Fi'); to = null; }
       items.push({ name: p.name, phone, here, seen: p.last_seen || 0, paired: !!p.paired, sub, to });
@@ -2711,7 +2713,7 @@
     const ic = el('span', { class: 'tgt-ic' + (phone ? ' phone' : '') + (p.paired ? '' : ' unk') });
     ic.innerHTML = phone ? HP_IC : LAP_IC;
     const sub = p.paired
-      ? [devStatus(here, seen, v && v.tailscale), phone ? (v ? t('Aplikasi ') + v.app : t('Aplikasi HP')) : osName(p.os)].filter(Boolean).join(' · ')
+      ? [devStatus(here, seen, v && v.tailscale, p.here && p.until), phone ? (v ? t('Aplikasi ') + v.app : t('Aplikasi HP')) : osName(p.os)].filter(Boolean).join(' · ')
       : [osName(p.os), p.addr, p.app ? 'versi ' + p.app : ''].filter(Boolean).join(' · ');
     const acts = el('span', { class: 'peer-acts' },
       p.queue ? el('span', { class: 'q-chip', text: p.queue + t(' antre') }) : '',

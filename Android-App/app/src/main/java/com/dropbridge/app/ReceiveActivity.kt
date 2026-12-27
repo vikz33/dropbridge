@@ -48,6 +48,10 @@ class ReceiveActivity : Activity() {
     private lateinit var nearBox: LinearLayout
     private lateinit var mineBox: LinearLayout
     private var nearSig = ""
+    private lateinit var modeBox: LinearLayout
+    private lateinit var timedBox: LinearLayout
+    private var modeSig = ""
+    private var timedLeft: TextView? = null
     private var mineSig = ""
 
     private val ticker = object : Runnable {
@@ -107,15 +111,17 @@ class ReceiveActivity : Activity() {
         }
         uRow.addView(segBox)
         me.addView(uRow, Ui.lp(c, t = 10))
-        val bgRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        bgRow.addView(Ui.text(c, L.t("Terima juga saat aplikasi ditutup"), 13f, false, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        bgRow.addView(Ui.switch(c, Recv.on, L.t("Terima juga saat aplikasi ditutup")) { on ->
-            Recv.on = on
-            RecvService.ensure(this)
-            refresh()
-        })
-        me.addView(bgRow, Ui.lp(c, t = 6))
+        // 4.3.2 (papan 66): Saat dibuka · 10 menit · Selalu
+        me.addView(Ui.text(c, L.t("Terima walau aplikasi ditutup"), 13f, true), Ui.lp(c, t = 12))
+        modeBox = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL; background = Ui.rounded(c, Ui.FIELD, 12)
+            setPadding(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3))
+        }
+        me.addView(modeBox, Ui.lp(c, t = 6))
+        me.addView(Ui.text(c, L.t("10 menit cocok saat menunggu kiriman sebentar; Selalu memakai baterai sedikit lebih banyak."), 12f, false, Ui.MUTED), Ui.lp(c, t = 6))
         col.addView(me, Ui.lp(c, b = 10))
+        timedBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(timedBox)
         mineBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(mineBox, Ui.lp(c, b = 14))
         renderSeg()
@@ -147,6 +153,47 @@ class ReceiveActivity : Activity() {
                 background = if (on) Ui.rounded(c, Ui.ACCENT, 9) else null
                 setOnClickListener { if (!on) { Recv.askUnknown = ask; renderSeg() } }
             })
+        }
+    }
+
+    /** 4.3.2: pilihan Terima walau aplikasi ditutup + kartu "Menerima sampai …". */
+    private fun renderMode() {
+        val m = Recv.mode
+        val c: Context = this
+        val sig = if (m == "timed") m + Recv.until else m  // +10 mnt mengubah jam berakhir
+        if (sig != modeSig) {
+            modeSig = sig
+            modeBox.removeAllViews()
+            for ((k, label) in listOf("open" to L.t("Saat dibuka"), "timed" to L.t("10 menit"), "always" to L.t("Selalu"))) {
+                val on = m == k
+                modeBox.addView(Ui.text(c, label, 13f, true, if (on) Color.WHITE else Ui.MUTED).apply {
+                    gravity = Gravity.CENTER; minimumHeight = Ui.dp(c, 36); isClickable = true; isFocusable = true
+                    contentDescription = L.t("Terima walau aplikasi ditutup") + ": " + label + if (on) L.t(", dipilih") else ""
+                    background = if (on) Ui.rounded(c, Ui.ACCENT, 9) else null
+                    setOnClickListener { Recv.setMode(this@ReceiveActivity, k); refresh() }
+                }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            }
+            timedBox.removeAllViews(); timedLeft = null
+            if (m == "timed") {
+                val b = LinearLayout(c).apply {
+                    orientation = LinearLayout.VERTICAL; background = Ui.rounded(c, Ui.SOFT, 16)
+                    setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
+                }
+                val top = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                top.addView(Ui.text(c, L.f("Menerima sampai {}", java.text.SimpleDateFormat("HH.mm", L.locale()).format(java.util.Date(Recv.until))), 15f, true, Ui.DEEP), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+                val t = Ui.text(c, "", 20f, true, Ui.DEEP).apply { fontFeatureSettings = "tnum" }
+                timedLeft = t; top.addView(t)
+                b.addView(top)
+                b.addView(Ui.text(c, L.t("Terlihat dan bisa dikirimi walau aplikasi ditutup."), 12f, false, Ui.DEEP), Ui.lp(c, t = 4))
+                val btns = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
+                btns.addView(ShareUi.mini(c, L.t("+10 mnt"), false) { Recv.extend(this, 10); refresh() }.apply { background = Ui.ripple(c, Ui.CARD, 10) }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { rightMargin = Ui.dp(c, 8) })
+                btns.addView(ShareUi.mini(c, L.t("Hentikan"), false) { Recv.setMode(this, "open"); refresh() }.apply { background = Ui.ripple(c, Ui.CARD, 10) })
+                b.addView(btns, Ui.lp(c, t = 8))
+                timedBox.addView(b, Ui.lp(c, b = 10))
+            }
+        }
+        if (m == "timed") {
+            timedLeft?.text = ShareUi.clock(maxOf(0L, (Recv.until - System.currentTimeMillis()) / 1000))
         }
     }
 
@@ -271,7 +318,7 @@ class ReceiveActivity : Activity() {
                 val title = when {
                     isText -> L.f("Teks dari {}", first.from)
                     items.size == 1 -> L.f("{} dari {}", first.name, first.from)
-                    else -> L.f("{} {} dari {}", items.size, if (photos == items.size) "foto" else "file", first.from)
+                    else -> L.f("{} dari {}", if (photos == items.size) L.f("{} foto", items.size) else L.f("{} file", items.size), first.from)
                 }
                 val where = if (isText) L.f("\"{}\" · ketuk = salin", first.text.take(40))
                     else (if (photos == items.size) L.t("Galeri › DropBridge") else "Download › DropBridge") + " · " + fmt.format(java.util.Date(first.ts))
@@ -344,6 +391,7 @@ class ReceiveActivity : Activity() {
         val st = when {
             ready && !lan && Net.tailscaleIp() != null -> L.t("● Siap menerima · lewat Tailscale")
             ready && !lan -> L.t("● Belum ada Wi-Fi")
+            ready && Recv.timed -> L.f("● Siap menerima · sampai {}", java.text.SimpleDateFormat("HH.mm", L.locale()).format(java.util.Date(Recv.until)))
             ready && Recv.on -> L.t("● Siap menerima di Wi-Fi ini")
             ready -> L.t("● Siap menerima selama aplikasi dibuka")
             else -> L.t("● Menyalakan…")
@@ -352,6 +400,7 @@ class ReceiveActivity : Activity() {
             meState.text = st
             meState.setTextColor(if (ready && (lan || st.contains("Tailscale"))) Ui.OK else Ui.PENDING)
         }
+        renderMode()
         renderNear()
         renderMine()
         renderAsks()
@@ -365,7 +414,7 @@ class ReceiveActivity : Activity() {
         shown = true
         RecvService.ensure(this)
         renderSeg()
-        recentSig = ""; nearSig = ""; mineSig = ""
+        recentSig = ""; nearSig = ""; mineSig = ""; modeSig = ""
         Recv.markSeen()
         handler.post(ticker)
     }

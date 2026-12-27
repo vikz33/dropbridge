@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.3.1 · Android 4.3.1**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.3.2 · Android 4.3.2**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,15 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Terima 10 menit + gambar kecil (PC 4.3.2 · Android 4.3.2)
+
+- **HP: Terima › Terima walau aplikasi ditutup: Saat dibuka · 10 menit · Selalu.**
+  - **10 menit**: HP tetap terlihat dan bisa dikirimi walau aplikasi ditutup. Kartu "Menerima sampai 10.45" (hitung mundur, **+10 mnt**, **Hentikan**) dan notifikasi dengan tombol yang sama.
+  - Waktu habis = kembali "Saat dibuka". Kiriman yang belum sampai tetap di pengirim (titip/antrean) dan terkirim saat HP terlihat lagi.
+  - **Selalu** = sakelar lama "Terima juga saat aplikasi ditutup" (nyala).
+- Pengirim (HP dan laptop) melihat "Wi-Fi ini · menerima sampai 10.45" di baris perangkat itu.
+- **Layar isi pembagian di HP** menampilkan kisi gambar kecil foto (4 kolom, "+N" bila lebih dari 8), "N foto · ukuran · Unduh N".
 
 ## Bagikan ke sekitar, tahap 2: HP (PC 4.3.1 · Android 4.3.1)
 

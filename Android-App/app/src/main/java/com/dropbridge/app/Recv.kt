@@ -30,6 +30,50 @@ object Recv {
         get() = Prefs.get("recvOn") != "0"
         set(v) = Prefs.put("recvOn", if (v) "1" else "0")
 
+    /** 4.3.2 "Terima 10 menit": sampai kapan HP menerima walau aplikasi ditutup (ms, 0 = tidak). */
+    var until: Long
+        get() = Prefs.get("recvUntil").toLongOrNull() ?: 0L
+        set(v) = Prefs.put("recvUntil", v.toString())
+    /** Sedang dalam waktu "10 menit" (hanya berarti bila "Selalu" mati). */
+    val timed: Boolean get() = !on && until > System.currentTimeMillis()
+    /** Waktu "10 menit" baru saja habis (perlu dimatikan). */
+    fun timedOver(): Boolean = !on && until in 1..System.currentTimeMillis()
+
+    /** Pilihan "Terima walau aplikasi ditutup": open = saat dibuka, timed = N menit, always = selalu. */
+    fun setMode(c: Context, mode: String, minutes: Int = 10) {
+        when (mode) {
+            "always" -> { on = true; until = 0 }
+            "timed" -> { on = false; until = System.currentTimeMillis() + minutes * 60_000L }
+            else -> { on = false; until = 0 }
+        }
+        RecvService.ensure(c)
+        RecvNote.idle(c)
+        Recv.announce(c)
+    }
+
+    fun extend(c: Context, minutes: Int) {
+        if (!timed) return
+        until = minOf(System.currentTimeMillis() + 24 * 3_600_000L, until + minutes * 60_000L)
+        RecvNote.idle(c)
+        announce(c)
+    }
+
+    val mode: String get() = if (on) "always" else if (timed) "timed" else "open"
+
+    /** Umumkan diri segera (perangkat lain langsung tahu perubahan). */
+    fun announce(c: Context) {
+        val app = c.applicationContext
+        Thread {
+            try {
+                java.net.DatagramSocket().use { s ->
+                    s.broadcast = true
+                    val out = hello(app).toString().toByteArray()
+                    for (t in Net.broadcastTargets()) try { s.send(java.net.DatagramPacket(out, out.size, t, Net.UDP_PORT)) } catch (e: Exception) { }
+                }
+            } catch (e: Exception) { /* siaran berikutnya */ }
+        }.start()
+    }
+
     /** Kiriman dari yang belum dikenal: true = Tanya dulu (bawaan), false = Tolak. */
     var askUnknown: Boolean
         get() = Prefs.get("recvUnknown") != "0"
@@ -78,6 +122,8 @@ object Recv {
         /** Pembagian yang boleh dilihat HP ini (mode "trusted" hanya untuk yang tersambung). */
         val visibleShare: Boolean get() = share != null && (shareLeft ?: 1L) > 0 && (share.optString("mode") != "trusted" || trusted)
         val needCode: Boolean get() = share?.optString("mode") == "code" && !trusted
+        /** 4.3.2: penerima "10 menit" menerima sampai (jam HP ini, ms), 0 = tidak dibatasi. */
+        var recvUntil = 0L
     }
     val near = ConcurrentHashMap<String, Near>()
 
@@ -86,7 +132,9 @@ object Recv {
         if (id.isEmpty() || id == Peer.myId || j.optInt("dbp") != 1) return
         val addr = "$ip:${j.optInt("port", 8000)}"
         near[id] = Near(id, j.optString("name").take(60).ifEmpty { ip }, j.optString("kind", "laptop"), j.optString("os"), j.optString("app"), addr,
-            System.currentTimeMillis(), cleanShare(j.optJSONObject("share")))
+            System.currentTimeMillis(), cleanShare(j.optJSONObject("share"))).apply {
+            val l = j.optLong("recv_left", 0); if (l in 1..86400) recvUntil = System.currentTimeMillis() + l * 1000
+        }
         val ts = j.optString("ts").takeIf { Net.isTailscale(it) }?.let { "$it:${j.optInt("port", 8000)}" } ?: ""
         if (Peer.linkById(id) != null) {
             // 4.2.10: siaran bisa dipalsukan; alamat/nama baru perangkat Tepercaya dicatat setelah ia membuktikan diri
@@ -107,6 +155,13 @@ object Recv {
     }
 
     /** Yang sedang membagikan di sekitar dan boleh dilihat HP ini. */
+    /** "Wi-Fi ini · menerima sampai 10.45" bila perangkat itu memilih Terima 10 menit, null bila tidak. */
+    fun untilText(id: String): String? {
+        val u = near[id]?.recvUntil ?: 0L
+        if (u <= System.currentTimeMillis()) return null
+        return L.f("menerima sampai {}", java.text.SimpleDateFormat("HH.mm", L.locale()).format(java.util.Date(u)))
+    }
+
     fun shares(): List<Near> = nearby().filter { it.visibleShare }.sortedBy { it.name.lowercase() }
 
     fun nearby(): List<Near> {
@@ -117,7 +172,10 @@ object Recv {
 
     fun hello(c: Context): JSONObject = JSONObject().put("dbp", 1).put("t", "hello").put("id", Peer.myId).put("name", Net.deviceName())
         .put("kind", "phone").put("os", "android").put("app", Ui.appVersion(c)).put("port", port).put("tls", false)
-        .apply { Net.tailscaleIp()?.let { put("ts", it) }; Share.summary()?.let { put("share", it) } }
+        .apply {
+            Net.tailscaleIp()?.let { put("ts", it) }; Share.summary()?.let { put("share", it) }
+            if (timed) put("recv_left", (until - System.currentTimeMillis()) / 1000) // 4.3.2: "menerima sampai …" di pengirim
+        }
 
     // ---------- Catatan yang masuk (layar "File yang masuk") ----------
     class Got(val name: String, val from: String, val uri: String, val size: Long, val ts: Long, val text: String, val batch: String)
@@ -380,6 +438,12 @@ class PeerServer(private val ctx: Context) {
             val (trusted, key, nk) = who(r, browser)
             Share.check(r.ip, trusted, r.q["code"] ?: "")
             val it = Share.item(iid)
+            if (r.q["thumb"] == "1") { // 4.3.2: gambar kecil, tidak dihitung "diambil"
+                val b = Share.thumb(ctx, it) ?: throw Share.Denied(404, "not_found", L.t("Tidak ditemukan."))
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: ${b.size}\r\nCache-Control: private, max-age=3600\r\nConnection: close\r\n\r\n").toByteArray())
+                out.write(b); out.flush()
+                return
+            }
             val inp = Share.open(ctx, it)
             inp.use { s ->
                 val enc = java.net.URLEncoder.encode(it.name, "UTF-8").replace("+", "%20")

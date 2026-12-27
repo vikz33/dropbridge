@@ -1,6 +1,6 @@
 # DropBridge — Pekerjaan Tertunda (detail teknis)
 
-> Per **27 Desember 2026**, versi terakhir **PC 4.3.1 · Android 4.3.1**.
+> Per **27 Desember 2026**, versi terakhir **PC 4.3.2 · Android 4.3.2**.
 > Kedua pekerjaan di bawah **sengaja ditunda** oleh pemilik. Tidak ada yang rusak tanpa keduanya.
 > Kerjakan hanya bila pemicunya terjadi atau pemilik meminta. Baca juga `RINGKASAN_PROYEK.md` (aturan kerja, bagian 0)
 > dan `design/protocol.md` (protokol `dbp/1`).
@@ -8,13 +8,13 @@
 | # | Pekerjaan | Pemicu untuk mulai | Perkiraan | Versi |
 |---|---|---|---|---|
 | T1 | Enkripsi TLS antar-aplikasi | Aplikasi akan dipakai di Wi-Fi umum / Wi-Fi bersama dengan orang luar | PC 1–2 hari, Android 2–3 hari, uji 1 hari | 4.3 |
-| T2 | Perapian dua file terbesar (`Web/app.js`, `BrowseActivity.kt`) | Masa tenang setelah uji gudang 4.3.1, atau sebelum fitur besar di tab File / web | 1–2 hari | ikut rilis berikutnya |
+| T2 | Perapian dua file terbesar (`Web/app.js`, `BrowseActivity.kt`) | Masa tenang setelah uji gudang 4.3.2, atau sebelum fitur besar di tab File / web | 1–2 hari | ikut rilis berikutnya |
 
 ---
 
 ## T1. Enkripsi TLS antar-aplikasi (4.4)
 
-### Kondisi sekarang (4.3.1)
+### Kondisi sekarang (4.3.2)
 
 - Semua lalu lintas `dbp/1` (laptop↔laptop, HP↔laptop, HP↔HP) memakai **HTTP biasa** di port server (laptop `8000`,
   HP `8100–8110`). Browser tanpa aplikasi juga HTTP (laptop `8000`, mode host HP `8080–8090`).
@@ -147,15 +147,14 @@ ganti daftar/ikon, lihat foto, unduh, bagikan, buat folder, tanda "sudah di HP",
 
 ---
 
-## Bagikan ke sekitar: tahap berikut (disetujui, papan 61–66)
+## Bagikan ke sekitar (papan 61–66): selesai
 
-- Tahap 1 (laptop) selesai di 4.3.0, tahap 2 (HP) di 4.3.1.
-- Catatan tahap 2: galeri foto di layar isi (papan 64) belum memakai gambar kecil; foto > 3 tampil satu baris "N foto · Unduh N". Belum ada uji otomatis di sisi HP.
-- **Tahap 3 (Terima 10 menit)**: HP "Terima walau aplikasi ditutup: Saat dibuka · 10 menit · Selalu", notifikasi +10 mnt / Hentikan, pengirim melihat "menerima sampai …"; waktu habis → kiriman yang belum sampai masuk titip/antrean.
+- Semua tahap selesai: tahap 1 (laptop) 4.3.0, tahap 2 (HP) 4.3.1, tahap 3 (Terima 10 menit) + gambar kecil foto 4.3.2.
+- Sisa kecil: belum ada uji otomatis di sisi HP. Halaman web laptop belum memakai gambar kecil di layar isi pembagian (daftar biasa).
 
 ## Lain-lain yang bisa dipertimbangkan (belum diusulkan resmi)
 
 - **Tes otomatis di sisi HP.** Sekarang hanya laptop yang punya tes (`tools/test_*.py`). Langkah murah: tes JVM biasa
   untuk logika murni (`Peer.code`, `Peer.proof`, penamaan file) tanpa emulator.
-- **Uji gudang 4.2.5–4.3.1** di perangkat sungguhan (lihat `RINGKASAN_PROYEK.md` bagian 9) — prioritas pertama sebelum
+- **Uji gudang 4.2.5–4.3.2** di perangkat sungguhan (lihat `RINGKASAN_PROYEK.md` bagian 9) — prioritas pertama sebelum
   pekerjaan apa pun di atas.

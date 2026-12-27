@@ -176,7 +176,7 @@ object Share {
     fun stop(c: Context) {
         val was = active
         synchronized(lock) {
-            active = false; sid = ""; ends = 0L
+            active = false; sid = ""; ends = 0L; thumbs.clear()
             items.clear(); takers.clear(); fails.clear()
         }
         dir(c).listFiles()?.forEach { it.delete() }
@@ -276,6 +276,26 @@ object Share {
         if (it.copy.isNotEmpty()) FileInputStream(it.copy) else c.contentResolver.openInputStream(Uri.parse(it.uri))!!
     } catch (e: Exception) { throw Denied(410, "gone", L.t("File ini sudah tidak ada di HP pembagi.")) }
 
+    private val thumbs = ConcurrentHashMap<String, ByteArray>()
+
+    /** 4.3.2: gambar kecil JPEG (±320 px) foto yang dibagikan, null bila bukan foto / gagal. */
+    fun thumb(c: Context, it: Item): ByteArray? {
+        if (!it.photo) return null
+        thumbs[it.id]?.let { return it }
+        return try {
+            val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            open(c, it).use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
+            if (o.outWidth <= 0) return null
+            var s = 1
+            while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 320) s *= 2
+            val bm = open(c, it).use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = s }) } ?: return null
+            val out = java.io.ByteArrayOutputStream()
+            bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 75, out)
+            bm.recycle()
+            out.toByteArray().also { b -> if (thumbs.size < 200) thumbs[it.id] = b }
+        } catch (e: Exception) { null }
+    }
+
     fun modeLabel(m: String = mode): String = when (m) {
         "all" -> L.t("Semua di Wi-Fi ini"); "code" -> L.t("Dengan kode"); else -> L.t("Tepercaya saja")
     }
@@ -322,6 +342,22 @@ object ShareGet {
             val text = (if (st in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             return st to (try { JSONObject(text) } catch (e: Exception) { JSONObject() })
         } finally { c.disconnect() }
+    }
+
+    private val pics = ConcurrentHashMap<String, android.graphics.Bitmap>()
+
+    /** 4.3.2: gambar kecil foto dari pembagi (disimpan di memori selama aplikasi hidup). Jalankan di latar. */
+    fun thumb(n: Recv.Near, sid: String, iid: String): android.graphics.Bitmap? {
+        pics["$sid/$iid"]?.let { return it }
+        return try {
+            val c = conn(n, "/dbp/1/share/" + enc(iid) + "?thumb=1&code=" + enc(code(n.id)), 10_000)
+            try {
+                if (c.responseCode != 200) return null
+                val bm = c.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) } ?: return null
+                if (pics.size > 300) pics.clear()
+                bm.also { pics["$sid/$iid"] = it }
+            } finally { c.disconnect() }
+        } catch (e: Exception) { null }
     }
 
     /** Unduh item yang dipilih di latar: foto → Galeri, lainnya → Download › DropBridge, tercatat di Baru masuk. */

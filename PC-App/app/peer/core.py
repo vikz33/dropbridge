@@ -85,6 +85,15 @@ def _clean_share(raw) -> dict | None:
         return None
 
 
+def _until(left) -> float:
+    """4.3.2: HP yang menerima "10 menit" mengumumkan sisa detiknya; disimpan sebagai jam laptop ini (0 = tidak dibatasi)."""
+    try:
+        left = int(left)
+    except (TypeError, ValueError):
+        return 0.0
+    return round((time.time() + left) / 60) * 60.0 if 0 < left <= 86400 else 0.0  # dibulatkan per menit: tampilan tidak berkedip
+
+
 # ---------- Tepercaya ----------
 def _load() -> dict:
     try:
@@ -200,7 +209,7 @@ def note_hello(msg: dict, ip: str) -> None:
     with _lock:
         _nearby[pid] = {"id": pid, "name": clean_name(str(msg.get("name") or "")) or ip, "kind": str(msg.get("kind") or "laptop"),
                         "os": str(msg.get("os") or "")[:20], "app": str(msg.get("app") or "")[:20], "addr": addr, "ts": time.time(),
-                        "share": _clean_share(msg.get("share"))}
+                        "share": _clean_share(msg.get("share")), "until": _until(msg.get("recv_left"))}
         t = _trusted.get(pid)
         changed = bool(t) and (not t.get("addrs") or t["addrs"][0] != addr or t.get("name") != _nearby[pid]["name"])
     # 4.2.10: siaran UDP tidak bisa dipercaya begitu saja (siapa pun bisa mengaku perangkat ini).

@@ -424,7 +424,7 @@ Waktu sambung habis. Coba lagi.	Connect time ran out. Try again.
 ✓ Diterima 	✓ Received 
 Menunggu diambil HP 	Waiting for the phone to pick up 
 Ada {} file dari {}	{} file(s) from {}
-{} foto	{} photo(s)
+{} foto	{} photos
 {} masuk	{} received
  · baru saja	 · just now
 Lihat dan unduh	View and download
@@ -1307,3 +1307,12 @@ Tidak ditemukan.	Not found.
 Untuk semua di Wi-Fi ini	For everyone on this Wi-Fi
 Untuk perangkat tepercaya	For trusted devices
 Semua sudah di HP	All on this phone
+menerima sampai {}	receiving until {}
+Menerima sampai {}	Receiving until {}
+Terlihat dan bisa dikirimi walau aplikasi ditutup.	Visible and can receive even when the app is closed.
+Terima walau aplikasi ditutup	Receive even when the app is closed
+Saat dibuka	While open
+10 menit	10 minutes
+Selalu	Always
+10 menit cocok saat menunggu kiriman sebentar; Selalu memakai baterai sedikit lebih banyak.	10 minutes suits a short wait for files; Always uses a little more battery.
+● Siap menerima · sampai {}	● Ready to receive · until {}

@@ -154,6 +154,9 @@ Penerima laptop: `/api/share/nearby`, `/api/share/peer/{id}`, `/api/share/peer/{
 HP (4.3.1) melayani jalur yang sama di port `PeerServer` (8100–8110): `/dbp/1/share`, `/dbp/1/share/{item}`, `/bagi`, `/api/bagi`,
 `/api/bagi/{item}`. Di HP browser tidak pernah dianggap Tepercaya (galat menambah `"home": false`). Penerima HP menyimpan foto ke
 Galeri, file lain ke Download › DropBridge. Kode: `Share.kt` (pembagi + `ShareGet` penerima), `ShareScreens.kt`, `Recv.kt`.
+4.3.2: `GET /dbp/1/share/{item}?thumb=1` (dan `/api/bagi/{item}?thumb=1`) = gambar kecil JPEG foto, tidak dihitung "diambil"
+(404 bila bukan foto). HP yang memilih **Terima 10 menit** menambah `"recv_left": detik` di `hello`/`info`; pengirim menyimpannya
+sebagai jam sendiri (aman dari beda jam) dan menampilkan "menerima sampai HH.MM". Nilai di luar 1–86400 diabaikan.
 
 ### 5.5 Galat
 Selalu JSON `{"error":"<kode>","message":"<kalimat Bahasa Indonesia>"}`.
@@ -200,7 +203,7 @@ Sesi ditolak/kedaluwarsa → 401 `not_paired` (HP lalu memakai Sambung biasa).
 | 4.1 | Android sebagai pengirim + penjelajah lewat `dbp/1`; HP 3.x yang sudah dikenal otomatis Tepercaya. |
 | 4.2 | Android menerima (`PeerServer`): HP↔HP, laptop→HP. Jalur lama untuk aplikasi dihapus. |
 | 4.2.5–4.2.15 | Perangkat jadi halaman pertama, titip HP→HP (4.2.8), jalur PIN aplikasi dibuang (4.2.9), bukti identitas + `disk_full` (4.2.10). Daftar kirim: favorit + di sekitar (4.2.13). Endpoint `POST /api/settings/lang` (hanya dari laptop) (4.2.14). |
-| 4.3 | Bagikan ke sekitar (bagian 5.6): 4.3.0 laptop + halaman `/bagi`; 4.3.1 HP (pembagi + penerima). |
+| 4.3 | Bagikan ke sekitar (bagian 5.6): 4.3.0 laptop + halaman `/bagi`; 4.3.1 HP (pembagi + penerima); 4.3.2 Terima 10 menit (`recv_left`) + gambar kecil foto. |
 | 4.4 | TLS + kunci sidik jari. **Ditunda** (bagian 6). |
 | nanti | Opsional: bisa bicara dengan LocalSend (protokolnya terbuka). |
 

@@ -21,6 +21,19 @@ def up(base):
             time.sleep(0.5)
 
 
+def upload(base, tok, name, body):
+    from urllib.parse import quote
+    return call(base, "POST", "/api/share/upload", raw=body, token=tok, headers={"x-name": quote(name)})
+
+
+def raw(base, path):
+    try:
+        with urllib.request.urlopen(base + path, timeout=10) as r:
+            return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, {}, b""
+
+
 try:
     (A, A_dir), (B, B_dir) = start("A", AP), start("B", BP)
     up(A), up(B)
@@ -81,6 +94,17 @@ try:
     call(A, "POST", "/api/share/start", {"mode": "all", "minutes": 0}, token=ta)
     st, d = call(A, "GET", "/api/bagi", headers=OTHER)
     check("browser mana pun boleh; sampai dihentikan = tanpa sisa waktu", st == 200 and d["left"] is None and d["texts"] == 1)
+    # 4.3.2: gambar kecil foto untuk layar isi di HP penerima
+    import io
+    from PIL import Image
+    buf = io.BytesIO(); Image.new("RGB", (900, 600), (20, 120, 110)).save(buf, "JPEG")
+    st, v = upload(A, ta, "Gudang 1.jpg", buf.getvalue())
+    pid = next(i["id"] for i in v["items"] if i["name"] == "Gudang 1.jpg")
+    tid = next(i["id"] for i in v["items"] if i["kind"] == "text")
+    st, h, body = raw(A, f"/dbp/1/share/{pid}?thumb=1")
+    check("gambar kecil foto: JPEG kecil", st == 200 and h.get("content-type") == "image/jpeg" and 0 < len(body) < len(buf.getvalue()))
+    check("gambar kecil tidak dihitung diambil", all(i["taken"] == 0 for i in call(A, "GET", "/api/share", token=ta)[1]["items"]))
+    check("gambar kecil teks: 404", raw(A, f"/dbp/1/share/{tid}?thumb=1")[0] == 404)
 
     print("Dengan kode")
     call(A, "POST", "/api/share/stop", token=ta)

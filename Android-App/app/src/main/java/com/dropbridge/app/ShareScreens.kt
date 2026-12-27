@@ -404,6 +404,11 @@ class ShareNearActivity : Activity() {
     }
 }
 
+/** Kotak persegi (tinggi = lebar) untuk kisi gambar kecil. */
+class SquareBox(c: Context) : FrameLayout(c) {
+    override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, w)
+}
+
 /** 4.3 HP mengambil dari perangkat lain yang sedang membagikan (papan 64). */
 class ShareViewActivity : Activity() {
     private var builtDark = false
@@ -535,12 +540,9 @@ class ShareViewActivity : Activity() {
             near()?.let { ShareGet.fetch(this, it, sid, want); sig = ""; render() }
         }
         val rows = ArrayList<View>()
-        if (photos.size > 3) {
-            val left = photos.count { !ShareGet.has(sid, it.optString("id")) }
-            rows.add(ShareUi.row(c, Icon.IMAGE, L.f("{} foto", photos.size), Xfer.size(photos.sumOf { it.optLong("size") }),
-                if (left == 0) Ui.text(c, L.t("✓ Sudah di HP"), 13f, true, Ui.OK) else ShareUi.mini(c, L.f("Unduh {}", left), false) { dl(photos) }))
-        }
-        for (f in if (photos.size > 3) others else files) {
+        val grid = photos.size >= 2
+        if (grid) col.addView(photoGrid(c, sid, photos) { dl(photos) }, Ui.lp(c, b = 12)) // 4.3.2: kisi gambar kecil (papan 64)
+        for (f in if (grid) others else files) {
             val have = ShareGet.has(sid, f.optString("id"))
             rows.add(ShareUi.row(c, ShareUi.kindIcon(f.optString("name")), f.optString("name"), Xfer.size(f.optLong("size")),
                 if (have) Ui.text(c, L.t("✓ Sudah di HP"), 13f, true, Ui.OK) else ShareUi.mini(c, L.t("Unduh"), false) { dl(listOf(f)) }))
@@ -556,6 +558,38 @@ class ShareViewActivity : Activity() {
             col.addView(b, Ui.lp(c, t = 4, b = 8))
             col.addView(ShareUi.note(c, L.t("Disimpan ke Galeri (foto) dan Download › DropBridge. Setelah waktu habis daftar ini hilang; yang sudah diunduh tetap ada.")).apply { gravity = Gravity.CENTER }, Ui.lp(c, b = 20))
         }
+    }
+
+    /** Kisi 4 kolom gambar kecil (maks. 8, sisanya "+N") + "N foto · ukuran" + Unduh N. */
+    private fun photoGrid(c: Context, sid: String, photos: List<JSONObject>, onDl: () -> Unit): LinearLayout {
+        val card = Ui.card(c, pad = 12)
+        val n = Recv.near[id]
+        val show = photos.take(8)
+        val gap = Ui.dp(c, 6)
+        var rowL: LinearLayout? = null
+        show.forEachIndexed { i, p ->
+            if (i % 4 == 0) { rowL = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }; card.addView(rowL, Ui.lp(c, b = if (i + 4 < show.size) 6 else 0)) }
+            val tile = android.widget.FrameLayout(c).apply { background = Ui.rounded(c, Ui.FIELD, 10); clipToOutline = true }
+            val img = android.widget.ImageView(c).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP }
+            tile.addView(img, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+            if (i == 7 && photos.size > 8) tile.addView(Ui.text(c, "+${photos.size - 7}", 16f, true, Color.WHITE).apply {
+                gravity = Gravity.CENTER; setBackgroundColor(Color.argb(120, 0, 0, 0))
+            }, android.widget.FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+            if (ShareGet.has(sid, p.optString("id"))) tile.addView(Ui.text(c, "✓", 13f, true, Color.WHITE).apply {
+                gravity = Gravity.CENTER; background = Ui.rounded(c, Ui.OK, 99)
+            }, android.widget.FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), Gravity.END or Gravity.BOTTOM).apply { setMargins(0, 0, gap / 2, gap / 2) })
+            rowL!!.addView(SquareBox(c).apply { addView(tile) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { if (i % 4 != 3) rightMargin = gap })
+            if (n != null) Thread {
+                val bm = ShareGet.thumb(n, sid, p.optString("id"))
+                if (bm != null) handler.post { img.setImageBitmap(bm) }
+            }.start()
+        }
+        val left = photos.count { !ShareGet.has(sid, it.optString("id")) }
+        val foot = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 2), Ui.dp(c, 10), 0, 0) }
+        foot.addView(Ui.text(c, L.f("{} foto", photos.size) + " · " + Xfer.size(photos.sumOf { it.optLong("size") }), 13f, false, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        foot.addView(if (left == 0) Ui.text(c, L.t("✓ Sudah di HP"), 13f, true, Ui.OK) else ShareUi.mini(c, L.f("Unduh {}", left), false) { onDl() })
+        card.addView(foot)
+        return card
     }
 
     override fun onResume() {

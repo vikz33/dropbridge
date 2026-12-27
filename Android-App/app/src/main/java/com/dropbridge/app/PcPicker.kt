@@ -181,7 +181,7 @@ object PcPicker {
                 if (f == null && !fav && !searching) { hidden++; continue }
                 val nt = Titip.count(m.id)
                 val sub = when {
-                    f != null -> L.t("Tepercaya · ") + (if (m.ts.isNotEmpty() && f.base.endsWith(m.ts)) "Tailscale" else L.t("Wi-Fi ini")) + L.t(" · kirim langsung")
+                    f != null -> L.t("Tepercaya · ") + (if (m.ts.isNotEmpty() && f.base.endsWith(m.ts)) "Tailscale" else L.t("Wi-Fi ini")) + (Recv.untilText(m.id)?.let { " · $it" } ?: L.t(" · kirim langsung"))
                     searching -> L.t("Mencari…")
                     nt > 0 -> L.f("Tidak terjangkau · ⏳ {} file titip, terkirim saat terjangkau", nt)
                     else -> L.t("Tidak terjangkau · masuk antrean, terkirim saat terjangkau")
