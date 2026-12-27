@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.2.15 · Android 4.2.15**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.3.0 · Android 4.3.0**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,16 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Bagikan ke sekitar, tahap 1: laptop (PC 4.3.0 · Android 4.3.0)
+
+- **Terima › Bagikan ke sekitar…**: taruh file dan/atau teks (mis. sandi Wi-Fi tamu, tautan rapat) di Wi-Fi ini selama **10 mnt / 30 mnt / 1 jam / sampai dihentikan**. Orang lain mengambil sendiri; tidak ada yang dikirim ke siapa pun.
+  - Siapa boleh mengambil: **Perangkat tepercaya saja** (bawaan) · **Semua yang ada di Wi-Fi ini** · **Dengan kode** 4 angka (diumumkan lisan; tepercaya tidak perlu kode; 5× salah = diblok sebentar).
+  - Kartu "Sedang dibagikan": sisa waktu, siapa mengambil, **+10 mnt / + Tambah / Hentikan**, QR + alamat `…:8000/bagi` untuk teman tanpa aplikasi (iPhone juga bisa).
+  - File dari jendela DropBridge dibagikan langsung dari tempatnya (tidak disalin); dari browser biasa disalin sementara ke `data/share` dan dihapus saat berhenti. **File asli tidak pernah dihapus.**
+- **Terima › Dibagikan di sekitar**: laptop lain yang sedang membagikan muncul di sini → **Lihat** (salin teks, unduh satu-satu) atau **Unduh semua**. Unduhan masuk ke folder baru **Dibagikan › nama perangkat** di lokasi simpan; folder lain tidak disentuh.
+- Perbaikan: kotak **Baru masuk** di Terima laptop kosong sejak 4.2.14 bila ada kiriman (sisa bug bahasa).
+- HP: belum ikut (tahap 2, 4.3.x). Android hanya naik nomor versi.
 
 ## Bahasa English di HP (PC 4.2.15 · Android 4.2.15)
 
@@ -507,7 +517,7 @@ PC-App/
   lalu kirim token yang dikembalikan sebagai header `Authorization: Bearer <token>`.
 
 ### Rencana berikutnya
-Lihat `PEKERJAAN_TERTUNDA.md`: TLS antar-aplikasi (4.3, ditunda selama dipakai di Wi-Fi kantor/hotspot sendiri) dan
+Lihat `PEKERJAAN_TERTUNDA.md`: TLS antar-aplikasi (4.4, ditunda selama dipakai di Wi-Fi kantor/hotspot sendiri) dan
 perapian `Web/app.js` + `BrowseActivity.kt`. Prioritas sekarang: uji 4.2.x di perangkat sungguhan.
 
 ## Simpan langsung ke OneDrive (atau folder lain)
@@ -547,7 +557,7 @@ Kirim otomatis di latar belakang memakai data seluler hanya jika "Boleh pakai da
 - **Hapus = Recycle Bin / Tempat Sampah**: file atau folder yang dihapus dari HP masih bisa dikembalikan dari PC.
 - Jaringan lokal saja. **Jangan** membuka port ini ke internet (port forwarding) tanpa HTTPS dan pengamanan tambahan.
 - Koneksi memakai HTTP biasa, jadi PIN dan isi kiriman tidak dienkripsi di dalam Wi-Fi. Pakai Wi-Fi rumah atau
-  kantor yang dipercaya, jangan Wi-Fi publik (lewat Tailscale sudah terenkripsi). TLS direncanakan (4.3).
+  kantor yang dipercaya, jangan Wi-Fi publik (lewat Tailscale sudah terenkripsi). TLS direncanakan (4.4).
 - **Perangkat beraplikasi (4.x)** disambung sekali dengan kode 4 angka yang sama di dua layar, dengan hak per perangkat.
   Sejak 4.2.10, sebelum rahasia sambungan dikirim, perangkat tujuan harus membuktikan identitasnya, jadi perangkat lain
   di Wi-Fi yang sama tidak bisa menyamar. Kiriman dari perangkat belum dikenal selalu ditanya dan dibatasi 2 GB.

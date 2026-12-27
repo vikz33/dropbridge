@@ -55,6 +55,11 @@ EN = {
     "Server DropBridge gagal jalan.\n\nDetail di {log}": "The DropBridge server failed to start.\n\nDetails in {log}",
     "Jendela DropBridge tidak bisa dibuka (WebView2/WebKitGTK tidak tersedia?).\nDropBridge tetap jalan dan dibuka di browser.":
         "The DropBridge window could not open (WebView2/WebKitGTK missing?).\nDropBridge keeps running and opens in the browser.",
+    # 4.3 Bagikan ke sekitar
+    "Dibagikan": "Shared",
+    "Perangkat": "Device",
+    "Laptop ini": "This laptop",
+    "Browser": "Browser",
 }
 
 

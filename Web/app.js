@@ -461,7 +461,7 @@
     $('#pageKirim').hidden = page !== 'kirim';
     placeUploads(page);
     applyLapNav();
-    if (page === 'recv') { $('#qrOff').hidden = !!urls.length; renderAddr(); recvSig = ''; loadRecv().catch(() => {}); renderRecvMe(); lapPeers().then(renderRecvMe).catch(() => {}); }
+    if (page === 'recv') { $('#qrOff').hidden = !!urls.length; renderAddr(); recvSig = ''; loadRecv().catch(() => {}); shareSig = ''; loadShare().catch(() => {}); renderRecvMe(); lapPeers().then(renderRecvMe).catch(() => {}); }
     if (page === 'kirim') { renderKirim(); lapPeers().then(renderKirim).catch(() => {}); }
     $('#pageWelcome').hidden = page !== 'welcome';
     if (page === 'welcome') loadStorage();
@@ -2183,8 +2183,8 @@
     } catch (err) { toast(err.message, 'err'); }
   });
 
-  const ago = (t) => {
-    const s = Math.max(0, Math.round(Date.now() / 1000 - t));
+  const ago = (ts) => {
+    const s = Math.max(0, Math.round(Date.now() / 1000 - ts));
     if (s < 60) return t('baru saja');
     if (s < 3600) return Math.floor(s / 60) + t(' menit lalu');
     if (s < 86400) return Math.floor(s / 3600) + t(' jam lalu');
@@ -2331,6 +2331,229 @@
     });
     $('#recvAsks').replaceChildren(...cards);
   }
+
+  // ---------- 4.3 Bagikan ke sekitar (papan 61–65) ----------
+  const IC_FILE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
+  const IC_TXT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M5 11h14M5 16h9"/></svg>';
+  const IC_DL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+  const IC_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const svgEl = (html) => { const s = el('span', { class: 'si-ic', 'aria-hidden': 'true' }); s.innerHTML = html; return s; };
+  const iconBtn = (html, label, onclick) => { const b = el('button', { class: 'iconbtn plain', type: 'button', 'aria-label': label, title: label, onclick }); b.innerHTML = html; return b; };
+  const MODE_LABEL = { trusted: 'Tepercaya saja', all: 'Semua di Wi-Fi ini', code: 'Dengan kode' };
+  let shareMine = { state: 'none' };
+  let shareNear = { shares: [], jobs: [] };
+  let shareEnd = 0;          // waktu berakhir (ms, jam browser) untuk hitung mundur
+  let shareSig = '';
+  let shareMin = 10;
+  const shareCodes = {};     // kode yang sudah dimasukkan per perangkat
+  let svPid = '';
+  let svData = null;
+
+  const mmss2 = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  const leftWords = (s) => (s == null ? t('sampai dihentikan') : T`sisa ${Math.max(1, Math.ceil(s / 60))} mnt`);
+  const countWords = (files, texts) => [files ? T`${files} file` : '', texts ? T`${texts} teks` : ''].filter(Boolean).join(' + ');
+
+  async function loadShare() {
+    if (!lapMode()) return;
+    const [mine, near] = await Promise.all([api('/api/share'), api('/api/share/nearby')]);
+    shareMine = mine;
+    shareNear = near;
+    shareEnd = mine.left == null ? 0 : Date.now() + mine.left * 1000;
+    // sisa waktu berubah tiap detik: dibulatkan per menit supaya daftar tidak digambar ulang terus (hitung mundur lewat tickShare)
+    const sig = JSON.stringify([mine, near], (k, v) => (k === 'left' && typeof v === 'number' ? Math.ceil(v / 60) : v));
+    if (sig === shareSig) return;
+    shareSig = sig;
+    renderShareMine();
+    renderShareNear();
+    if ($('#shareDlg').open) renderShareDraft();
+  }
+  function tickShare() {
+    if (shareMine.state !== 'active') return;
+    if (!shareEnd) { $('#shareLeft').textContent = t('Sampai dihentikan'); return; }
+    const s = Math.max(0, Math.round((shareEnd - Date.now()) / 1000));
+    $('#shareLeft').textContent = T`sisa ${mmss2(s)}`;
+    if (s === 0) loadShare().catch(() => {});
+  }
+  setInterval(tickShare, 1000);
+
+  function itemRow(it, right) {
+    const sub = it.kind === 'text' ? t('Teks') : fmtSize(it.size) + (it.taken ? ' · ' + T`diambil ${it.taken}×` : '');
+    return el('div', { class: 'share-item' }, svgEl(it.kind === 'text' ? IC_TXT : IC_FILE),
+      el('span', { class: 'hd-tx' }, el('b', { text: it.name }), el('small', { class: 'muted', text: sub })), right || null);
+  }
+  function renderShareMine() {
+    const m = shareMine;
+    const on = m.state === 'active';
+    $('#shareMine').hidden = !on;
+    $('#shareBtn').hidden = on;
+    if (!on) return;
+    $('#shareSub').textContent = [t(MODE_LABEL[m.mode]), countWords(m.files, m.texts), m.total ? fmtSize(m.total) : ''].filter(Boolean).join(' · ');
+    $('#shareMore').hidden = m.left == null;
+    $('#shareItems').replaceChildren(...m.items.map((it) => itemRow(it)));
+    $('#shareTakers').replaceChildren(...(m.takers.length ? [el('span', { class: 'cap', text: T`YANG MENGAMBIL · ${m.takers.length}` })] : []),
+      ...m.takers.map((tk) => el('div', { class: 'share-taker' }, el('b', { text: tk.name }),
+        el('small', { text: tk.got ? (tk.got >= m.files ? T`Semua (${m.files} file) · selesai` : T`${tk.got} dari ${m.files} file`) : t('Melihat daftar') }))));
+    const url = (urls[0] || location.origin).replace(/\/$/, '') + '/bagi';
+    $('#shareQr').src = '/api/qr?share=1&v=' + enc(m.id + (m.code || ''));
+    $('#shareCodeTx').replaceChildren(...(m.code ? [el('span', { class: 'cap', text: t('KODE') }), el('b', { class: 'share-code-big', text: m.code })] : []));
+    $('#shareUrlTx').replaceChildren(t('Teman tanpa aplikasi: scan QR ini, atau buka '), el('b', { text: url.replace(/^https?:\/\//, '') }),
+      m.mode === 'trusted' ? t(' (hanya HP yang sudah diizinkan masuk).') : '.');
+    tickShare();
+  }
+  function renderShareNear() {
+    const list = shareNear.shares || [];
+    const jobs = Object.fromEntries((shareNear.jobs || []).map((j) => [j.id, j]));
+    $('#shareNear').hidden = !list.length && !(shareNear.jobs || []).length;
+    const rows = list.map((s) => {
+      const j = jobs[s.id];
+      let sub = [countWords(s.files, s.texts), s.total ? fmtSize(s.total) : '', s.need_code ? t('perlu kode') : leftWords(s.left)].filter(Boolean).join(' · ');
+      const btns = [el('button', { class: 'btn small primary', type: 'button', text: s.need_code && !shareCodes[s.id] ? t('Masukkan kode') : t('Lihat'), onclick: () => openShareView(s) })];
+      if (j && j.state === 'run') sub = T`Mengunduh ${j.done} dari ${j.count} · ${j.total ? Math.floor(j.bytes * 100 / j.total) : 0}%`;
+      else if (s.files && (!s.need_code || shareCodes[s.id])) btns.push(el('button', { class: 'btn small', type: 'button', text: t('Unduh semua'), onclick: () => shareFetch(s.id, []) }));
+      const row = el('div', { class: 'dev-row share-row' }, el('span', { class: 'hd-tx' }, el('b', { text: s.name }), el('small', { class: 'muted', text: sub })),
+        el('span', { class: 'dev-btns' }, ...btns));
+      return row;
+    });
+    for (const j of shareNear.jobs || []) {
+      if (j.state === 'run') continue;
+      rows.push(el('a', { class: 'dev-row share-row recv-row', href: '#/f/' + enc(j.folder) },
+        el('span', { class: 'hd-tx' }, el('b', { class: j.state === 'done' ? 'ok' : '', text: j.state === 'done' ? T`✓ ${j.done} file dari ${j.name}` : T`${j.done} dari ${j.count} file dari ${j.name}` }),
+          el('small', { class: j.state === 'done' ? 'muted' : 'error', text: j.state === 'done' ? pathLabel(j.folder) : t(j.error || 'Sebagian gagal diunduh.') })),
+        el('span', { class: 'btn small', text: t('Buka') })));
+    }
+    $('#shareNearList').replaceChildren(...rows);
+  }
+
+  // Pemilik: susun lalu mulai
+  function renderShareDraft() {
+    const m = shareMine;
+    const active = m.state === 'active';
+    $('#shareTitle').textContent = active ? t('Tambah ke yang dibagikan') : t('Bagikan ke sekitar');
+    $('#shareSetup').hidden = active;
+    const items = m.state === 'none' ? [] : m.items;
+    $('#shareDraft').replaceChildren(...items.map((it) => itemRow(it, iconBtn(IC_X, t('Hapus'), async () => {
+      shareMine = await api('/api/share/items/' + enc(it.id), { method: 'DELETE' });
+      shareSig = ''; renderShareDraft(); renderShareMine();
+    }))));
+    $('#shareGo').disabled = !items.length;
+  }
+  function openShareDlg() {
+    $('#shareTextForm').hidden = true;
+    renderShareDraft();
+    $('#shareDlg').showModal();
+  }
+  async function sharePick() {
+    const pw = window.pywebview && window.pywebview.api;
+    if (pw && pw.pick_files) {
+      let items = null;
+      try { items = await pw.pick_files(); } catch { items = null; }
+      if (items) {
+        if (items.length) shareMine = await api('/api/share/local', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tokens: items.map((x) => x.token) }) });
+        shareSig = ''; renderShareDraft(); renderShareMine();
+        return;
+      }
+    }
+    $('#sharePicker').click();
+  }
+  $('#sharePicker').addEventListener('change', async (e) => {
+    const list = Array.from(e.target.files || []);
+    e.target.value = '';
+    for (let i = 0; i < list.length; i++) {
+      if (list.length > 1) toast(T`Menyiapkan ${i + 1} dari ${list.length}…`);
+      try {
+        shareMine = await api('/api/share/upload', { method: 'POST', headers: { 'x-name': enc(list[i].name) }, body: list[i] });
+      } catch (err) { toast(err.message, 'err'); break; }
+    }
+    shareSig = ''; renderShareDraft(); renderShareMine();
+  });
+  $('#shareBtn').addEventListener('click', openShareDlg);
+  $('#shareAdd').addEventListener('click', openShareDlg);
+  $('#shareClose').addEventListener('click', () => $('#shareDlg').close());
+  $('#shareAddF').addEventListener('click', () => sharePick().catch((err) => toast(err.message, 'err')));
+  $('#shareAddT').addEventListener('click', () => { $('#shareTextForm').hidden = false; $('#shareText').focus(); });
+  $('#shareTextForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('#shareText').value.trim();
+    if (!text) return;
+    try {
+      shareMine = await api('/api/share/text', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ text }) });
+      $('#shareText').value = '';
+      $('#shareTextForm').hidden = true;
+      shareSig = ''; renderShareDraft(); renderShareMine();
+    } catch (err) { toast(err.message, 'err'); }
+  });
+  for (const b of $$('.share-dur button')) b.addEventListener('click', () => {
+    shareMin = +b.dataset.min;
+    for (const x of $$('.share-dur button')) x.setAttribute('aria-pressed', String(x === b));
+  });
+  $('#shareGo').addEventListener('click', async () => {
+    const mode = ($('input[name="shareMode"]:checked') || {}).value || 'trusted';
+    try {
+      shareMine = await api('/api/share/start', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ mode, minutes: shareMin }) });
+      shareEnd = shareMine.left == null ? 0 : Date.now() + shareMine.left * 1000;
+      $('#shareDlg').close();
+      shareSig = ''; renderShareMine();
+      toast(mode === 'code' ? T`Dibagikan · kode ${shareMine.code}` : 'Dibagikan ke sekitar');
+    } catch (err) { toast(err.message, 'err'); }
+  });
+  $('#shareMore').addEventListener('click', async () => {
+    try { shareMine = await api('/api/share/extend', { method: 'POST', headers: JSON_HEADERS, body: '{"minutes":10}' }); shareEnd = Date.now() + shareMine.left * 1000; shareSig = ''; renderShareMine(); } catch (err) { toast(err.message, 'err'); }
+  });
+  $('#shareStop').addEventListener('click', async () => {
+    try { shareMine = await api('/api/share/stop', { method: 'POST' }); shareSig = ''; renderShareMine(); toast('Berhenti dibagikan'); } catch (err) { toast(err.message, 'err'); }
+  });
+
+  // Penerima: lihat isi, salin teks, unduh
+  async function openShareView(s) {
+    svPid = s.id;
+    svData = null;
+    $('#svTitle').textContent = s.name;
+    $('#svSub').textContent = [t(MODE_LABEL[s.mode]), leftWords(s.left)].join(' · ');
+    $('#svErr').hidden = true;
+    $('#svList').replaceChildren();
+    $('#svAll').hidden = true;
+    $('#svCodeForm').hidden = !(s.need_code && !shareCodes[s.id]);
+    if (!$('#shareView').open) $('#shareView').showModal();
+    if ($('#svCodeForm').hidden) await loadShareView();
+    else { $('#svCode').value = ''; $('#svCode').focus(); }
+  }
+  async function loadShareView() {
+    try {
+      svData = await api(`/api/share/peer/${enc(svPid)}?code=${enc(shareCodes[svPid] || '')}`);
+    } catch (err) {
+      if (err.status === 401 || err.status === 403 || err.status === 429) { delete shareCodes[svPid]; $('#svCodeForm').hidden = false; }
+      $('#svErr').textContent = err.message;
+      $('#svErr').hidden = false;
+      return;
+    }
+    $('#svCodeForm').hidden = true;
+    $('#svErr').hidden = true;
+    const files = svData.items.filter((i) => i.kind === 'file');
+    $('#svList').replaceChildren(...svData.items.map((it) => it.kind === 'text'
+      ? el('div', { class: 'share-txt' }, el('div', { class: 'st-head' }, svgEl(IC_TXT), el('b', { text: t('Teks') }),
+        el('button', { class: 'btn small primary', type: 'button', text: t('Salin'), onclick: async () => toast((await copyText(it.text)) ? 'Teks disalin' : 'Gagal menyalin', '') })),
+        el('pre', {}, linkify(it.text)))
+      : itemRow(it, iconBtn(IC_DL, t('Unduh'), () => shareFetch(svPid, [it.id])))));
+    $('#svAll').hidden = !files.length;
+    $('#svAll').textContent = T`Unduh semua (${files.length} file)`;
+  }
+  async function shareFetch(pid, ids) {
+    try {
+      const j = await api(`/api/share/peer/${enc(pid)}/fetch`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ ids, code: shareCodes[pid] || '' }) });
+      toast(T`Mengunduh ke ${pathLabel(j.folder)}`);
+      shareSig = '';
+      loadShare().catch(() => {});
+    } catch (err) { toast(err.message, 'err'); }
+  }
+  $('#svCodeForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const c = $('#svCode').value.trim();
+    if (!/^\d{4}$/.test(c)) { $('#svErr').textContent = t('Kode berisi 4 angka.'); $('#svErr').hidden = false; return; }
+    shareCodes[svPid] = c;
+    loadShareView();
+  });
+  $('#svAll').addEventListener('click', () => shareFetch(svPid, []));
+  $('#svClose').addEventListener('click', () => $('#shareView').close());
   $('#recvOpen').addEventListener('click', () => openExplorer(''));
   for (const b of $$('.recv-unk button')) b.addEventListener('click', async () => {
     const on = b.dataset.unk === '1';
@@ -2340,7 +2563,7 @@
       toast(on ? t('Kiriman dari yang belum dikenal akan ditanyakan') : t('Kiriman dari yang belum dikenal ditolak'));
     } catch (err) { toast(err.message, 'err'); }
   });
-  setInterval(() => { if (route.type === 'recv' && !document.hidden) { loadRecv().catch(() => {}); checkPrompts().catch(() => {}); } }, 2000);
+  setInterval(() => { if (route.type === 'recv' && !document.hidden) { loadRecv().catch(() => {}); loadShare().catch(() => {}); checkPrompts().catch(() => {}); } }, 2000);
 
   // Kirim: pilih dulu, lalu ketuk (atau tarik ke) perangkat
   var staged = [];

@@ -139,9 +139,29 @@
         </div>
         <p class="muted small">Tepercaya selalu langsung masuk.</p>
         <p class="recv-hint small">Dari HP/laptop beraplikasi: pengirim cukup buka Kirim lalu pilih <b id="recvHintName">laptop ini</b>. Tidak perlu apa-apa di sini.</p>
+        <button id="shareBtn" class="btn primary share-btn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg>Bagikan ke sekitar…</button>
+        <p class="muted small">Taruh file atau teks di Wi-Fi ini selama beberapa menit; orang lain mengambil sendiri.</p>
       </section>
       <section class="recv-side">
         <div id="recvAsks" class="recv-asks"></div>
+        <section id="shareMine" class="card share-mine" hidden>
+          <div class="dev-head"><h2>Sedang dibagikan dari laptop ini</h2><span id="shareLeft" class="share-left"></span></div>
+          <p id="shareSub" class="muted small"></p>
+          <div id="shareItems" class="share-items"></div>
+          <div class="share-acts">
+            <button id="shareMore" class="btn small" type="button">+10 mnt</button>
+            <button id="shareAdd" class="btn small" type="button">+ Tambah</button>
+            <span class="grow"></span>
+            <button id="shareStop" class="btn small danger" type="button">Hentikan</button>
+          </div>
+          <div id="shareTakers" class="share-takers"></div>
+          <div class="share-qr"><img id="shareQr" width="96" height="96" alt="QR"><p class="muted small"><span id="shareCodeTx"></span><span id="shareUrlTx"></span></p></div>
+        </section>
+        <section id="shareNear" class="card share-near" hidden>
+          <div class="dev-head"><h2>Dibagikan di sekitar</h2></div>
+          <div id="shareNearList" class="dev-list"></div>
+          <p class="muted small">Tidak ada yang masuk sendiri. Unduhan masuk ke folder <b>Dibagikan › nama perangkat</b>.</p>
+        </section>
         <div class="card recv-store">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
           <span class="hd-tx"><small class="muted">Disimpan di</small><b id="recvDir" class="mono"></b></span>
@@ -572,6 +592,50 @@
         <button class="btn primary" type="submit">Buat</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="shareDlg" class="sheet share-dlg" aria-labelledby="shareTitle">
+    <div class="dlg-body">
+      <div class="sheet-head"><h3 id="shareTitle">Bagikan ke sekitar</h3><button id="shareClose" class="linkbtn" type="button">Tutup</button></div>
+      <div id="shareDraft" class="share-items"></div>
+      <div class="share-add"><button id="shareAddF" class="linkbtn inline" type="button">+ Tambah file</button><button id="shareAddT" class="linkbtn inline" type="button">+ Tambah teks</button></div>
+      <form id="shareTextForm" class="share-text" hidden>
+        <textarea id="shareText" rows="3" placeholder="Mis. sandi Wi-Fi tamu, alamat, tautan rapat…" aria-label="Teks yang dibagikan"></textarea>
+        <button class="btn small primary" type="submit">Tambahkan</button>
+      </form>
+      <div id="shareSetup">
+        <h4 class="cap">SIAPA YANG BOLEH MENGAMBIL</h4>
+        <div class="share-modes" role="radiogroup" aria-label="Siapa yang boleh mengambil">
+          <label class="share-mode"><input type="radio" name="shareMode" value="trusted" checked><span><b>Perangkat tepercaya saja</b><small>Yang sudah tersambung dengan laptop ini (bawaan, paling aman)</small></span></label>
+          <label class="share-mode"><input type="radio" name="shareMode" value="all"><span><b>Semua yang ada di Wi-Fi ini</b><small>Siapa pun dengan DropBridge atau browser di jaringan ini</small><small class="warn">Di Wi-Fi kantor/umum, orang lain ikut melihat</small></span></label>
+          <label class="share-mode"><input type="radio" name="shareMode" value="code"><span><b>Dengan kode</b><small>Hanya yang memasukkan kode 4 angka · umumkan lisan, mis. di rapat</small></span></label>
+        </div>
+        <h4 class="cap">SELAMA</h4>
+        <div class="seg seg-text share-dur" role="group" aria-label="Lama dibagikan">
+          <button type="button" data-min="10" aria-pressed="true">10 mnt</button>
+          <button type="button" data-min="30" aria-pressed="false">30 mnt</button>
+          <button type="button" data-min="60" aria-pressed="false">1 jam</button>
+          <button type="button" data-min="0" aria-pressed="false">Sampai dihentikan</button>
+        </div>
+        <p class="muted small">File tetap di laptop ini, tidak dikirim ke siapa pun. Orang lain mengambil sendiri bila mau. Waktu habis = berhenti dibagikan; file asli tidak dihapus.</p>
+        <button id="shareGo" class="btn primary share-go" type="button">Mulai bagikan</button>
+      </div>
+      <input id="sharePicker" type="file" multiple hidden>
+    </div>
+  </dialog>
+
+  <dialog id="shareView" class="sheet share-dlg" aria-labelledby="svTitle">
+    <div class="dlg-body">
+      <div class="sheet-head"><h3 id="svTitle">Dibagikan</h3><button id="svClose" class="linkbtn" type="button">Tutup</button></div>
+      <p id="svSub" class="muted small"></p>
+      <form id="svCodeForm" class="share-code" hidden>
+        <input id="svCode" inputmode="numeric" maxlength="4" placeholder="Kode 4 angka" aria-label="Kode 4 angka" autocomplete="off">
+        <button class="btn primary" type="submit">Buka</button>
+      </form>
+      <p id="svErr" class="error" hidden></p>
+      <div id="svList" class="share-items"></div>
+      <button id="svAll" class="btn primary share-go" type="button" hidden></button>
+    </div>
   </dialog>
 
   <dialog id="pickDlg" class="sheet pick-dlg" aria-labelledby="pickTitle">

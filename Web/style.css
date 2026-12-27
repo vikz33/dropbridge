@@ -905,3 +905,53 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 }
 @media (max-width: 699px) { .nav-row { display: none !important; } }
 .theme-row > b { white-space: nowrap; }
+
+/* 4.3 Bagikan ke sekitar (papan 61–65) */
+.share-btn { margin-top: 14px; gap: 8px; }
+.share-mine { padding: 14px 16px; display: grid; gap: 10px; border-color: var(--accent); }
+.share-left { font-size: 13px; font-weight: 800; color: var(--on-accent-soft); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.share-mine p { margin: 0; }
+.share-items { display: grid; gap: 6px; }
+.share-items:empty { display: none; }
+.share-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.share-item .si-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.share-item .hd-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.share-item .hd-tx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-item .iconbtn { flex: none; }
+.share-txt { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 8px; }
+.share-txt .st-head { display: flex; align-items: center; gap: 8px; }
+.share-txt .st-head b { flex: 1; }
+.share-txt pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 14px; line-height: 1.45; background: var(--soft); border-radius: 10px; padding: 10px; max-height: 220px; overflow: auto; }
+.share-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.share-acts .grow { flex: 1; }
+.share-takers { display: grid; gap: 4px; }
+.share-takers:empty { display: none; }
+.share-taker { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.share-taker small { color: var(--muted); }
+.share-qr { display: flex; gap: 14px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
+.share-qr img { flex: none; border-radius: 8px; background: #fff; }
+.share-qr b { user-select: all; }
+.share-code-big { display: block; font-size: 22px; letter-spacing: .2em; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+.share-near { padding: 12px 14px; display: grid; gap: 10px; }
+.share-near p { margin: 0; }
+.share-row .dev-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.share-row .ok { color: var(--ok, #15803D); font-weight: 700; }
+.share-dlg .dlg-body { display: grid; gap: 12px; }
+.share-dlg h4.cap { margin-top: 4px; }
+.share-add { display: flex; gap: 18px; }
+.share-text { display: grid; gap: 8px; }
+.share-text textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.share-text .btn { justify-self: end; }
+.share-modes { display: grid; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.share-mode { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; cursor: pointer; }
+.share-mode + .share-mode { border-top: 1px solid var(--line); }
+.share-mode input { margin-top: 3px; accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
+.share-mode span { display: grid; gap: 2px; }
+.share-mode small { color: var(--muted); font-size: 12px; }
+.share-mode small.warn { color: var(--warning); font-weight: 600; }
+.share-mode:has(input:checked) { background: var(--accent-soft); }
+.share-dur { display: flex; width: 100%; box-sizing: border-box; }
+.share-dur button { flex: 1; }
+.share-go { width: 100%; height: 48px; }
+.share-code { display: flex; gap: 8px; }
+.share-code input { flex: 1; font-size: 20px; letter-spacing: .3em; text-align: center; }

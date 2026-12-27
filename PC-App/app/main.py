@@ -12,7 +12,7 @@ from .config import os_label, settings
 from .version import VERSION
 from .netinfo import is_tailscale, lan_urls, remote_urls, tailscale_name
 from .peer import core as peer_core, sendq
-from .routes import clipboard, dbp, files, folders, outbox, peers, update
+from .routes import clipboard, dbp, files, folders, outbox, peers, share as share_routes, update
 from .services import thumbs
 from .services.storage import StorageError, storage
 from .routes import system
@@ -59,7 +59,7 @@ async def guard(request: Request, call_next):
     if settings.lan_only and not _is_local(client):
         return JSONResponse({"detail": "Hanya bisa diakses dari jaringan lokal."}, status_code=403)
 
-    if request.method == "POST" and request.url.path in ("/api/files/upload", "/api/files/upload-raw", "/api/peers/send"):
+    if request.method == "POST" and request.url.path in ("/api/files/upload", "/api/files/upload-raw", "/api/peers/send", "/api/share/upload"):
         try:
             length = int(request.headers.get("content-length", "0"))
         except ValueError:
@@ -120,7 +120,7 @@ def _from_this_pc(request: Request) -> bool:
 
 
 @app.get("/api/qr")
-def qr_code(request: Request, i: int = 0, pin: int = 0, remote: int = 0, apk: int = 0):
+def qr_code(request: Request, i: int = 0, pin: int = 0, remote: int = 0, apk: int = 0, share: int = 0):
     """Kode QR (SVG) berisi alamat PC ini. Dari PC sendiri, bisa sekalian memuat PIN agar HP langsung masuk."""
     try:
         import segno
@@ -130,7 +130,11 @@ def qr_code(request: Request, i: int = 0, pin: int = 0, remote: int = 0, apk: in
     if not urls:
         return JSONResponse({"detail": "Alamat PC tidak terdeteksi."}, status_code=404)
     text = urls[i] if 0 <= i < len(urls) else urls[0]
-    if apk:
+    if share:
+        from . import share as sharing  # 4.3: halaman /bagi; kode ikut di QR (hanya dari layar laptop ini)
+        code = sharing.owner_view().get("code") if _from_this_pc(request) else ""
+        text = text.rstrip("/") + "/bagi" + (f"?k={code}" if code else "")
+    elif apk:
         text = text.rstrip("/") + "/api/app/android"  # HP langsung mengunduh APK dari PC ini
     elif pin and _from_this_pc(request):
         text = text.rstrip("/") + "/?pin=" + settings.pin
@@ -147,6 +151,7 @@ app.include_router(system.router)
 app.include_router(outbox.router)
 app.include_router(dbp.router)
 app.include_router(peers.router)
+app.include_router(share_routes.router)  # 4.3 Bagikan ke sekitar
 sendq.start()  # antrean kirim ke perangkat lain (dbp/1)
 update.start()  # cek pembaruan berkala di latar belakang
 app.include_router(update.router)

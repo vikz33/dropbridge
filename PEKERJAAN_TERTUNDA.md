@@ -1,6 +1,6 @@
 # DropBridge — Pekerjaan Tertunda (detail teknis)
 
-> Per **27 Desember 2026**, versi terakhir **PC 4.2.15 · Android 4.2.15**.
+> Per **27 Desember 2026**, versi terakhir **PC 4.3.0 · Android 4.3.0**.
 > Kedua pekerjaan di bawah **sengaja ditunda** oleh pemilik. Tidak ada yang rusak tanpa keduanya.
 > Kerjakan hanya bila pemicunya terjadi atau pemilik meminta. Baca juga `RINGKASAN_PROYEK.md` (aturan kerja, bagian 0)
 > dan `design/protocol.md` (protokol `dbp/1`).
@@ -8,13 +8,13 @@
 | # | Pekerjaan | Pemicu untuk mulai | Perkiraan | Versi |
 |---|---|---|---|---|
 | T1 | Enkripsi TLS antar-aplikasi | Aplikasi akan dipakai di Wi-Fi umum / Wi-Fi bersama dengan orang luar | PC 1–2 hari, Android 2–3 hari, uji 1 hari | 4.3 |
-| T2 | Perapian dua file terbesar (`Web/app.js`, `BrowseActivity.kt`) | Masa tenang setelah uji gudang 4.2.15, atau sebelum fitur besar di tab File / web | 1–2 hari | ikut rilis berikutnya |
+| T2 | Perapian dua file terbesar (`Web/app.js`, `BrowseActivity.kt`) | Masa tenang setelah uji gudang 4.3.0, atau sebelum fitur besar di tab File / web | 1–2 hari | ikut rilis berikutnya |
 
 ---
 
-## T1. Enkripsi TLS antar-aplikasi (4.3)
+## T1. Enkripsi TLS antar-aplikasi (4.4)
 
-### Kondisi sekarang (4.2.15)
+### Kondisi sekarang (4.3.0)
 
 - Semua lalu lintas `dbp/1` (laptop↔laptop, HP↔laptop, HP↔HP) memakai **HTTP biasa** di port server (laptop `8000`,
   HP `8100–8110`). Browser tanpa aplikasi juga HTTP (laptop `8000`, mode host HP `8080–8090`).
@@ -69,7 +69,7 @@
 6. **Sambung baru mengikat kunci.** Rumus kode 4 angka ditambah sidik jari:
    `int(sha256(sort(idA,idB) + nonceA + nonceB + sort(fpA,fpB))[0:8], 16) % 10000`. Hanya dipakai bila kedua sisi
    `tls:true` (tanda di `pair/start`), supaya tetap bisa menyambung dengan perangkat lama.
-7. **Peralihan.** 4.3 tetap bicara dengan 4.2.x lewat HTTP + bukti identitas. Rahasia Bearer bisa dibiarkan (sudah
+7. **Peralihan.** 4.4 tetap bicara dengan 4.2.x/4.3 lewat HTTP + bukti identitas. Rahasia Bearer bisa dibiarkan (sudah
    terlindung TLS) — tidak perlu menyambung ulang siapa pun.
 
 ### Alternatif lebih ringan (opsi B, hanya bila butuh cepat)
@@ -147,9 +147,14 @@ ganti daftar/ikon, lihat foto, unduh, bagikan, buat folder, tanda "sudah di HP",
 
 ---
 
+## Bagikan ke sekitar: tahap berikut (disetujui, papan 61–66)
+
+- **Tahap 2 (HP)**: HP sebagai pembagi (layar 61–62, juga dari menu Bagikan Android, layanan latar + notifikasi +10 mnt / Hentikan, batas 2 GB) dan penerima (bagian "Dibagikan di sekitar" di tab Terima, layar isi 63–64; foto → Galeri, file → Download › DropBridge, teks Salin). Jalur sama dengan laptop: `hello.share`, `GET /dbp/1/share`, `GET /dbp/1/share/{item}` (`design/protocol.md` 5.6); halaman tamu HP ikut bisa membagikan.
+- **Tahap 3 (Terima 10 menit)**: HP "Terima walau aplikasi ditutup: Saat dibuka · 10 menit · Selalu", notifikasi +10 mnt / Hentikan, pengirim melihat "menerima sampai …"; waktu habis → kiriman yang belum sampai masuk titip/antrean.
+
 ## Lain-lain yang bisa dipertimbangkan (belum diusulkan resmi)
 
 - **Tes otomatis di sisi HP.** Sekarang hanya laptop yang punya tes (`tools/test_*.py`). Langkah murah: tes JVM biasa
   untuk logika murni (`Peer.code`, `Peer.proof`, penamaan file) tanpa emulator.
-- **Uji gudang 4.2.5–4.2.15** di perangkat sungguhan (lihat `RINGKASAN_PROYEK.md` bagian 9) — prioritas pertama sebelum
+- **Uji gudang 4.2.5–4.3.0** di perangkat sungguhan (lihat `RINGKASAN_PROYEK.md` bagian 9) — prioritas pertama sebelum
   pekerjaan apa pun di atas.

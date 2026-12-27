@@ -62,9 +62,27 @@ def my_name() -> str:
 
 
 def me() -> dict:
-    return {"dbp": DBP, "id": settings.device_id, "name": my_name(), "kind": "laptop",
-            "os": os_label().lower(), "app": VERSION, "port": settings.port, "tls": False,
-            "pc_id": settings.pc_id}
+    out = {"dbp": DBP, "id": settings.device_id, "name": my_name(), "kind": "laptop",
+           "os": os_label().lower(), "app": VERSION, "port": settings.port, "tls": False,
+           "pc_id": settings.pc_id}
+    from .. import share  # 4.3: ringkasan "sedang membagikan" ikut diumumkan
+    sh = share.summary()
+    if sh:
+        out["share"] = sh
+    return out
+
+
+def _clean_share(raw) -> dict | None:
+    """4.3: ringkasan pembagian dari siaran perangkat lain (hanya angka dan pilihan yang dikenal)."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        left = raw.get("left")
+        return {"sid": str(raw.get("sid") or "")[:24], "n": max(0, int(raw.get("n") or 0)), "tx": max(0, int(raw.get("tx") or 0)),
+                "left": None if left is None else max(0, int(left)), "total": max(0, int(raw.get("total") or 0)),
+                "mode": raw.get("mode") if raw.get("mode") in ("trusted", "all", "code") else "trusted"}
+    except (TypeError, ValueError):
+        return None
 
 
 # ---------- Tepercaya ----------
@@ -181,7 +199,8 @@ def note_hello(msg: dict, ip: str) -> None:
     addr = f"{ip}:{port}"
     with _lock:
         _nearby[pid] = {"id": pid, "name": clean_name(str(msg.get("name") or "")) or ip, "kind": str(msg.get("kind") or "laptop"),
-                        "os": str(msg.get("os") or "")[:20], "app": str(msg.get("app") or "")[:20], "addr": addr, "ts": time.time()}
+                        "os": str(msg.get("os") or "")[:20], "app": str(msg.get("app") or "")[:20], "addr": addr, "ts": time.time(),
+                        "share": _clean_share(msg.get("share"))}
         t = _trusted.get(pid)
         changed = bool(t) and (not t.get("addrs") or t["addrs"][0] != addr or t.get("name") != _nearby[pid]["name"])
     # 4.2.10: siaran UDP tidak bisa dipercaya begitu saja (siapa pun bisa mengaku perangkat ini).

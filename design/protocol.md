@@ -1,7 +1,7 @@
 # Protokol DropBridge 4 (`dbp/1`)
 
 > Rancangan, disetujui arahnya 25 Des 2026 (ilustrasi: kanvas "DropBridge 4.0 · Semua perangkat setara",
-> https://claude.ai/artifact/PF7hHJ2uCf8Y9h5EHdyniZ). **Sudah berjalan** di PC + Android 4.0–4.2.15 (bagian 8).
+> https://claude.ai/artifact/PF7hHJ2uCf8Y9h5EHdyniZ). **Sudah berjalan** di PC + Android 4.0–4.3.0 (bagian 8).
 > Laptop: `PC-App/app/routes/dbp.py`, `peer/core.py`, `peer/client.py` · HP: `Peer.kt` (klien), `Recv.kt` (`PeerServer`).
 > Dokumen ini SUMBER TUNGGAL cara perangkat DropBridge saling bicara, seperti `tokens.json` untuk tampilan.
 > PC-App (Python) dan Android (Kotlin) harus mengikuti dokumen ini; ubah dokumen dulu, baru kode.
@@ -31,7 +31,7 @@ Dibuat sekali saat pertama jalan, disimpan di data aplikasi:
 | `os` | `windows` \| `linux` \| `android` |
 | `app` | versi aplikasi, mis. `4.0.0` |
 | `dbp` | versi protokol, sekarang `1` |
-| `fp` | (mulai 4.3) sidik jari SHA-256 sertifikat TLS perangkat, hex |
+| `fp` | (mulai 4.4) sidik jari SHA-256 sertifikat TLS perangkat, hex |
 
 ## 3. Penemuan
 
@@ -138,17 +138,31 @@ Laptop kini juga punya antrean kirim (pengganti outbox model tarik).
 
 Aturan keamanan jalur (tolak `..`, nama tersembunyi, symlink keluar) sama dengan `services/storage.py`.
 
+### 5.6 Bagikan ke sekitar (4.3)
+Perangkat yang membagikan menaruh ringkasan di siaran `hello` (dan `/dbp/1/info`), tanpa isi dan tanpa kode:
+`"share": {"sid", "n": jumlah file, "tx": jumlah teks, "total": byte, "left": detik sisa | null (sampai dihentikan), "mode": "trusted"|"all"|"code"}`.
+
+| Jalur | Siapa boleh |
+|---|---|
+| `GET /dbp/1/share?code=` → `{sid, id, name, kind, mode, left, files, texts, items:[{id, kind:"file"\|"text", name, size, text?}]}` | `trusted`: hanya Tepercaya (Bearer); `all`: siapa pun di LAN; `code`: kode 4 angka, Tepercaya tanpa kode |
+| `GET /dbp/1/share/{item}?code=` (isi file) | sama |
+| Browser: `GET /bagi` (halaman), `GET /api/bagi?code=`, `GET /api/bagi/{item}?code=` | sama; "Tepercaya" = browser yang sudah diizinkan masuk (PIN) |
+
+Galat: `not_sharing` (404), `not_allowed` (403), `need_code` (401), `bad_code` (403), `too_many` (429: 5× salah per alamat = blok 60 dtk;
+40× salah dari semua alamat = kode diganti), `gone` (410, file sudah tidak ada). Waktu habis = berhenti sendiri dan diumumkan.
+Penerima laptop: `/api/share/nearby`, `/api/share/peer/{id}`, `/api/share/peer/{id}/fetch` → folder `Dibagikan/<nama perangkat>`.
+
 ### 5.5 Galat
 Selalu JSON `{"error":"<kode>","message":"<kalimat Bahasa Indonesia>"}`.
 Kode: `not_paired`, `forbidden` (hak kurang), `rejected`, `expired`, `too_many`, `bad_path`, `too_large`, `version` (dbp beda),
 `disk_full` (507, disk penerima hampir penuh, 4.2.10).
 
-## 6. Enkripsi (tahap 4.3, DITUNDA)
+## 6. Enkripsi (tahap 4.4, DITUNDA)
 
 > Ditunda atas keputusan pemilik (26 Des 2026): dipakai di Wi-Fi kantor + hotspot sendiri. Rancangan rinci, pemicu,
 > dan uji: `PEKERJAAN_TERTUNDA.md` bagian T1.
 
-- 4.0–4.2.15: HTTP di LAN; rahasia Bearer terkirim di **setiap** permintaan (terbaca oleh penyadap di Wi-Fi bersama).
+- 4.0–4.3.0: HTTP di LAN; rahasia Bearer terkirim di **setiap** permintaan (terbaca oleh penyadap di Wi-Fi bersama).
   Sejak 4.2.10 penyamaran dicegah oleh bukti identitas (5.1), tetapi isi kiriman belum terenkripsi.
   Lewat Tailscale sudah terenkripsi.
 - 4.3: tiap perangkat punya sertifikat TLS sendiri; `fp` ikut di `hello` dan dikunci saat sambung (tolak bila berubah).
@@ -183,7 +197,8 @@ Sesi ditolak/kedaluwarsa → 401 `not_paired` (HP lalu memakai Sambung biasa).
 | 4.1 | Android sebagai pengirim + penjelajah lewat `dbp/1`; HP 3.x yang sudah dikenal otomatis Tepercaya. |
 | 4.2 | Android menerima (`PeerServer`): HP↔HP, laptop→HP. Jalur lama untuk aplikasi dihapus. |
 | 4.2.5–4.2.15 | Perangkat jadi halaman pertama, titip HP→HP (4.2.8), jalur PIN aplikasi dibuang (4.2.9), bukti identitas + `disk_full` (4.2.10). Daftar kirim: favorit + di sekitar (4.2.13). Endpoint `POST /api/settings/lang` (hanya dari laptop) (4.2.14). |
-| 4.3 | TLS + kunci sidik jari. **Ditunda** (bagian 6). |
+| 4.3 | Bagikan ke sekitar (bagian 5.6): 4.3.0 laptop + halaman `/bagi`; HP menyusul. |
+| 4.4 | TLS + kunci sidik jari. **Ditunda** (bagian 6). |
 | nanti | Opsional: bisa bicara dengan LocalSend (protokolnya terbuka). |
 
 ## 9. Keputusan (25 Des 2026)

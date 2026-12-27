@@ -1,4 +1,4 @@
-"""Memanggil perangkat DropBridge lain lewat dbp/1 (HTTP biasa sampai 4.3)."""
+"""Memanggil perangkat DropBridge lain lewat dbp/1 (HTTP biasa sampai TLS, lihat PEKERJAAN_TERTUNDA T1)."""
 import hmac
 import http.client
 import json

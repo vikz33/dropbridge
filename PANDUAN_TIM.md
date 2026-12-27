@@ -1,8 +1,8 @@
 # DropBridge — Panduan Serah Terima untuk Tim
 
-> Versi yang dibahas: **PC 4.2.15 · Android 4.2.15** (27 Desember 2026).
+> Versi yang dibahas: **PC 4.3.0 · Android 4.3.0** (27 Desember 2026).
 > Repo: `github.com/vikz33/dropbridge` (branch `main`) · lokasi kerja pemilik: `C:\Dev\DropBridge`.
-> Status uji: 4.2.x lolos tes otomatis laptop dan uji emulator; **4.2.5–4.2.15 belum diuji di perangkat sungguhan**.
+> Status uji: 4.2.x lolos tes otomatis laptop dan uji emulator; **4.2.5–4.3.0 belum diuji di perangkat sungguhan**.
 > Dokumen lain: `RINGKASAN_PROYEK.md` (detail teknis + riwayat), `PEKERJAAN_TERTUNDA.md` (TLS + perapian),
 > `design/protocol.md` (protokol antarperangkat), `README.md` (panduan pengguna + catatan per versi).
 
@@ -67,12 +67,12 @@ Menu: **Perangkat · Kirim · Terima · File**, ikon ↻ muat ulang dan ⚙ Peng
 | Tugas | Cara |
 |---|---|
 | Jalankan versi kode (Windows) | `PC-App\start.bat` (Linux: `start.sh`) — hentikan dulu DropBridge terpasang (tray › Berhenti) |
-| Tes laptop | dari `PC-App`: `python tools/test_dbp.py` (57 butir, dua server sungguhan), `tools/test_security.py` (26), `tools/test_updater.py` |
+| Tes laptop | dari `PC-App`: `python tools/test_dbp.py` (57 butir, dua server sungguhan), `tools/test_share.py` (32), `tools/test_security.py` (26), `tools/test_updater.py` |
 | Cek kompilasi HP | `Android-App`: `gradlew compileReleaseKotlin` (JDK 17, Android SDK) |
 | Uji HP | emulator Android + `adb reverse tcp:8000 tcp:8000`, atau HP sungguhan di Wi-Fi yang sama |
 | Build semua | `build_semua.bat` → `Rilis/`: `DropBridge-<v>.apk`, `DropBridge-Setup-<v>.exe`, `dropbridge_<v>_amd64.deb` (+ `.sha256`) |
 | Rilis | `git push` → `rilis_github.bat` (menolak bila ada commit belum di-push). Laptop memperbarui diri dari GitHub Releases; HP mengambil APK dari laptop yang tersambung |
-| Naikkan versi | `PC-App/app/version.py` dan `Android-App/app/build.gradle.kts` (`versionName` + `versionCode`, mis. 4.2.15 = `40215`) |
+| Naikkan versi | `PC-App/app/version.py` dan `Android-App/app/build.gradle.kts` (`versionName` + `versionCode`, mis. 4.3.0 = `40300`) |
 
 **Kunci tanda tangan APK**: `Android-App/kunci/dropbridge.keystore` (tidak ikut Git). Wajib dicadangkan dan diserahkan
 dengan aman ke penerus. Hilang = semua HP harus hapus aplikasi dulu sebelum bisa memasang versi baru.
@@ -86,7 +86,7 @@ Linux `~/.local/share/DropBridge`; file kiriman bawaan di `Documents\DropBridge`
 1. **Diskusi dulu**, kerjakan setelah perintah eksplisit ("gas", "kerjakan", "lanjut").
 2. **Perubahan tampilan disetujui lewat ilustrasi** dulu, baru kode.
 3. Web dan Android **dibuat semirip mungkin**; fitur baru untuk keduanya.
-4. Sebut versi per sisi, mis. "PC 4.2.15 · Android 4.2.15"; **major.minor PC dan Android selalu sama**.
+4. Sebut versi per sisi, mis. "PC 4.3.0 · Android 4.3.0"; **major.minor PC dan Android selalu sama**.
 5. **Lokasi simpan hanya bisa diganti dari laptop.**
 6. **Jangan menyentuh struktur folder Documents 01–99 milik pemilik.**
 7. Linux (Mint + Ubuntu) tidak boleh tertinggal.
@@ -117,9 +117,9 @@ Jangan mengubah pencegah duplikat tanpa memahami lanjut-unggah: keduanya bergant
 
 ## 8. Yang tertunda dan langkah berikutnya
 
-1. **Uji di gudang** untuk 4.2.5–4.2.15 di HP dan laptop sungguhan (daftar di `RINGKASAN_PROYEK.md` bagian 9).
+1. **Uji di gudang** untuk 4.2.5–4.3.0 di HP dan laptop sungguhan (daftar di `RINGKASAN_PROYEK.md` bagian 9).
    Prioritas pertama; perbaiki yang dilaporkan sebelum pekerjaan lain.
-2. **TLS antar-aplikasi (4.3)**: ditunda selama dipakai di Wi-Fi kantor + hotspot sendiri. Rancangan lengkap di
+2. **TLS antar-aplikasi (4.4)**: ditunda selama dipakai di Wi-Fi kantor + hotspot sendiri. Rancangan lengkap di
    `PEKERJAAN_TERTUNDA.md` bagian T1.
 3. **Perapian `Web/app.js` dan `BrowseActivity.kt`**: ditunda ke masa tenang. Rencana di `PEKERJAAN_TERTUNDA.md` T2.
 4. Diabaikan atas keputusan pemilik: lokasi simpan ke OneDrive kantor (cukup diatur sendiri di pengaturan laptop).
