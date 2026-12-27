@@ -70,14 +70,23 @@ object Recv {
     }
 
     // ---------- Perangkat yang terdengar menyiarkan "hello" (dipakai daftar Sekitar) ----------
-    class Near(val id: String, val name: String, val kind: String, val os: String, val app: String, val addr: String, val ts: Long)
+    class Near(val id: String, val name: String, val kind: String, val os: String, val app: String, val addr: String, val ts: Long,
+               val share: JSONObject? = null) {
+        /** 4.3: detik sisa pembagian sejak siaran ini (null = sampai dihentikan). */
+        val shareLeft: Long? get() = share?.let { if (it.isNull("left")) null else maxOf(0L, it.optLong("left") - (System.currentTimeMillis() - ts) / 1000) }
+        val trusted: Boolean get() = Peer.linkById(id) != null
+        /** Pembagian yang boleh dilihat HP ini (mode "trusted" hanya untuk yang tersambung). */
+        val visibleShare: Boolean get() = share != null && (shareLeft ?: 1L) > 0 && (share.optString("mode") != "trusted" || trusted)
+        val needCode: Boolean get() = share?.optString("mode") == "code" && !trusted
+    }
     val near = ConcurrentHashMap<String, Near>()
 
     fun noteHello(j: JSONObject, ip: String) {
         val id = j.optString("id")
         if (id.isEmpty() || id == Peer.myId || j.optInt("dbp") != 1) return
         val addr = "$ip:${j.optInt("port", 8000)}"
-        near[id] = Near(id, j.optString("name").take(60).ifEmpty { ip }, j.optString("kind", "laptop"), j.optString("os"), j.optString("app"), addr, System.currentTimeMillis())
+        near[id] = Near(id, j.optString("name").take(60).ifEmpty { ip }, j.optString("kind", "laptop"), j.optString("os"), j.optString("app"), addr,
+            System.currentTimeMillis(), cleanShare(j.optJSONObject("share")))
         val ts = j.optString("ts").takeIf { Net.isTailscale(it) }?.let { "$it:${j.optInt("port", 8000)}" } ?: ""
         if (Peer.linkById(id) != null) {
             // 4.2.10: siaran bisa dipalsukan; alamat/nama baru perangkat Tepercaya dicatat setelah ia membuktikan diri
@@ -89,6 +98,17 @@ object Recv {
         }
     }
 
+    /** 4.3: ringkasan pembagian dari siaran (hanya angka dan pilihan yang dikenal). */
+    private fun cleanShare(o: JSONObject?): JSONObject? {
+        if (o == null) return null
+        val m = o.optString("mode").takeIf { it in listOf("trusted", "all", "code") } ?: "trusted"
+        return JSONObject().put("sid", o.optString("sid").take(24)).put("n", maxOf(0, o.optInt("n"))).put("tx", maxOf(0, o.optInt("tx")))
+            .put("total", maxOf(0L, o.optLong("total"))).put("mode", m).put("left", if (o.isNull("left")) JSONObject.NULL else maxOf(0L, o.optLong("left")))
+    }
+
+    /** Yang sedang membagikan di sekitar dan boleh dilihat HP ini. */
+    fun shares(): List<Near> = nearby().filter { it.visibleShare }.sortedBy { it.name.lowercase() }
+
     fun nearby(): List<Near> {
         val now = System.currentTimeMillis()
         near.entries.removeIf { now - it.value.ts > 90_000 }
@@ -97,7 +117,7 @@ object Recv {
 
     fun hello(c: Context): JSONObject = JSONObject().put("dbp", 1).put("t", "hello").put("id", Peer.myId).put("name", Net.deviceName())
         .put("kind", "phone").put("os", "android").put("app", Ui.appVersion(c)).put("port", port).put("tls", false)
-        .apply { Net.tailscaleIp()?.let { put("ts", it) } }
+        .apply { Net.tailscaleIp()?.let { put("ts", it) }; Share.summary()?.let { put("share", it) } }
 
     // ---------- Catatan yang masuk (layar "File yang masuk") ----------
     class Got(val name: String, val from: String, val uri: String, val size: Long, val ts: Long, val text: String, val batch: String)
@@ -315,8 +335,13 @@ class PeerServer(private val ctx: Context) {
             val target = first[1]
             val req = Req(first[0].uppercase(), target.substringBefore('?'), query(target.substringAfter('?', "")), h, input,
                 sock.inetAddress?.hostAddress ?: "?")
+            // 4.3 Bagikan ke sekitar: isi file dan halaman tamu bukan JSON
+            if (req.method == "GET" && (req.path.startsWith("/dbp/1/share/") || req.path.startsWith("/api/bagi/"))) { shareItem(req, out); return }
+            if (req.method == "GET" && req.path == "/bagi") { page(out); return }
             val (status, body) = try { route(req) } catch (e: Fail) {
                 e.status to JSONObject().put("error", e.code).put("message", e.message)
+            } catch (e: Share.Denied) {
+                e.status to JSONObject().put("error", e.code).put("message", e.message).put("detail", e.message).put("home", false)
             }
             send(out, status, body)
         } catch (e: Exception) {
@@ -324,6 +349,58 @@ class PeerServer(private val ctx: Context) {
         } finally {
             try { sock.close() } catch (e: IOException) { /* abaikan */ }
         }
+    }
+
+    // ---------- 4.3 Bagikan ke sekitar ----------
+    /** Siapa yang mengambil: (tepercaya?, kunci, nama, jenis). Browser tidak pernah tepercaya di HP. */
+    private fun who(r: Req, browser: Boolean): Triple<Boolean, String, Pair<String, String>> {
+        if (!browser) caller(r)?.let { id ->
+            val m = Recv.mates().firstOrNull { it.id == id }
+            val n = Recv.near[id]
+            return Triple(true, id, (m?.name ?: n?.name ?: L.t("Perangkat")) to (m?.kind ?: n?.kind ?: "phone"))
+        }
+        if (browser) return Triple(false, "b:${r.ip}", "${L.t("Browser")} · ${r.ip}" to "browser")
+        val n = Recv.nearby().firstOrNull { it.addr.substringBeforeLast(':') == r.ip }
+        return Triple(false, r.ip, (n?.name ?: r.ip) to (n?.kind ?: "laptop"))
+    }
+
+    private fun shareList(r: Req, browser: Boolean): Pair<Int, JSONObject> {
+        val (trusted, key, nk) = who(r, browser)
+        Share.check(r.ip, trusted, r.q["code"] ?: "")
+        Share.note(key, nk.first, nk.second)
+        return 200 to Share.public(ctx).apply { if (browser) put("home", false) }
+    }
+
+    private fun ascii(n: String) = n.replace(Regex("[^A-Za-z0-9._ ()-]"), "_")
+
+    private fun shareItem(r: Req, out: OutputStream) {
+        val browser = r.path.startsWith("/api/bagi/")
+        val iid = r.path.substringAfterLast('/')
+        try {
+            val (trusted, key, nk) = who(r, browser)
+            Share.check(r.ip, trusted, r.q["code"] ?: "")
+            val it = Share.item(iid)
+            val inp = Share.open(ctx, it)
+            inp.use { s ->
+                val enc = java.net.URLEncoder.encode(it.name, "UTF-8").replace("+", "%20")
+                out.write(("HTTP/1.1 200 OK\r\nContent-Type: ${FileSaver.mimeOf(it.name)}\r\nContent-Length: ${it.size}\r\n" +
+                    "Content-Disposition: attachment; filename=\"${ascii(it.name)}\"; filename*=UTF-8''$enc\r\n" +
+                    "Cache-Control: no-store\r\nConnection: close\r\n\r\n").toByteArray())
+                FileSaver.copy(s, out, it.size)
+                out.flush()
+            }
+            Share.note(key, nk.first, nk.second, iid, it.size)
+        } catch (e: Share.Denied) {
+            send(out, e.status, JSONObject().put("error", e.code).put("message", e.message).put("detail", e.message).put("home", false))
+        }
+    }
+
+    private fun page(out: OutputStream) {
+        val body = try { ctx.assets.open("bagi.html").use { it.readBytes() } } catch (e: Exception) { ByteArray(0) }
+        out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${body.size}\r\n" +
+            "Cache-Control: no-cache\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n").toByteArray())
+        out.write(body)
+        out.flush()
     }
 
     /** Perangkat Tepercaya yang memanggil (X-DBP-From + Bearer), atau null = belum dikenal. */
@@ -357,6 +434,8 @@ class PeerServer(private val ctx: Context) {
             p.startsWith("/dbp/1/offer/") && r.method == "DELETE" -> offerCancel(p.removePrefix("/dbp/1/offer/"))
             p == "/dbp/1/upload" && r.method == "GET" -> uploadPos(r)
             p == "/dbp/1/upload" && r.method == "PUT" -> upload(r)
+            r.method == "GET" && p == "/dbp/1/share" -> shareList(r, false)
+            r.method == "GET" && p == "/api/bagi" -> shareList(r, true)
             p.startsWith("/dbp/1/") -> fail(403, "forbidden", "Isi HP tidak bisa dijelajah dari perangkat lain.")
             else -> fail(404, "not_found", "Tidak ditemukan.")
         }

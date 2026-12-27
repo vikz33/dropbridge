@@ -1,7 +1,7 @@
 # Protokol DropBridge 4 (`dbp/1`)
 
 > Rancangan, disetujui arahnya 25 Des 2026 (ilustrasi: kanvas "DropBridge 4.0 · Semua perangkat setara",
-> https://claude.ai/artifact/PF7hHJ2uCf8Y9h5EHdyniZ). **Sudah berjalan** di PC + Android 4.0–4.3.0 (bagian 8).
+> https://claude.ai/artifact/PF7hHJ2uCf8Y9h5EHdyniZ). **Sudah berjalan** di PC + Android 4.0–4.3.1 (bagian 8).
 > Laptop: `PC-App/app/routes/dbp.py`, `peer/core.py`, `peer/client.py` · HP: `Peer.kt` (klien), `Recv.kt` (`PeerServer`).
 > Dokumen ini SUMBER TUNGGAL cara perangkat DropBridge saling bicara, seperti `tokens.json` untuk tampilan.
 > PC-App (Python) dan Android (Kotlin) harus mengikuti dokumen ini; ubah dokumen dulu, baru kode.
@@ -151,6 +151,9 @@ Perangkat yang membagikan menaruh ringkasan di siaran `hello` (dan `/dbp/1/info`
 Galat: `not_sharing` (404), `not_allowed` (403), `need_code` (401), `bad_code` (403), `too_many` (429: 5× salah per alamat = blok 60 dtk;
 40× salah dari semua alamat = kode diganti), `gone` (410, file sudah tidak ada). Waktu habis = berhenti sendiri dan diumumkan.
 Penerima laptop: `/api/share/nearby`, `/api/share/peer/{id}`, `/api/share/peer/{id}/fetch` → folder `Dibagikan/<nama perangkat>`.
+HP (4.3.1) melayani jalur yang sama di port `PeerServer` (8100–8110): `/dbp/1/share`, `/dbp/1/share/{item}`, `/bagi`, `/api/bagi`,
+`/api/bagi/{item}`. Di HP browser tidak pernah dianggap Tepercaya (galat menambah `"home": false`). Penerima HP menyimpan foto ke
+Galeri, file lain ke Download › DropBridge. Kode: `Share.kt` (pembagi + `ShareGet` penerima), `ShareScreens.kt`, `Recv.kt`.
 
 ### 5.5 Galat
 Selalu JSON `{"error":"<kode>","message":"<kalimat Bahasa Indonesia>"}`.
@@ -162,7 +165,7 @@ Kode: `not_paired`, `forbidden` (hak kurang), `rejected`, `expired`, `too_many`,
 > Ditunda atas keputusan pemilik (26 Des 2026): dipakai di Wi-Fi kantor + hotspot sendiri. Rancangan rinci, pemicu,
 > dan uji: `PEKERJAAN_TERTUNDA.md` bagian T1.
 
-- 4.0–4.3.0: HTTP di LAN; rahasia Bearer terkirim di **setiap** permintaan (terbaca oleh penyadap di Wi-Fi bersama).
+- 4.0–4.3.1: HTTP di LAN; rahasia Bearer terkirim di **setiap** permintaan (terbaca oleh penyadap di Wi-Fi bersama).
   Sejak 4.2.10 penyamaran dicegah oleh bukti identitas (5.1), tetapi isi kiriman belum terenkripsi.
   Lewat Tailscale sudah terenkripsi.
 - 4.3: tiap perangkat punya sertifikat TLS sendiri; `fp` ikut di `hello` dan dikunci saat sambung (tolak bila berubah).
@@ -197,7 +200,7 @@ Sesi ditolak/kedaluwarsa → 401 `not_paired` (HP lalu memakai Sambung biasa).
 | 4.1 | Android sebagai pengirim + penjelajah lewat `dbp/1`; HP 3.x yang sudah dikenal otomatis Tepercaya. |
 | 4.2 | Android menerima (`PeerServer`): HP↔HP, laptop→HP. Jalur lama untuk aplikasi dihapus. |
 | 4.2.5–4.2.15 | Perangkat jadi halaman pertama, titip HP→HP (4.2.8), jalur PIN aplikasi dibuang (4.2.9), bukti identitas + `disk_full` (4.2.10). Daftar kirim: favorit + di sekitar (4.2.13). Endpoint `POST /api/settings/lang` (hanya dari laptop) (4.2.14). |
-| 4.3 | Bagikan ke sekitar (bagian 5.6): 4.3.0 laptop + halaman `/bagi`; HP menyusul. |
+| 4.3 | Bagikan ke sekitar (bagian 5.6): 4.3.0 laptop + halaman `/bagi`; 4.3.1 HP (pembagi + penerima). |
 | 4.4 | TLS + kunci sidik jari. **Ditunda** (bagian 6). |
 | nanti | Opsional: bisa bicara dengan LocalSend (protokolnya terbuka). |
 

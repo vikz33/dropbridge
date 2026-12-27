@@ -64,7 +64,7 @@ h1{margin:0 0 6px;font-size:22px}
 
   <section id="listBox" hidden>
     <div class="card head">
-      <span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></span>
+      <span class="ic" id="devIc"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></span>
       <div><b id="owner"></b><span id="sub" class="muted"></span></div>
       <span id="left" class="left"></span>
     </div>
@@ -89,6 +89,7 @@ h1{margin:0 0 6px;font-size:22px}
     'Tidak ada yang dibagikan': 'Nothing is being shared',
     'Perangkat ini sedang tidak membagikan apa pun, atau waktunya sudah habis.': 'This device is not sharing anything right now, or the time has run out.',
     'Hanya untuk perangkat tepercaya': 'Trusted devices only',
+    'Yang dibagikan hanya untuk perangkat yang sudah tersambung dengan HP ini.': 'This is shared only with devices connected to this phone.',
     'Yang dibagikan hanya untuk perangkat yang sudah tersambung. Masuk dulu dengan PIN di halaman utama, lalu buka halaman ini lagi.': 'This is shared only with connected devices. Sign in with the PIN on the main page first, then open this page again.',
     'Kode salah.': 'Wrong code.',
     'Kode berisi 4 angka.': 'The code has 4 digits.',
@@ -162,6 +163,7 @@ h1{margin:0 0 6px;font-size:22px}
     show('listBox');
     if (same) return;
     $('#owner').textContent = d.name;
+    if (d.kind === 'phone') $('#devIc').innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/></svg>';
     $('#sub').textContent = [d.files ? T('{} file', d.files) : '', d.texts ? T('{} teks', d.texts) : ''].filter(Boolean).join(' + ');
     var texts = $('#texts'), files = $('#files');
     texts.innerHTML = ''; files.innerHTML = '';
@@ -198,7 +200,8 @@ h1{margin:0 0 6px;font-size:22px}
         show('codeBox');
         if (e !== 'need_code') { $('#codeErr').textContent = T(x.d.detail || 'Kode salah.'); $('#codeErr').hidden = false; }
         code = '';
-      } else if (e === 'not_allowed') msg('Hanya untuk perangkat tepercaya', 'Yang dibagikan hanya untuk perangkat yang sudah tersambung. Masuk dulu dengan PIN di halaman utama, lalu buka halaman ini lagi.', true);
+      } else if (e === 'not_allowed' && x.d.home === false) msg('Hanya untuk perangkat tepercaya', 'Yang dibagikan hanya untuk perangkat yang sudah tersambung dengan HP ini.');
+      else if (e === 'not_allowed') msg('Hanya untuk perangkat tepercaya', 'Yang dibagikan hanya untuk perangkat yang sudah tersambung. Masuk dulu dengan PIN di halaman utama, lalu buka halaman ini lagi.', true);
       else msg('Tidak ada yang dibagikan', 'Perangkat ini sedang tidak membagikan apa pun, atau waktunya sudah habis.');
     }).catch(function () { if (!data) msg('Tidak bisa terhubung. Cek Wi-Fi.', ''); });
   }

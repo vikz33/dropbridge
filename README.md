@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.3.0 · Android 4.3.0**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.3.1 · Android 4.3.1**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -55,6 +55,15 @@ yang sudah terhubung tidak berbeda.
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
 
+## Bagikan ke sekitar, tahap 2: HP (PC 4.3.1 · Android 4.3.1)
+
+- **HP ikut membagikan**: Kirim › **Bagikan ke sekitar** (atau Terima › Bagikan ke sekitar, atau dari menu Bagikan Android: Galeri/File → "Bagikan ke sekitar"). Sama dengan laptop: file dan/atau teks, Tepercaya saja / Semua di Wi-Fi ini / Dengan kode, 10 mnt / 30 mnt / 1 jam / sampai dihentikan. Batas HP 2 GB sekaligus.
+  - Selama berbagi HP tetap menyala di latar dengan notifikasi **Membagikan ke sekitar** (hitung mundur, **+10 mnt**, **Hentikan**), walau "Terima saat aplikasi ditutup" mati.
+  - Layar "Sedang dibagikan": sisa waktu, kode, siapa mengambil, file diambil berapa kali, QR untuk teman tanpa aplikasi (halaman `/bagi` di HP, iPhone juga bisa).
+  - File dari pemilih dibagikan dari tempatnya; file dari menu Bagikan Android disalin sementara ke folder aplikasi dan dihapus saat berhenti. File asli tidak dihapus.
+- **HP ikut mengambil**: Terima › **Dibagikan di sekitar** (laptop dan HP lain) → **Lihat** / **Kode** → unduh satu-satu, "Unduh N" foto, atau **Unduh semua**; teks tampil dengan **Salin** (tautan bisa diketuk). Foto ke Galeri, lainnya ke Download › DropBridge; tercatat di Baru masuk.
+- Laptop: ikon HP di halaman `/bagi` bila yang membagikan HP; selebihnya hanya naik nomor versi.
+
 ## Bagikan ke sekitar, tahap 1: laptop (PC 4.3.0 · Android 4.3.0)
 
 - **Terima › Bagikan ke sekitar…**: taruh file dan/atau teks (mis. sandi Wi-Fi tamu, tautan rapat) di Wi-Fi ini selama **10 mnt / 30 mnt / 1 jam / sampai dihentikan**. Orang lain mengambil sendiri; tidak ada yang dikirim ke siapa pun.
@@ -63,7 +72,7 @@ yang sudah terhubung tidak berbeda.
   - File dari jendela DropBridge dibagikan langsung dari tempatnya (tidak disalin); dari browser biasa disalin sementara ke `data/share` dan dihapus saat berhenti. **File asli tidak pernah dihapus.**
 - **Terima › Dibagikan di sekitar**: laptop lain yang sedang membagikan muncul di sini → **Lihat** (salin teks, unduh satu-satu) atau **Unduh semua**. Unduhan masuk ke folder baru **Dibagikan › nama perangkat** di lokasi simpan; folder lain tidak disentuh.
 - Perbaikan: kotak **Baru masuk** di Terima laptop kosong sejak 4.2.14 bila ada kiriman (sisa bug bahasa).
-- HP: belum ikut (tahap 2, 4.3.x). Android hanya naik nomor versi.
+- HP: menyusul di 4.3.1. Android hanya naik nomor versi.
 
 ## Bahasa English di HP (PC 4.2.15 · Android 4.2.15)
 

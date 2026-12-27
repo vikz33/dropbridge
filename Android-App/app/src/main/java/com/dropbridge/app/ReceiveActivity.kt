@@ -45,6 +45,10 @@ class ReceiveActivity : Activity() {
     private var askSig = ""
     private var liveSig = ""
     private var recentSig = ""
+    private lateinit var nearBox: LinearLayout
+    private lateinit var mineBox: LinearLayout
+    private var nearSig = ""
+    private var mineSig = ""
 
     private val ticker = object : Runnable {
         override fun run() { refresh(); handler.postDelayed(this, 1000) }
@@ -66,6 +70,10 @@ class ReceiveActivity : Activity() {
         me0 = scr
         builtDark = Ui.dark
         val col = scr.content
+
+        // 4.3 (papan 63): yang sedang dibagikan perangkat lain di sekitar
+        nearBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(nearBox)
 
         // ---------- HP ini ----------
         col.addView(cap(c, L.t("HP ini")))
@@ -107,7 +115,9 @@ class ReceiveActivity : Activity() {
             refresh()
         })
         me.addView(bgRow, Ui.lp(c, t = 6))
-        col.addView(me, Ui.lp(c, b = 14))
+        col.addView(me, Ui.lp(c, b = 10))
+        mineBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(mineBox, Ui.lp(c, b = 14))
         renderSeg()
 
         askBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
@@ -138,6 +148,45 @@ class ReceiveActivity : Activity() {
                 setOnClickListener { if (!on) { Recv.askUnknown = ask; renderSeg() } }
             })
         }
+    }
+
+    /** 4.3: Dibagikan di sekitar. Tidak ada yang masuk sendiri: ketuk Lihat untuk memilih. */
+    private fun renderNear() {
+        val list = Recv.shares()
+        val sig = list.joinToString { it.id + it.share.toString().hashCode() + "|" + ((it.shareLeft ?: -60) + 59) / 60 + it.needCode } + Ui.dark
+        if (sig == nearSig) return
+        nearSig = sig
+        val c: Context = this
+        nearBox.removeAllViews()
+        if (list.isEmpty()) return
+        nearBox.addView(cap(c, L.t("Dibagikan di sekitar")))
+        val rows = list.map { n ->
+            val sh = n.share!!
+            val sub = if (n.needCode) ShareUi.what(sh.optInt("n"), sh.optInt("tx")) + " · " + L.t("perlu kode")
+                else ShareUi.what(sh.optInt("n"), sh.optInt("tx")) + (if (sh.optLong("total") > 0) " · " + Xfer.size(sh.optLong("total")) else "") + " · " + ShareUi.leftText(n.shareLeft)
+            val open = { startActivity(Intent(this, ShareViewActivity::class.java).putExtra("id", n.id)) }
+            DevRow.make(c, if (n.kind == "laptop") Icon.PC else Icon.PHONE, true, n.name, sub, null,
+                ShareUi.mini(c, if (n.needCode) L.t("Kode") else L.t("Lihat"), !n.needCode) { open() }) { open() }
+        }
+        nearBox.addView(ShareUi.group(c, rows), Ui.lp(c, b = 6))
+        nearBox.addView(ShareUi.note(c, L.t("Tidak ada yang masuk sendiri: ketuk Lihat untuk memilih yang mau diambil.")), Ui.lp(c, b = 14))
+    }
+
+    /** 4.3: HP ini membagikan ke sekitar (papan 61–62). */
+    private fun renderMine() {
+        val left = Share.left()
+        val sig = "${Share.active}|${Share.list().size}|${left?.let { (it + 59) / 60 }}|${Ui.dark}"
+        if (sig == mineSig) return
+        mineSig = sig
+        val c: Context = this
+        mineBox.removeAllViews()
+        val sub = if (Share.active) L.t("Sedang dibagikan") + " · " + ShareUi.what(Share.files().size, Share.texts().size) + " · " + ShareUi.leftText(left)
+            else L.t("File atau teks untuk diambil sendiri oleh yang di sekitar")
+        val row = ShareUi.row(c, Icon.BROADCAST, L.t("Bagikan ke sekitar"), sub,
+            if (Share.active) Ui.text(c, "●", 16f, true, Ui.OK) else Ui.text(c, "›", 22f, true, Ui.HINT)) {
+            startActivity(Intent(this, ShareNearActivity::class.java))
+        }
+        mineBox.addView(ShareUi.group(c, listOf(row)))
     }
 
     /** Permintaan yang menunggu: dijawab di sini. */
@@ -303,6 +352,8 @@ class ReceiveActivity : Activity() {
             meState.text = st
             meState.setTextColor(if (ready && (lan || st.contains("Tailscale"))) Ui.OK else Ui.PENDING)
         }
+        renderNear()
+        renderMine()
         renderAsks()
         renderLive()
         renderRecent()
@@ -314,7 +365,7 @@ class ReceiveActivity : Activity() {
         shown = true
         RecvService.ensure(this)
         renderSeg()
-        recentSig = ""
+        recentSig = ""; nearSig = ""; mineSig = ""
         Recv.markSeen()
         handler.post(ticker)
     }

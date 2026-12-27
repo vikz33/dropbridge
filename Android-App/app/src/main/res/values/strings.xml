@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 4.3: nama di menu Bagikan Android (bahasa ikut HP) -->
+    <string name="share_near">Share nearby</string>
+</resources>

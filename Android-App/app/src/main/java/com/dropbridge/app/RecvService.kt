@@ -40,14 +40,18 @@ class RecvService : Service() {
         fun ensure(c: Context) {
             Prefs.init(c)
             if (c is Activity) RecvNote.watch(c.application) // sebelum super.onResume: layar ini ikut terhitung
-            if (running && light == !Recv.on) return
+            val fg = want()
+            if (running && light == !fg) return
             if (running) stop(c)
-            if (!Recv.on && c !is Activity) return
+            if (!fg && c !is Activity && RecvNote.visible == 0) return // aplikasi masih terbuka (mis. Hentikan dari notifikasi): tetap menyala
             val i = Intent(c, RecvService::class.java)
             try {
-                if (Recv.on && Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
+                if (fg && Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
             } catch (e: Exception) { /* sistem menolak: coba lagi saat aplikasi dibuka */ }
         }
+
+        /** Tetap di latar dengan notifikasi: menerima saat aplikasi ditutup, atau 4.3 sedang membagikan ke sekitar. */
+        fun want(): Boolean = Recv.on || Share.active
 
         fun stop(c: Context) { c.stopService(Intent(c, RecvService::class.java)) }
     }
@@ -61,9 +65,9 @@ class RecvService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Prefs.init(this)
         Titip.init(this)
-        light = !Recv.on
+        light = !want()
         if (!light) {
-            val n = RecvNote.base(this, L.t("DropBridge siap menerima"), L.t("Bisa ditemukan di Wi-Fi ini · ketuk untuk membuka"))
+            val n = RecvNote.idleNote(this)
             if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             else startForeground(NOTIF_ID, n)
         }
@@ -170,6 +174,33 @@ object RecvNote {
     private fun open(c: Context, cls: Class<*>, code: Int): PendingIntent =
         PendingIntent.getActivity(c, code, Intent(c, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
+    /** Notifikasi tetap saat diam: "siap menerima", atau 4.3 "Membagikan ke sekitar" dengan +10 mnt / Hentikan. */
+    fun idleNote(c: Context): Notification {
+        if (!Share.active) return base(c, L.t("DropBridge siap menerima"), L.t("Bisa ditemukan di Wi-Fi ini · ketuk untuk membuka"))
+        val f = Share.files().size; val t = Share.texts().size
+        val what = listOfNotNull(if (f > 0) L.f("{} file", f) else null, if (t > 0) L.f("{} teks", t) else null).joinToString(" + ")
+        val b = builder(c, CH_ON).setContentTitle(L.t("Membagikan ke sekitar")).setContentText("$what · ${Share.modeLabel()}" +
+                if (Share.mode == "code") " · " + L.f("kode {}", Share.code) else "")
+            .setSmallIcon(android.R.drawable.stat_sys_upload).setOngoing(true)
+            .setContentIntent(open(c, ShareNearActivity::class.java, 5))
+        if (Share.ends > 0) {
+            b.setWhen(Share.ends).setShowWhen(true)
+            if (Build.VERSION.SDK_INT >= 24) b.setUsesChronometer(true).setChronometerCountDown(true)
+            b.addAction(Notification.Action.Builder(0, L.t("+10 mnt"), shareAct(c, "more", 13)).build())
+        }
+        b.addAction(Notification.Action.Builder(0, L.t("Hentikan"), shareAct(c, "stop", 14)).build())
+        return b.build()
+    }
+
+    private fun shareAct(c: Context, what: String, code: Int): PendingIntent =
+        PendingIntent.getBroadcast(c, code, Intent(c, RecvActionReceiver::class.java).putExtra("share", what),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** Perbarui notifikasi tetap (dipanggil saat pembagian berubah). */
+    fun idle(c: Context) {
+        if (RecvService.running && !RecvService.light) try { nm(c).notify(RecvService.NOTIF_ID, idleNote(c)) } catch (e: Exception) { /* abaikan */ }
+    }
+
     fun base(c: Context, title: String, text: String): Notification = builder(c, CH_ON)
         .setContentTitle(title).setContentText(text).setSmallIcon(android.R.drawable.stat_sys_download_done)
         .setContentIntent(open(c, ReceiveActivity::class.java, 1)).setOngoing(true).build()
@@ -228,7 +259,7 @@ object RecvNote {
 
     fun progress(c: Context, from: String, i: Int, n: Int) {
         Recv.live = Recv.Live(from, i, n, System.currentTimeMillis())
-        if (!RecvService.running || RecvService.light) return
+        if (!RecvService.running || RecvService.light || Share.active) return
         try { nm(c).notify(RecvService.NOTIF_ID, base(c, L.f("Menerima dari {}", from), if (n > 1) L.f("{} dari {} file", i, n) else L.t("1 file"))) } catch (e: Exception) { /* abaikan */ }
     }
 
@@ -236,7 +267,7 @@ object RecvNote {
         val what = if (n == 1) "1 ${if (photos) "foto" else "file"}" else "$n ${if (photos) "foto" else "file"}"
         Recv.live = null
         Ui.syncDots()
-        if (RecvService.running && !RecvService.light) try { nm(c).notify(RecvService.NOTIF_ID, base(c, L.t("DropBridge siap menerima"), L.f("Terakhir: {} dari {}", what, from))) } catch (e: Exception) { /* abaikan */ }
+        if (RecvService.running && !RecvService.light) try { nm(c).notify(RecvService.NOTIF_ID, if (Share.active) idleNote(c) else base(c, L.t("DropBridge siap menerima"), L.f("Terakhir: {} dari {}", what, from))) } catch (e: Exception) { /* abaikan */ }
         val b = builder(c, CH_DONE).setContentTitle(L.f("{} dari {}", what, from)).setContentText(L.f("Tersimpan di {} › DropBridge", if (photos) "Galeri · Pictures" else "Download"))
             .setSmallIcon(android.R.drawable.stat_sys_download_done).setContentIntent(open(c, ReceiveActivity::class.java, 3)).setAutoCancel(true)
         try { nm(c).notify(DONE_ID, b.build()) } catch (e: Exception) { /* abaikan */ }
@@ -259,6 +290,10 @@ object RecvNote {
 class RecvActionReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         Prefs.init(c)
+        when (i.getStringExtra("share")) {
+            "more" -> { Share.extend(10); return }
+            "stop" -> { Share.stop(c); return }
+        }
         val copy = i.getStringExtra("copy")
         if (copy != null) {
             (c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("DropBridge", copy))

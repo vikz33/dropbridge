@@ -116,7 +116,7 @@ object L {
         return b.toString()
     }
 
-    private val ONE = Regex("(?<![\\d.,])1 (file|photo|folder|device|phone|minute|day|level)s\\b")
+    private val ONE = Regex("(?<![\\d.,])1 (file|photo|folder|device|phone|minute|day|level|text|line|time)s\\b")
     private fun plural(s: String): String = if (s.contains("1 ")) ONE.replace(s) { "1 " + it.groupValues[1] } else s
 
     /** Locale untuk tanggal/jam. */

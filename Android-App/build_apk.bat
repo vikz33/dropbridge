@@ -22,6 +22,8 @@ set "NAME=DropBridge-%VER%.apk"
 if not exist local.properties (
   echo sdk.dir=%LOCALAPPDATA:\=\\%\\Android\\Sdk> local.properties
 )
+REM 4.3: halaman tamu "Bagikan ke sekitar" sama dengan laptop (Web\bagi.html)
+if exist "%PROJ%..\Web\bagi.html" copy /y "%PROJ%..\Web\bagi.html" "%PROJ%app\src\main\assets\bagi.html" >nul
 if exist "%APK%" del "%APK%"
 echo Membangun DropBridge Android versi %VER%, bisa beberapa menit...
 call gradlew.bat assembleRelease > "%LOG%" 2>&1

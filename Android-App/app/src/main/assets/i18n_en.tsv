@@ -1219,3 +1219,91 @@ sisa 	left
 {} mnt {} dtk	{} min {} s
 Ganti jalur	Switch route
 Terakhir: 	Last: 
+Terlalu besar: HP bisa membagikan paling banyak 2 GB sekaligus.	Too large: a phone can share at most 2 GB at once.
+Teks masih kosong.	The text is empty.
+Teks terlalu panjang.	The text is too long.
+Tambahkan file atau teks dulu.	Add files or text first.
+Tidak sedang membagikan apa pun.	Not sharing anything right now.
+Hanya untuk perangkat tepercaya.	Only for trusted devices.
+Terlalu banyak kode salah. Coba lagi sebentar lagi.	Too many wrong codes. Try again in a moment.
+Masukkan kode dari perangkat yang membagikan.	Enter the code from the sharing device.
+Kode salah.	Wrong code.
+File ini sudah tidak ada di HP pembagi.	This file is no longer on the sharing phone.
+Semua di Wi-Fi ini	Everyone on this Wi-Fi
+Dengan kode	With a code
+Tepercaya saja	Trusted only
+Perangkat itu menolak.	That device refused.
+Perangkat itu tidak bisa dihubungi.	That device can't be reached.
+sampai dihentikan	until stopped
+sisa <1 mnt	<1 min left
+sisa {} mnt	{} min left
+{} teks	{} texts
+kosong	empty
+Bagikan ke sekitar	Share nearby
+Tambah teks	Add text
+Mis. sandi Wi-Fi tamu, alamat, tautan rapat	E.g. guest Wi-Fi password, address, meeting link
+Teks tampil langsung di perangkat lain dan bisa disalin.	The text shows right away on other devices and can be copied.
+Tambahkan	Add
+Teman tanpa aplikasi	Friends without the app
+Minta teman scan QR ini dengan kamera HP-nya (iPhone juga bisa), di Wi-Fi yang sama.	Ask your friend to scan this QR code with their phone camera (iPhone works too), on the same Wi-Fi.
+Kode {} sudah ikut di QR. Yang mengetik alamat sendiri perlu memasukkan kode.	Code {} is included in the QR code. Anyone typing the address needs to enter the code.
+diambil {}×	taken {}×
+{} baris	{} lines
+Teks: {}	Text: {}
+{} lagi	{} more
++ Tambah file	+ Add files
++ Tambah teks	+ Add text
+Pilih file dan/atau tulis teks yang mau diambil sendiri oleh perangkat di sekitar.	Pick files and/or write text for nearby devices to take themselves.
+Siapa yang boleh mengambil	Who may take them
+Perangkat tepercaya saja	Trusted devices only
+Yang sudah tersambung dengan HP ini (bawaan, paling aman)	Devices already connected to this phone (default, safest)
+Semua yang ada di Wi-Fi ini	Everyone on this Wi-Fi
+Siapa pun dengan DropBridge di jaringan ini	Anyone with DropBridge on this network
+Di Wi-Fi kantor/umum, orang lain ikut melihat	On office/public Wi-Fi, others can see it too
+Hanya yang memasukkan kode 4 angka · umumkan lisan, mis. di rapat	Only those who enter the 4-digit code · say it out loud, e.g. in a meeting
+Selama	For
+10 mnt	10 min
+30 mnt	30 min
+1 jam	1 hour
+Sampai dihentikan	Until stopped
+File tetap di HP ini, tidak dikirim ke siapa pun. Orang lain mengambil sendiri bila mau. HP ini harus tetap di Wi-Fi selama berbagi.	Files stay on this phone and are not sent to anyone. Others take them if they want. This phone must stay on the Wi-Fi while sharing.
+Mulai bagikan	Start sharing
+Tunggu, file masih disiapkan.	Wait, files are still being prepared.
+Sedang dibagikan	Being shared
+KODE	CODE
++10 mnt	+10 min
+Hentikan	Stop
+Yang mengambil	Taken by
+Belum ada. Perangkat di sekitar melihat ini di tab Terima.	No one yet. Nearby devices see this in the Receive tab.
+Melihat daftar	Viewing the list
+Semua ({} file) · selesai	All ({} files) · done
+Dibagikan	Shared
+Teman tanpa aplikasi?	Friends without the app?
+Tunjukkan QR · bisa juga iPhone	Show a QR code · iPhone works too
+Waktu habis = berhenti dibagikan. File asli di HP ini tidak dihapus.	When time runs out, sharing stops. The original files on this phone are not deleted.
+Perangkat itu sudah tidak terlihat di Wi-Fi ini.	That device is no longer visible on this Wi-Fi.
+Sudah tidak dibagikan. Yang sudah diunduh tetap ada.	No longer shared. What you downloaded stays.
+Masukkan kode	Enter the code
+Kode 4 angka ada di layar perangkat yang membagikan.	The 4-digit code is on the sharing device's screen.
+Kode berisi 4 angka.	The code has 4 digits.
+Mengunduh {} dari {} · {}%	Downloading {} of {} · {}%
+Tunggu unduhan yang berjalan selesai.	Wait for the current download to finish.
+✓ Sudah di HP	✓ On this phone
+Unduh {}	Download {}
+Tautan bisa diketuk. Teks tidak disimpan sebagai file, cukup disalin.	Links can be tapped. Text is not saved as a file, just copy it.
+Kosong.	Empty.
+Unduh semua ({} file)	Download all ({} files)
+Disimpan ke Galeri (foto) dan Download › DropBridge. Setelah waktu habis daftar ini hilang; yang sudah diunduh tetap ada.	Saved to Gallery (photos) and Download › DropBridge. When time runs out this list disappears; what you downloaded stays.
+Membagikan ke sekitar	Sharing nearby
+kode {}	code {}
+Dibagikan di sekitar	Shared nearby
+perlu kode	needs a code
+Kode	Code
+Tidak ada yang masuk sendiri: ketuk Lihat untuk memilih yang mau diambil.	Nothing comes in by itself: tap View to choose what to take.
+File atau teks untuk diambil sendiri oleh yang di sekitar	Files or text for people nearby to take themselves
+Menyiapkan file…	Preparing files…
+File tidak bisa dibaca.	The file can't be read.
+Tidak ditemukan.	Not found.
+Untuk semua di Wi-Fi ini	For everyone on this Wi-Fi
+Untuk perangkat tepercaya	For trusted devices
+Semua sudah di HP	All on this phone

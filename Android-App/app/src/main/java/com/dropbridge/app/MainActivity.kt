@@ -290,7 +290,7 @@ class MainActivity : Activity() {
 
     /** Baris ikon: Semua folder, Teks, Antrean (hanya bila ada), Foto kecil, Tambah perangkat. */
     private fun refreshTools(queued: Int) {
-        val key = "$queued|${Prefs.shrinkPhotos}|${Prefs.role}"
+        val key = "$queued|${Prefs.shrinkPhotos}|${Prefs.role}|${Share.active}"
         if (key == shownTools) return
         shownTools = key
         val items = ArrayList<Ui.Tool>()
@@ -302,6 +302,8 @@ class MainActivity : Activity() {
             Toast.makeText(this, if (Prefs.shrinkPhotos) L.t("Foto dikecilkan ≤ 512 KB") else L.t("Foto dikirim resolusi penuh"), Toast.LENGTH_SHORT).show()
             refresh()
         })
+        // 4.3: taruh file/teks untuk diambil sendiri oleh yang di sekitar (titik hijau = sedang dibagikan)
+        items.add(Ui.Tool(L.t("Bagikan ke sekitar"), Icon.BROADCAST, on = if (Share.active) true else null) { startActivity(Intent(this, ShareNearActivity::class.java)) })
         toolsBox.removeAllViews()
         toolsBox.addView(Ui.tools(this, items), FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
     }
