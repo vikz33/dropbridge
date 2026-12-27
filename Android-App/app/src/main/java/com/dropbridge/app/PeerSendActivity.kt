@@ -241,20 +241,25 @@ class PeerSendActivity : Activity() {
                 val dst = java.io.File(d, "$i")
                 var ok = false
                 for (t in 0..1) {  // 4.3.6: coba sekali lagi; catat alasan bila tetap gagal
-                    ok = try { contentResolver.openInputStream(u)?.use { ins -> dst.outputStream().use { ins.copyTo(it) } } != null } catch (e: Throwable) { if (t == 1) bad.add(nm + " — " + e.javaClass.simpleName); false }
-                    if (ok) break
+                    var fnf = false
+                    ok = try { contentResolver.openInputStream(u)?.use { ins -> dst.outputStream().use { ins.copyTo(it) } } != null } catch (e: Throwable) { fnf = e is java.io.FileNotFoundException; if (t == 1 || fnf) bad.add(nm + " — " + e.javaClass.simpleName); false }
+                    if (ok || fnf) break
                     Thread.sleep(300)
                 }
-                // 4.3.3: Kecilkan foto juga berlaku untuk kiriman ke HP
-                if (ok && shrink && ImageShrink.isImageName(nm) && dst.length() > ImageShrink.MAX_BYTES && ImageShrink.shrink(dst))
-                    nm = nm.substringBeforeLast('.') + ".jpg"
                 if (ok) files.add(dst to nm)
                 runOnUiThread { showRun(L.f("Menyiapkan {} dari {} file…", i + 1, n), (i + 1) * 100 / n, "", nm, L.t("Foto disalin dulu. Jangan tutup lembar ini sampai selesai menyiapkan.")) }
+            }
+            // 4.3.7: kecilkan SESUDAH semua tersalin (Galeri Xiaomi cepat menghapus salinan sementaranya). 4.3.3: berlaku juga ke HP.
+            if (shrink && !stop) for ((k, p) in files.withIndex()) {
+                if (stop) break
+                val (dst, nm) = p
+                if (ImageShrink.isImageName(nm) && dst.length() > ImageShrink.MAX_BYTES && ImageShrink.shrink(dst)) files[k] = dst to ImageShrink.jpgName(nm)
+                runOnUiThread { showRun(L.f("Mengecilkan foto {}/{}…", k + 1, files.size), (k + 1) * 100 / files.size, "", nm, L.t("Foto disalin dulu. Jangan tutup lembar ini sampai selesai menyiapkan.")) }
             }
             if (stop) { busy = false; runOnUiThread { cleanup() }; return@Thread }
             if (bad.isNotEmpty()) {
                 Diag.note("Kirim ke $name: ${bad.size} dari $n file gagal dibaca. Contoh: ${bad[0]}")
-                runOnUiThread { Toast.makeText(applicationContext, L.f("{} dari {} file gagal dibaca dan tidak ikut dikirim.", bad.size, n), Toast.LENGTH_LONG).show() }
+                runOnUiThread { Toast.makeText(applicationContext, L.f("{} dari {} file gagal dibaca dan tidak ikut dikirim.", bad.size, n) + if (bad.any { it.endsWith("FileNotFoundException") }) " " + L.t("Galeri sudah menghapus file sementaranya. Bagikan lagi dari Galeri.") else "", Toast.LENGTH_LONG).show() }
             }
             val canTitip = link != null && intent.getStringExtra("kind") == "phone"
             when {

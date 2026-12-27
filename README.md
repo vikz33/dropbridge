@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.3.6 · Android 4.3.6**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.3.7 · Android 4.3.7**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,12 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Foto banyak dari Galeri Xiaomi terkirim semua (PC 4.3.7 · Android 4.3.7)
+
+- Penyebab 75 foto → 11/43 terkirim: Galeri Xiaomi membagikan **salinan sementara** (nama angka, mis. `1798383735245.jpg`) yang dihapusnya lagi tak lama kemudian, sedangkan DropBridge menyalin sambil mengecilkan (±1 dtk per foto). Kini semua file **disalin dulu** (beberapa detik), baru dikecilkan ("Mengecilkan foto N/M…"). Berlaku untuk antrean laptop dan kirim ke HP.
+- Bila file sementara sudah dihapus Galeri: pesan jelas "Bagikan lagi dari Galeri" (tanpa Coba lagi, karena filenya sudah tidak ada).
+- Perbaikan: ketuk laptop di Perangkat → di Kirim yang tercentang laptop itu, bukan HP yang terakhir dipilih.
 
 ## Foto tidak lagi hilang diam-diam + ketuk HP di Perangkat (PC 4.3.6 · Android 4.3.6)
 

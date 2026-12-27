@@ -667,20 +667,22 @@ class SendActivity : Activity() {
         val per = HashMap(perFile)
         Thread {
             val why = HashMap<Int, String>()
+            val added = ArrayList<Item>()
             fun addOne(i: Int): Boolean {
                 val u = list[i]
                 val w: (String) -> Unit = { why[i] = it }
-                val added = when (mode) {
-                    "otomatis" -> Queue.add(app, u, folder, shrink, auto, why = w)
+                // 4.3.7: salin dulu tanpa mengecilkan (cepat), kecilkan sesudah semua aman
+                val got = when (mode) {
+                    "otomatis" -> Queue.add(app, u, folder, false, auto, why = w)
                     "sendiri" -> when {
-                        per.containsKey(i) -> Queue.add(app, u, folder, shrink, rename = per[i], why = w)
-                        base.isNotEmpty() -> Queue.add(app, u, folder, shrink, "custom", base, why = w)
-                        else -> Queue.add(app, u, folder, shrink, why = w)
+                        per.containsKey(i) -> Queue.add(app, u, folder, false, rename = per[i], why = w)
+                        base.isNotEmpty() -> Queue.add(app, u, folder, false, "custom", base, why = w)
+                        else -> Queue.add(app, u, folder, false, why = w)
                     }
-                    else -> Queue.add(app, u, folder, shrink, why = w)
+                    else -> Queue.add(app, u, folder, false, why = w)
                 }
-                if (added != null) why.remove(i)
-                return added != null
+                if (got != null) { why.remove(i); added.add(got) }
+                return got != null
             }
             var n = 0
             val failed = ArrayList<Int>()
@@ -688,14 +690,19 @@ class SendActivity : Activity() {
                 runOnUiThread { sendBtn.text = L.f("Menyiapkan {}/{}…", k + 1, todo.size) }  // 4.3.5 (papan 81)
                 if (addOne(i)) n++ else failed.add(i)
             }
-            // 4.3.6: yang gagal dicoba sekali lagi selagi izin dari Galeri masih berlaku
-            if (failed.isNotEmpty()) {
+            // 4.3.6: yang gagal dicoba sekali lagi selagi izin dari Galeri masih berlaku (file yang sudah dihapus Galeri tidak dicoba)
+            if (failed.any { why[it]?.startsWith("FileNotFound") != true }) {
                 Thread.sleep(600)
                 val again = ArrayList(failed); failed.clear()
                 for ((k, i) in again.withIndex()) {
                     runOnUiThread { sendBtn.text = L.f("Mencoba lagi {}/{}…", k + 1, again.size) }
+                    if (why[i]?.startsWith("FileNotFound") == true) { failed.add(i); continue }
                     if (addOne(i)) n++ else failed.add(i)
                 }
+            }
+            if (shrink) for ((k, it) in added.withIndex()) {
+                runOnUiThread { sendBtn.text = L.f("Mengecilkan foto {}/{}…", k + 1, added.size) }
+                Queue.shrinkItem(it)
             }
             if (folder.isNotEmpty()) Prefs.lastFolder = folder
             val total = already + n
@@ -721,6 +728,7 @@ class SendActivity : Activity() {
         val c: android.content.Context = this
         val (d, box) = Ui.sheet(this, L.f("{} dari {} file masuk antrean", ok, all))
         val r = when {
+            reason.startsWith("FileNotFound") -> L.t("Galeri sudah menghapus file sementaranya sebelum sempat disalin. Bagikan lagi dari Galeri; bila terulang, matikan pilihan seperti \"Hapus info lokasi\" di menu Bagikan.")
             reason.startsWith("SecurityException") -> L.t("Galeri tidak memberi izin baca untuk file ini. Coba bagikan lagi dari Galeri dalam jumlah lebih sedikit.")
             reason.contains("ENOSPC", true) || reason.contains("No space", true) -> L.t("Ruang penyimpanan HP penuh. Kosongkan sedikit ruang, lalu coba lagi.")
             reason.startsWith("OutOfMemoryError") -> L.t("Memori HP penuh saat menyalin. Tutup aplikasi lain, lalu coba lagi.")
@@ -730,7 +738,7 @@ class SendActivity : Activity() {
         if (ok > 0) box.addView(Ui.text(c, L.f("{} file sudah masuk antrean dan dikirim ke {}.", ok, label), 13f, false, Ui.MUTED), Ui.lp(c, b = 6))
         box.addView(Ui.text(c, L.t("Rincian tersimpan di Pengaturan › Salin info masalah."), 12f, false, Ui.MUTED), Ui.lp(c, b = 14))
         var retry = false
-        box.addView(Ui.button(c, L.f("Coba lagi yang gagal ({})", failed.size), Ui.Kind.PRIMARY, 52) { retry = true; d.dismiss() }, Ui.lp(c, b = 8))
+        if (!reason.startsWith("FileNotFound")) box.addView(Ui.button(c, L.f("Coba lagi yang gagal ({})", failed.size), Ui.Kind.PRIMARY, 52) { retry = true; d.dismiss() }, Ui.lp(c, b = 8))
         box.addView(Ui.button(c, L.t("Tutup"), Ui.Kind.OUTLINE, 52) { d.dismiss() })
         d.setOnDismissListener { if (retry) queueAndFinish(folder, failed, ok) else finish() }
         d.show()

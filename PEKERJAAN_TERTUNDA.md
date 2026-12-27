@@ -1,6 +1,6 @@
 # DropBridge — Pekerjaan Tertunda (detail teknis)
 
-> Per **27 Desember 2026**, versi terakhir **PC 4.3.6 · Android 4.3.6**.
+> Per **27 Desember 2026**, versi terakhir **PC 4.3.7 · Android 4.3.7**.
 > Kedua pekerjaan di bawah **sengaja ditunda** oleh pemilik. Tidak ada yang rusak tanpa keduanya.
 > Kerjakan hanya bila pemicunya terjadi atau pemilik meminta. Baca juga `RINGKASAN_PROYEK.md` (aturan kerja, bagian 0)
 > dan `design/protocol.md` (protokol `dbp/1`).
@@ -8,13 +8,13 @@
 | # | Pekerjaan | Pemicu untuk mulai | Perkiraan | Versi |
 |---|---|---|---|---|
 | T1 | Enkripsi TLS antar-aplikasi | Aplikasi akan dipakai di Wi-Fi umum / Wi-Fi bersama dengan orang luar | PC 1–2 hari, Android 2–3 hari, uji 1 hari | 4.3 |
-| T2 | Perapian dua file terbesar (`Web/app.js`, `BrowseActivity.kt`) | Masa tenang setelah uji gudang 4.3.6, atau sebelum fitur besar di tab File / web | 1–2 hari | ikut rilis berikutnya |
+| T2 | Perapian dua file terbesar (`Web/app.js`, `BrowseActivity.kt`) | Masa tenang setelah uji gudang 4.3.7, atau sebelum fitur besar di tab File / web | 1–2 hari | ikut rilis berikutnya |
 
 ---
 
 ## T1. Enkripsi TLS antar-aplikasi (4.4)
 
-### Kondisi sekarang (4.3.6)
+### Kondisi sekarang (4.3.7)
 
 - Semua lalu lintas `dbp/1` (laptop↔laptop, HP↔laptop, HP↔HP) memakai **HTTP biasa** di port server (laptop `8000`,
   HP `8100–8110`). Browser tanpa aplikasi juga HTTP (laptop `8000`, mode host HP `8080–8090`).
@@ -156,5 +156,5 @@ ganti daftar/ikon, lihat foto, unduh, bagikan, buat folder, tanda "sudah di HP",
 
 - **Tes otomatis di sisi HP.** Sekarang hanya laptop yang punya tes (`tools/test_*.py`). Langkah murah: tes JVM biasa
   untuk logika murni (`Peer.code`, `Peer.proof`, penamaan file) tanpa emulator.
-- **Uji gudang 4.2.5–4.3.6** di perangkat sungguhan (lihat `RINGKASAN_PROYEK.md` bagian 9) — prioritas pertama sebelum
+- **Uji gudang 4.2.5–4.3.7** di perangkat sungguhan (lihat `RINGKASAN_PROYEK.md` bagian 9) — prioritas pertama sebelum
   pekerjaan apa pun di atas.

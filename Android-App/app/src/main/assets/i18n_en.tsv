@@ -1403,3 +1403,6 @@ Memori HP penuh saat menyalin. Tutup aplikasi lain, lalu coba lagi.	Phone memory
 Rincian tersimpan di Pengaturan › Salin info masalah.	Details are saved in Settings › Copy problem info.
 Coba lagi yang gagal ({})	Retry the failed ones ({})
 {} dari {} file gagal dibaca dan tidak ikut dikirim.	{} of {} files could not be read and were not sent.
+Mengecilkan foto {}/{}…	Shrinking photos {}/{}…
+Galeri sudah menghapus file sementaranya sebelum sempat disalin. Bagikan lagi dari Galeri; bila terulang, matikan pilihan seperti \"Hapus info lokasi\" di menu Bagikan.	The Gallery deleted its temporary copies before they could be copied. Share again from the Gallery; if it happens again, turn off options like \"Remove location info\" in the share menu.
+Galeri sudah menghapus file sementaranya. Bagikan lagi dari Galeri.	The Gallery already deleted its temporary copies. Share again from the Gallery.

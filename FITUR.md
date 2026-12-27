@@ -1,6 +1,6 @@
 # Daftar fitur DropBridge
 
-> Per **PC 4.3.6 · Android 4.3.6** (27 Desember 2026). Kelompok berdasarkan fungsi.
+> Per **PC 4.3.7 · Android 4.3.7** (27 Desember 2026). Kelompok berdasarkan fungsi.
 > Rincian teknis: `RINGKASAN_PROYEK.md`; yang belum dikerjakan: `PEKERJAAN_TERTUNDA.md`.
 
 ## 1. Kirim file
@@ -30,7 +30,7 @@
 - Terima › **Kotak masuk**: satu kotak per pengirim, ● N = baru; ketuk = yang dibagikan sekarang + yang sudah masuk.
 - Kotak masuk rapi: yang sudah dilihat pudar ✓ dan hilang setelah 24 jam; ✓ Sudah diunduh per file; **Bersihkan dari tampilan** (hanya bila semua yang dibagikan sudah diunduh; file tidak dihapus).
 - Kirim ke HP/laptop sekali: **lembar kemajuan** (File N dari M, %, MB, sisa waktu; Sembunyikan = lanjut di latar), Selesai ✓ (Kirim lagi), gagal = Coba lagi / Titipkan sisanya. ↻ cari ulang perangkat di Kirim ke.
-- File yang gagal disalin ke antrean tidak dilewati diam-diam: dicoba sekali lagi, lalu muncul "N dari M masuk antrean" + Coba lagi yang gagal; alasannya di Salin info masalah. Ketuk HP di Perangkat = buka Kirim dengan HP itu terpilih (sama seperti laptop).
+- File yang gagal disalin ke antrean tidak dilewati diam-diam: dicoba sekali lagi, lalu muncul "N dari M masuk antrean" + Coba lagi yang gagal; alasannya di Salin info masalah. Ketuk HP di Perangkat = buka Kirim dengan HP itu terpilih (sama seperti laptop). Foto dari Galeri disalin semua dulu, baru dikecilkan (Galeri Xiaomi cepat menghapus salinan sementaranya).
   - Foto tampil sebagai gambar kecil; teks bisa disalin, tautan bisa diketuk.
 - Teman tanpa aplikasi (iPhone juga) scan QR → halaman `/bagi`.
 - Pembagi melihat siapa saja yang sudah mengambil.

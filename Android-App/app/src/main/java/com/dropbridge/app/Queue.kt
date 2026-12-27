@@ -158,6 +158,20 @@ object Queue {
     }
 
     /** Salin satu file ke antrean. Mengembalikan null jika gagal dibaca. */
+    /**
+     * 4.3.7: kecilkan foto yang SUDAH ada di antrean. Galeri Xiaomi membagikan salinan sementara yang cepat dihapus,
+     * jadi semua file disalin dulu (add dengan shrink = false), baru dikecilkan di sini.
+     */
+    fun shrinkItem(it: Item) {
+        val f = File(it.path)
+        if (f.length() <= ImageShrink.MAX_BYTES || !ImageShrink.isImageName(it.name) || !ImageShrink.shrink(f)) return
+        synchronized(lock) {
+            val list = load()
+            val i = list.indexOfFirst { x -> x.id == it.id }
+            if (i >= 0) { list[i] = list[i].copy(name = ImageShrink.jpgName(list[i].name), size = f.length()); save(list) }
+        }
+    }
+
     /** [why] (4.3.6): alasan bila gagal (izin, ruang penuh, dll.) untuk pesan + Salin info masalah. */
     fun add(c: Context, uri: Uri, folder: String, shrink: Boolean = true, mode: String = "", base: String = "", rename: String? = null, why: ((String) -> Unit)? = null): Item? {
         var made: File? = null

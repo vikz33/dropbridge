@@ -253,6 +253,7 @@ class HostActivity : Activity() {
     private fun pickLaptop(e: PcEntry, f: Net.Found?) {
         if (!Pcs.isActive(e)) Pcs.switchTo(if (f != null) e.copy(server = f.base) else e)
         Prefs.sendTo = "pc"
+        DevTiles.peer = ""  // 4.3.7: laptop yang diketuk jadi tujuan, bukan HP yang terakhir dipilih
         Conn.connect(this)
     }
 
