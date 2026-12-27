@@ -4,7 +4,7 @@
 > Ringkasan non-teknis untuk tim: `PANDUAN_TIM.md`. Pekerjaan yang ditunda + rancangan rinci: `PEKERJAAN_TERTUNDA.md`.
 > Kondisi per **27 Desember 2026**, versi terakhir **PC 4.3.7 · Android 4.3.7** (4.0–4.3.7 selesai di kode; exe, deb, APK 4.3.7 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
 > 4.2.5–4.3.7 belum diuji di perangkat sungguhan (daftar cek di bagian 9).
-> **Arah 4 "Semua perangkat setara" berjalan sampai 4.3.3 (Bagikan ke sekitar tahap 1–3 selesai; 4.3.3 kotak perangkat + Kotak masuk; 4.3.4 ✓ sudah diunduh + Bersihkan). Tertunda (sengaja): TLS 4.4 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
+> **Arah 4 "Semua perangkat setara" berjalan sampai 4.3.7 (Bagikan ke sekitar tahap 1–3 selesai; 4.3.3 kotak perangkat + Kotak masuk; 4.3.4 ✓ sudah diunduh + Bersihkan; 4.3.5–4.3.7 lembar kirim baru + perbaikan foto banyak dari Galeri). Tertunda (sengaja): TLS 4.4 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
 
 ---
 
@@ -168,7 +168,6 @@ Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kiri
 | **4.2.13** | Lembar Kirim › Ganti: ★ Favorit & tepercaya (favorit tetap tampil walau tidak terjangkau → antrean/titip; tepercaya lain hanya bila terjangkau), Di sekitar (belum tepercaya: HP ditanya dulu, laptop sambung), HP tanpa aplikasi; ★ favorit lewat Perangkat › ⋮ atau tahan baris — papan 56 |
 | **4.2.14** | Laptop: tab di dock tengah bawah (pilihan Letak tab Atas/Bawah); Bahasa Ikuti sistem/Indonesia/English untuk web laptop, pesan server, tray, notifikasi, installer. Android hanya naik nomor |
 | **4.2.15** | HP: Bahasa Ikuti HP/Indonesia/English (semua layar, notifikasi, pesan dari laptop); nama otomatis Foto 01/Photo 01; halaman tamu dan halaman unduh APK ikut bahasa browser teman. Laptop hanya naik nomor |
-| **4.3.0** | Bagikan ke sekitar tahap 1 (laptop): file/teks di Wi-Fi N menit, Tepercaya/Semua/Kode, Dibagikan di sekitar + unduh ke Dibagikan › nama perangkat, halaman tamu `/bagi`; perbaikan Baru masuk. Android hanya naik nomor — papan 61–65 |
 | **4.3.7** | Foto dari Galeri disalin semua dulu baru dikecilkan (Galeri Xiaomi menghapus salinan sementara → 75 jadi 11); pesan jelas bila file sementara hilang; ketuk laptop di Perangkat tidak lagi mencentang HP |
 | **4.3.6** | File gagal disalin ke antrean tidak lagi dilewati diam-diam (coba ulang + "N dari M masuk antrean" + Coba lagi yang gagal, alasan di Salin info masalah); ketuk HP di Perangkat = Kirim dengan HP terpilih |
 | **4.3.5** | Lembar kirim baru (kemajuan, Sembunyikan, Selesai/Kirim lagi, Coba lagi/Titipkan); perbaikan foto banyak dari Galeri terbaca sebagian (gabung ClipData) dan Lainnya… → ketuk HP = jadi tujuan; ↻ cari ulang di Kirim ke; "Menyiapkan N/M"; keterangan Selalu di Terima — papan 78–82 |
@@ -176,6 +175,7 @@ Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kiri
 | **4.3.3** | Kirim: kotak perangkat (tujuan terpilih di atas, Kirim ke: terjangkau + ★, belum dikenal, HP tanpa aplikasi, Lainnya…; Ganti dihapus), menu Bagikan Android bisa ke laptop/HP/tanpa aplikasi; Terima: Bagikan ke sekitar pindah ke Kirim, Kotak masuk per pengirim (lembar di HP, daftar samping di laptop) — papan 67–73 |
 | **4.3.2** | Terima 10 menit di HP (Saat dibuka · 10 menit · Selalu, kartu + notifikasi +10 mnt/Hentikan, pengirim melihat "menerima sampai …") + kisi gambar kecil foto di layar isi pembagian HP. Laptop: menampilkan "menerima sampai", gambar kecil `?thumb=1` — papan 64, 66 |
 | **4.3.1** | Bagikan ke sekitar tahap 2 (HP): HP membagikan (Kirim/Terima/menu Bagikan Android, notifikasi +10 mnt/Hentikan, QR /bagi di HP, batas 2 GB) dan mengambil (Terima › Dibagikan di sekitar, Lihat/Kode, Unduh semua, Salin teks). Laptop hanya naik nomor — papan 61–64 |
+| **4.3.0** | Bagikan ke sekitar tahap 1 (laptop): file/teks di Wi-Fi N menit, Tepercaya/Semua/Kode, Dibagikan di sekitar + unduh ke Dibagikan › nama perangkat, halaman tamu `/bagi`; perbaikan Baru masuk. Android hanya naik nomor — papan 61–65 |
 | **4.2.11** | Perbaikan: Teks di tab Kirim laptop membuka lembar Teks lengkap (riwayat dari HP terlihat lagi; Pilih tujuan = kirim ke perangkat) |
 | **4.2.10** | Hasil audit: bukti identitas sebelum rahasia dikirim, cek ruang disk laptop, batas sambungan, anti-bingkai, buang kode mati (tanpa perubahan tampilan) |
 | **4.2.9** | ↻ Muat ulang di semua tab (HP + laptop); aplikasi HP tidak lagi masuk dengan PIN / mengambil outbox — papan 46–51 |

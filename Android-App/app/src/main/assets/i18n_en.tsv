@@ -1387,7 +1387,7 @@ Cari ulang perangkat	Search devices again
 Mencari perangkat…	Searching devices…
 Menyiapkan {}/{}…	Preparing {}/{}…
 Foto disalin dan dikecilkan dulu. Jangan tutup layar ini sampai selesai; lalu pengiriman jalan di latar.	Photos are copied and shrunk first. Keep this screen open until done; sending then continues in the background.
-Selalu = ada ikon kecil DropBridge di notifikasi. Itu wajib dari Android supaya HP tetap bisa dikirimi saat aplikasi ditutup; tidak berbunyi. Ingin ikonnya hilang? Tahan notifikasi → matikan "Siap menerima". Penerimaan tetap jalan.	Always = a small DropBridge icon in notifications. Android requires it so this phone can still receive while the app is closed; it makes no sound. Want the icon gone? Long-press the notification → turn off "Siap menerima" (Ready to receive). Receiving keeps working.
+Selalu = ada ikon kecil DropBridge di notifikasi. Itu wajib dari Android supaya HP tetap bisa dikirimi saat aplikasi ditutup; tidak berbunyi. Ingin ikonnya hilang? Tahan notifikasi → matikan \"Siap menerima\". Penerimaan tetap jalan.	Always = a small DropBridge icon in notifications. Android requires it so this phone can still receive while the app is closed; it makes no sound. Want the icon gone? Long-press the notification → turn off "Siap menerima" (Ready to receive). Receiving keeps working.
 10 menit cocok saat menunggu kiriman sebentar. Ikon di notifikasi hanya selama 10 menit itu.	10 min suits waiting for a quick delivery. The notification icon shows only during those 10 minutes.
 Saat dibuka = tanpa ikon di notifikasi, tapi HP hanya bisa dikirimi selama aplikasi terbuka.	When open = no notification icon, but this phone can only receive while the app is open.
 {} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana.	{} is on this Wi-Fi: tap its tile under Send to to send there.
@@ -1406,3 +1406,5 @@ Coba lagi yang gagal ({})	Retry the failed ones ({})
 Mengecilkan foto {}/{}…	Shrinking photos {}/{}…
 Galeri sudah menghapus file sementaranya sebelum sempat disalin. Bagikan lagi dari Galeri; bila terulang, matikan pilihan seperti \"Hapus info lokasi\" di menu Bagikan.	The Gallery deleted its temporary copies before they could be copied. Share again from the Gallery; if it happens again, turn off options like \"Remove location info\" in the share menu.
 Galeri sudah menghapus file sementaranya. Bagikan lagi dari Galeri.	The Gallery already deleted its temporary copies. Share again from the Gallery.
+lihat di Perangkat	see Devices
+Belum ada Wi-Fi	No Wi-Fi yet
