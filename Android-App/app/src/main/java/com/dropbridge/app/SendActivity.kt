@@ -65,7 +65,12 @@ class SendActivity : Activity() {
         val l: ArrayList<Uri>? =
             if (Build.VERSION.SDK_INT >= 33) i.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
             else i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
-        return l ?: emptyList()
+        // 4.3.5: Galeri dengan banyak foto bisa mengirim daftar EXTRA_STREAM yang tidak lengkap; ClipData berisi semuanya.
+        // Gabungkan keduanya (tanpa dobel) supaya 58 foto terbaca 58.
+        val out = LinkedHashSet<Uri>()
+        l?.let { out.addAll(it) }
+        i.clipData?.let { cd -> for (k in 0 until cd.itemCount) cd.getItemAt(k).uri?.let { out.add(it) } }
+        return out.toList()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,7 +82,8 @@ class SendActivity : Activity() {
         val i = intent
         if (i.action == Intent.ACTION_SEND) {
             val u = streamOf(i)
-            if (u != null) uris = listOf(u)
+            val clip = i.clipData?.let { cd -> (0 until cd.itemCount).mapNotNull { cd.getItemAt(it).uri } } ?: emptyList()
+            if (u != null || clip.isNotEmpty()) uris = (listOfNotNull(u) + clip).distinct()
             else sharedText = i.getStringExtra(Intent.EXTRA_TEXT) ?: ""
         } else if (i.action == Intent.ACTION_SEND_MULTIPLE) {
             uris = streamsOf(i)
@@ -130,7 +136,7 @@ class SendActivity : Activity() {
         tcard.addView(peerNote, Ui.lp(c, t = 10))
         if (fromShare) {
             col.addView(tcard, Ui.lp(c, t = 12))
-            col.addView(Ui.caption(c, L.t("Kirim ke")).apply { setPadding(Ui.dp(c, 4), 0, 0, 0) }, Ui.lp(c, t = 14))
+            col.addView(DevTiles.header(this) { tilesSig = ""; renderTarget() }, Ui.lp(c, t = 14))
             tilesBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
             col.addView(tilesBox, Ui.lp(c, t = 8))
         }
@@ -648,7 +654,8 @@ class SendActivity : Activity() {
 
     private fun queueAndFinish(folder: String) {
         sendBtn.isEnabled = false
-        info2.text = L.t("Menyalin file ke antrean...")
+        info2.text = L.t("Foto disalin dan dikecilkan dulu. Jangan tutup layar ini sampai selesai; lalu pengiriman jalan di latar.")
+        sendBtn.text = L.f("Menyiapkan {}/{}…", 0, uris.size)
         val list = uris
         val app = applicationContext
         val shrink = shrinkSwitch.isChecked
@@ -660,6 +667,7 @@ class SendActivity : Activity() {
         Thread {
             var n = 0
             for ((i, u) in list.withIndex()) {
+                runOnUiThread { sendBtn.text = L.f("Menyiapkan {}/{}…", i + 1, list.size) }  // 4.3.5 (papan 81)
                 val added = when (mode) {
                     "otomatis" -> Queue.add(app, u, folder, shrink, auto)
                     "sendiri" -> when {

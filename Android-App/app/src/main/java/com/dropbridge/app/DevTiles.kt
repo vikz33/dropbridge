@@ -28,6 +28,29 @@ object DevTiles {
         get() = Prefs.get("sendPeer")
         set(v) = Prefs.put("sendPeer", v)
 
+    fun isScanning(): Boolean = scanning
+
+    /** 4.3.5 (papan 81): judul KIRIM KE + "Mencari perangkat…" + tombol ↻ cari ulang. [done] = hasil baru. */
+    fun header(a: Activity, done: () -> Unit): LinearLayout {
+        val c: Context = a
+        val h = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 4), 0, 0, 0) }
+        h.addView(Ui.caption(c, L.t("Kirim ke")), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        val st = Ui.text(c, "", 12f, false, Ui.MUTED)
+        h.addView(st, Ui.lp(c, Ui.WRAP, Ui.WRAP, r = 8))
+        val btn = Ui.text(c, "↻", 18f, true, Ui.ACCENT).apply {
+            gravity = Gravity.CENTER; background = Ui.ripple(c, Ui.CARD, 10, Ui.LINE)
+            isClickable = true; isFocusable = true; contentDescription = L.t("Cari ulang perangkat")
+        }
+        h.addView(btn, LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 36)))
+        val hd = android.os.Handler(android.os.Looper.getMainLooper())
+        fun watch() {
+            if (scanning) { st.text = L.t("Mencari perangkat…"); hd.postDelayed({ watch() }, 400) } else st.text = ""
+        }
+        btn.setOnClickListener { scan(a, force = true) { done() }; watch() }
+        hd.postDelayed({ watch() }, 100)
+        return h
+    }
+
     /** Cari perangkat di Wi-Fi (latar). [done] dipanggil di utas UI bila ada hasil baru. */
     fun scan(a: Activity, force: Boolean = false, done: () -> Unit) {
         if (scanning || (!force && System.currentTimeMillis() - foundAt < 20_000)) return
@@ -138,7 +161,11 @@ object DevTiles {
     fun tap(a: Activity, it: Item, qr: () -> Unit, changed: () -> Unit) {
         when {
             it.kind == "qr" -> qr()
-            it.kind == "more" -> PcPicker.open(a, onQr = qr) { peer = ""; Conn.connect(a); changed() }
+            it.kind == "more" -> PcPicker.open(a, onQr = qr, onPeer = { f, id ->
+                // 4.3.5: HP dari daftar Lainnya jadi tujuan (sama seperti kotak); HP yang baru ditemukan diingat supaya tetap terjangkau
+                if (f != null && found.none { x -> x.id == f.id }) found = found + f
+                peer = id; changed()
+            }) { peer = ""; Conn.connect(a); changed() }
             it.key.startsWith("new:") && it.found != null -> PairSheet.open(a, it.found) { peer = ""; changed() }
             it.kind == "phone" -> { peer = it.key.removePrefix("peer:"); changed() }
             it.pc != null -> {

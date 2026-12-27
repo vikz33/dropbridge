@@ -2760,6 +2760,13 @@
     } catch { toast('Tekan Ctrl+V di halaman ini untuk menempel'); }
   });
   $('#kClear').addEventListener('click', () => { staged = []; renderKirim(); });
+  // 4.3.5 (papan 81): cari ulang perangkat
+  $('#kScan').addEventListener('click', async () => {
+    const b = $('#kScan'); if (b.disabled) return;
+    b.disabled = true; $('#kScanTx').textContent = t('Mencari perangkat…');
+    try { await lapPeers(true); } catch { /* tetap tampilkan yang lama */ }
+    b.disabled = false; $('#kScanTx').textContent = ''; renderKirim();
+  });
 
   // ---------- Laptop & aplikasi (4.0): Tepercaya dan Sekitar ----------
   let peerData = { me: {}, trusted: [], nearby: [], prompts: [] };

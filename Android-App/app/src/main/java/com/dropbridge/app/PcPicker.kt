@@ -19,7 +19,8 @@ import android.widget.TextView
  */
 object PcPicker {
     /** onQr != null: tampilkan juga bagian "HP tanpa aplikasi" (Kirim › Ganti). */
-    fun open(act: Activity, onQr: (() -> Unit)? = null, onChanged: () -> Unit) {
+    /** onPeer != null (4.3.5, kotak "Lainnya…"): ketuk HP = jadikan tujuan saja, tidak langsung membuka pemilih file. */
+    fun open(act: Activity, onQr: (() -> Unit)? = null, onPeer: ((Net.Found?, String) -> Unit)? = null, onChanged: () -> Unit) {
         val c: Context = act
         val d = android.app.Dialog(act)
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
@@ -188,7 +189,8 @@ object PcPicker {
                 }
                 list.addView(DevRow.make(c, Icon.PHONE, f != null, (if (fav) "★ " else "") + m.name, sub, if (f == null && nt > 0) L.f("{} antre", nt) else null, null) {
                     d.dismiss()
-                    if (f != null) PeerSendActivity.open(act, f) else PeerSendActivity.openOffline(act, m.id, m.name)
+                    if (onPeer != null) onPeer(f, m.id)
+                    else if (f != null) PeerSendActivity.open(act, f) else PeerSendActivity.openOffline(act, m.id, m.name)
                 }.apply { setOnLongClickListener { favMenu(m.name, m.id, null) { render() }; true } })
             }
             if (list.childCount == 0) {
@@ -210,7 +212,7 @@ object PcPicker {
                 val name = f.host.ifEmpty { f.base.removePrefix("http://") }
                 val sub = (if (phone) "Android" else f.os.ifEmpty { L.t("Laptop") }) + L.t(" · Wi-Fi ini") + if (!phone) L.t(" · belum tersambung") else ""
                 nearList.addView(DevRow.make(c, if (phone) Icon.PHONE else Icon.LAPTOP, true, name, sub, if (phone) L.t("Ditanya dulu") else L.t("Sambung"), null) {
-                    if (phone) { d.dismiss(); PeerSendActivity.open(act, f) }
+                    if (phone) { d.dismiss(); if (onPeer != null) onPeer(f, f.id) else PeerSendActivity.open(act, f) }
                     else PairSheet.open(act, f) { if (onQr != null) Prefs.sendTo = "pc"; d.dismiss(); onChanged() }
                 })
             }

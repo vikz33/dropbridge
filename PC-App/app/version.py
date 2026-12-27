@@ -1,2 +1,2 @@
 """Versi DropBridge PC. Naikkan setiap rilis; aplikasi Android memakai nomor yang sama."""
-VERSION = "4.3.4"
+VERSION = "4.3.5"

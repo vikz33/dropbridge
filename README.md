@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.3.4 · Android 4.3.4**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.3.5 · Android 4.3.5**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,14 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Lembar kirim baru + perbaikan foto banyak (PC 4.3.5 · Android 4.3.5)
+
+- Kirim langsung ke HP/laptop kini memakai **lembar bergaya DropBridge**: File N dari M, persen, MB, kecepatan, sisa waktu, nama file. **Sembunyikan** = pengiriman tetap jalan, ada pesan saat selesai. Selesai = ✓ besar + Kirim lagi. Gagal = berapa yang sudah sampai + **Coba lagi** / **Titipkan** sisanya.
+- **Perbaikan:** foto banyak dari Galeri (mis. 58) kadang hanya terbaca sebagian; kini daftar EXTRA_STREAM dan ClipData digabung.
+- **Perbaikan:** Kirim ke › Lainnya… → ketuk HP kini menjadikannya tujuan (dulu langsung membuka pemilih file).
+- **↻ cari ulang** + "Mencari perangkat…" di judul Kirim ke (HP dan laptop). Tombol kirim menunjukkan "Menyiapkan 12/53…".
+- Terima: keterangan per pilihan; **Selalu** menjelaskan ikon di notifikasi (wajib dari Android) dan cara menyembunyikannya.
 
 ## Kotak masuk rapi: ✓ sudah diunduh + Bersihkan (PC 4.3.4 · Android 4.3.4)
 

@@ -277,7 +277,7 @@ class MainActivity : Activity() {
         col.addView(toolsBox, Ui.lp(c, t = 12))
 
         // ---------- 4.3.3: Kirim ke (kotak perangkat) ----------
-        col.addView(Ui.caption(c, L.t("Kirim ke")).apply { setPadding(Ui.dp(c, 4), 0, 0, 0) }, Ui.lp(c, t = 16))
+        col.addView(DevTiles.header(this) { tilesSig = ""; shownRoute = ""; shownSub = ""; refresh() }, Ui.lp(c, t = 16))
         tilesBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(tilesBox, Ui.lp(c, t = 8))
         col.addView(Ui.text(c, L.t("Ketuk kotak = jadi tujuan (belum mengirim). Tahan = ★ favorit."), 12f, false, Ui.MUTED).apply { setPadding(Ui.dp(c, 4), 0, 0, 0) }, Ui.lp(c, t = 8, b = 8))
@@ -587,7 +587,7 @@ class MainActivity : Activity() {
         // Laptop lain ada di Wi-Fi ini (dari Conn): tawarkan, tidak pindah sendiri
         val other = line.substringAfter("terjangkau. ", "").takeIf { it.contains("ada di Wi-Fi ini") }
         when {
-            other != null -> { routeWarn.text = L.t(other); routeWarn.visibility = View.VISIBLE }
+            other != null -> { routeWarn.text = L.f("{} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana.", other.substringBefore(" ada di Wi-Fi ini")); routeWarn.visibility = View.VISIBLE }
             Ui.versionMismatch(appV, pcV) -> { routeWarn.text = L.f("Versi beda: aplikasi {}, laptop {}. Perbarui yang lebih lama.", appV, pcV); routeWarn.visibility = View.VISIBLE }
             else -> routeWarn.visibility = View.GONE
         }

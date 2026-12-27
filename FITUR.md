@@ -1,6 +1,6 @@
 # Daftar fitur DropBridge
 
-> Per **PC 4.3.4 · Android 4.3.4** (27 Desember 2026). Kelompok berdasarkan fungsi.
+> Per **PC 4.3.5 · Android 4.3.5** (27 Desember 2026). Kelompok berdasarkan fungsi.
 > Rincian teknis: `RINGKASAN_PROYEK.md`; yang belum dikerjakan: `PEKERJAAN_TERTUNDA.md`.
 
 ## 1. Kirim file
@@ -29,6 +29,7 @@
 - Yang lain mengambil sendiri di Terima › **Kotak masuk** (kotak pengirim yang sedang membagikan: Lihat, Unduh semua).
 - Terima › **Kotak masuk**: satu kotak per pengirim, ● N = baru; ketuk = yang dibagikan sekarang + yang sudah masuk.
 - Kotak masuk rapi: yang sudah dilihat pudar ✓ dan hilang setelah 24 jam; ✓ Sudah diunduh per file; **Bersihkan dari tampilan** (hanya bila semua yang dibagikan sudah diunduh; file tidak dihapus).
+- Kirim ke HP/laptop sekali: **lembar kemajuan** (File N dari M, %, MB, sisa waktu; Sembunyikan = lanjut di latar), Selesai ✓ (Kirim lagi), gagal = Coba lagi / Titipkan sisanya. ↻ cari ulang perangkat di Kirim ke.
   - Foto tampil sebagai gambar kecil; teks bisa disalin, tautan bisa diketuk.
 - Teman tanpa aplikasi (iPhone juga) scan QR → halaman `/bagi`.
 - Pembagi melihat siapa saja yang sudah mengambil.

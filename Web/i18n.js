@@ -670,6 +670,8 @@
     'KIRIM KE': 'SEND TO',
     'Ketuk kotak = jadi tujuan (belum mengirim). Tarik file ke kotak = langsung kirim ke sana. Kiriman ke HP masuk Download › DropBridge (foto ke Galeri). Simpan ke folder laptop ini sendiri: tab File.': "Tap a tile = make it the target (nothing sent yet). Drag files onto a tile = send there right away. Files to a phone go to Download › DropBridge (photos to Gallery). To save into this laptop's own folders: Files tab.",
     'Ketuk kotak = lihat kiriman dari perangkat itu. ● = baru.': 'Tap a tile = see what that device sent. ● = new.',
+    'Mencari perangkat…': 'Searching devices…',
+    'Cari ulang perangkat': 'Search devices again',
     'Kirim {} file ke {}': 'Send {} files to {}',
     'Kode': 'Code',
     'Kotak masuk': 'Inbox',

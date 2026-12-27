@@ -47,7 +47,7 @@ object Conn {
                 // PC lain (mis. laptop satunya) ada di Wi-Fi ini? Sarankan, tapi jangan pindah sendiri.
                 val other = if (Prefs.pcId.isNotEmpty()) Net.discoverAll(1).firstOrNull { it.id.isNotEmpty() && it.id != Prefs.pcId } else null
                 Status.line = when {
-                    other != null -> "PC tidak ditemukan. $name tidak terjangkau. ${other.host.ifEmpty { "PC lain" }} ada di Wi-Fi ini: ketuk Ganti untuk mengirim ke sana."
+                    other != null -> "PC tidak ditemukan. $name tidak terjangkau. ${other.host.ifEmpty { "PC lain" }} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana."
                     Prefs.remoteServer.isNotEmpty() -> "PC tidak ditemukan. $name tidak terjangkau. Di luar jaringan? Nyalakan Tailscale di HP."
                     else -> "PC tidak ditemukan. Pastikan DropBridge jalan di $name dan HP satu Wi-Fi (atau hotspot) dengannya."
                 }

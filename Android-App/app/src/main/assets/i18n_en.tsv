@@ -705,7 +705,7 @@ PC menjawab HTTP {}	PC answered HTTP {}
 Mengunduh {}:{} · {}	Downloading {}:{} · {}
 Tersimpan: {}	Saved: {}
 Menyiapkan {}...	Preparing {}...
-PC tidak ditemukan. {} tidak terjangkau. {} ada di Wi-Fi ini: ketuk Ganti untuk mengirim ke sana.	PC not found. {} is not reachable. {} is on this Wi-Fi: tap Change to send there.
+PC tidak ditemukan. {} tidak terjangkau. {} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana.	PC not found. {} is not reachable. {} is on this Wi-Fi: tap its tile under Send to to send there.
 PC tidak ditemukan. {} tidak terjangkau. Di luar jaringan? Nyalakan Tailscale di HP.	PC not found. {} is not reachable. Outside the network? Turn on Tailscale on the phone.
 PC tidak ditemukan. Pastikan DropBridge jalan di {} dan HP satu Wi-Fi (atau hotspot) dengannya.	PC not found. Make sure DropBridge is running on {} and the phone is on the same Wi-Fi (or hotspot).
 Gagal masuk: {}	Sign-in failed: {}
@@ -1362,3 +1362,34 @@ Unduh dulu yang dibagikan ({} dari {} sudah diunduh).	Download what is shared fi
 Kotak ini hilang dari Kotak masuk. File tidak dihapus; riwayatnya di Semua. Tanda baru hilang setelah lembar ini dibuka; yang sudah dilihat hilang sendiri setelah 24 jam.	This tile leaves the Inbox. Files are not deleted; the history stays in All. The new mark clears once this sheet is opened; seen tiles disappear on their own after 24 hours.
 {} kotak dibersihkan. File tetap ada.	{} tiles cleared. Files are kept.
 Ketuk kotak = lihat kiriman dari perangkat itu. ● = baru, pudar ✓ = sudah dilihat (hilang setelah 24 jam).	Tap a tile = see what that device sent. ● = new, faded ✓ = seen (disappears after 24 hours).
+Masuk Galeri dan Download › DropBridge di HP itu	Goes to Gallery and Download › DropBridge on that phone
+Masuk folder Masuk di laptop itu	Goes to the Inbox folder on that laptop
+Sembunyikan	Hide
+Terkirim	Sent
+{} file terkirim ke {}	{} files sent to {}
+✓ {} file terkirim ke {}	✓ {} files sent to {}
+Kirim lagi	Send more
+{} tidak terjangkau. {} file dititipkan.	{} is out of reach. {} files left for later.
+Terputus di file {} dari {}	Cut off at file {} of {}
+{} terkirim ✓ · {} belum	{} sent ✓ · {} not yet
+HP itu keluar dari Wi-Fi, layarnya mati lama, atau aplikasinya ditutup (mode Saat dibuka).	That phone left the Wi-Fi, its screen was off for long, or the app was closed (When open mode).
+Coba lagi ({} file)	Try again ({} files)
+Titip = dikirim otomatis saat {} terlihat lagi di Wi-Fi yang sama. Yang sudah sampai tidak dikirim ulang.	Leave for later = sent automatically when {} is seen again on the same Wi-Fi. Files that arrived are not sent again.
+Menyiapkan {} dari {} file…	Preparing {} of {} files…
+Foto disalin dulu. Jangan tutup lembar ini sampai selesai menyiapkan.	Photos are copied first. Keep this sheet open until preparing is done.
+/dtk	/s
+ · sisa ± {} dtk	 · about {} s left
+File {} dari {}	File {} of {}
+{} file sudah sampai ✓. Boleh disembunyikan: pengiriman tetap jalan, nanti muncul pesan saat selesai.	{} files arrived ✓. You can hide this: sending continues and a message appears when done.
+Boleh disembunyikan: pengiriman tetap jalan, nanti muncul pesan saat selesai.	You can hide this: sending continues and a message appears when done.
+Pengiriman dibatalkan.	Sending cancelled.
+Cari ulang perangkat	Search devices again
+Mencari perangkat…	Searching devices…
+Menyiapkan {}/{}…	Preparing {}/{}…
+Foto disalin dan dikecilkan dulu. Jangan tutup layar ini sampai selesai; lalu pengiriman jalan di latar.	Photos are copied and shrunk first. Keep this screen open until done; sending then continues in the background.
+Selalu = ada ikon kecil DropBridge di notifikasi. Itu wajib dari Android supaya HP tetap bisa dikirimi saat aplikasi ditutup; tidak berbunyi. Ingin ikonnya hilang? Tahan notifikasi → matikan "Siap menerima". Penerimaan tetap jalan.	Always = a small DropBridge icon in notifications. Android requires it so this phone can still receive while the app is closed; it makes no sound. Want the icon gone? Long-press the notification → turn off "Siap menerima" (Ready to receive). Receiving keeps working.
+10 menit cocok saat menunggu kiriman sebentar. Ikon di notifikasi hanya selama 10 menit itu.	10 min suits waiting for a quick delivery. The notification icon shows only during those 10 minutes.
+Saat dibuka = tanpa ikon di notifikasi, tapi HP hanya bisa dikirimi selama aplikasi terbuka.	When open = no notification icon, but this phone can only receive while the app is open.
+{} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana.	{} is on this Wi-Fi: tap its tile under Send to to send there.
+Belum ada file yang terkirim.	No files sent yet.
+Pastikan DropBridge jalan di perangkat itu dan satu Wi-Fi dengan HP ini.	Make sure DropBridge is running on that device and it is on the same Wi-Fi as this phone.

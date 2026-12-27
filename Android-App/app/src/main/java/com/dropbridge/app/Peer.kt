@@ -394,7 +394,7 @@ object Peer {
         sendEach(base, l, name, files, onStep) {}
 
     /** 4.2.8: sama dengan sendTo, plus onSent(i) setiap file ke-i selesai (untuk titipan dan sisa yang gagal). */
-    fun sendEach(base: String, l: Link?, name: String, files: List<Pair<File, String>>, onStep: (String) -> Unit, onSent: (Int) -> Unit): Int {
+    fun sendEach(base: String, l: Link?, name: String, files: List<Pair<File, String>>, onStep: (String) -> Unit, onBytes: (Int, Long) -> Unit = { _, _ -> }, onSent: (Int) -> Unit): Int {
         val arr = JSONArray()
         files.forEachIndexed { i, (f, nm) -> arr.put(JSONObject().put("fid", "f${i + 1}").put("name", nm).put("size", f.length())) }
         onStep(if (l == null) L.f("Menunggu {} menekan Terima…", name) else L.f("Menghubungi {}…", name))
@@ -405,7 +405,7 @@ object Peer {
             val fid = "f${i + 1}"
             if (fid in skip) { onSent(i); return@forEachIndexed }
             onStep(L.f("Mengirim {} dari {}: {}", i + 1, files.size, name))
-            put(base, l, o.optString("offer"), fid, f) {}
+            put(base, l, o.optString("offer"), fid, f) { b -> onBytes(i, b) }
             onSent(i)
             n++
         }

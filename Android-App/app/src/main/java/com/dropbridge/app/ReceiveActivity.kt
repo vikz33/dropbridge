@@ -46,6 +46,7 @@ class ReceiveActivity : Activity() {
     private var liveSig = ""
     private var recentSig = ""
     private lateinit var modeBox: LinearLayout
+    private lateinit var modeHint: android.widget.TextView
     private lateinit var timedBox: LinearLayout
     private var modeSig = ""
     private var timedLeft: TextView? = null
@@ -112,7 +113,8 @@ class ReceiveActivity : Activity() {
             setPadding(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3))
         }
         me.addView(modeBox, Ui.lp(c, t = 6))
-        me.addView(Ui.text(c, L.t("10 menit cocok saat menunggu kiriman sebentar; Selalu memakai baterai sedikit lebih banyak."), 12f, false, Ui.MUTED), Ui.lp(c, t = 6))
+        modeHint = Ui.text(c, "", 12f, false, Ui.MUTED)
+        me.addView(modeHint, Ui.lp(c, t = 6))
         col.addView(me, Ui.lp(c, b = 10))
         timedBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(timedBox)
@@ -167,6 +169,16 @@ class ReceiveActivity : Activity() {
                     setOnClickListener { Recv.setMode(this@ReceiveActivity, k); refresh() }
                 }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             }
+            // 4.3.5 (papan 82): jelaskan ikon di notifikasi
+            modeHint.text = when (m) {
+                "always" -> L.t("Selalu = ada ikon kecil DropBridge di notifikasi. Itu wajib dari Android supaya HP tetap bisa dikirimi saat aplikasi ditutup; tidak berbunyi. Ingin ikonnya hilang? Tahan notifikasi → matikan \"Siap menerima\". Penerimaan tetap jalan.")
+                "timed" -> L.t("10 menit cocok saat menunggu kiriman sebentar. Ikon di notifikasi hanya selama 10 menit itu.")
+                else -> L.t("Saat dibuka = tanpa ikon di notifikasi, tapi HP hanya bisa dikirimi selama aplikasi terbuka.")
+            }
+            modeHint.setTextColor(if (m == "always") Ui.INK else Ui.MUTED)
+            modeHint.background = if (m == "always") Ui.rounded(c, Ui.SOFT, 12) else null
+            val hp = if (m == "always") Ui.dp(c, 12) else 0
+            modeHint.setPadding(hp, hp * 3 / 4, hp, hp * 3 / 4)
             timedBox.removeAllViews(); timedLeft = null
             if (m == "timed") {
                 val b = LinearLayout(c).apply {
