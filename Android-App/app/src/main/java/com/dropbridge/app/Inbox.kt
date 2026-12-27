@@ -18,15 +18,29 @@ import org.json.JSONObject
  */
 object Inbox {
     class Sender(val key: String, val name: String, val kind: String, val near: Recv.Near?, val got: List<Recv.Got>, val fresh: Int) {
-        val latest: Long get() = maxOf(got.firstOrNull()?.ts ?: 0L, if (near != null) Long.MAX_VALUE / 2 else 0L)
+        /** 4.3.4: file yang dibagikan dan sudah diunduh HP ini. */
+        val files: Int get() = near?.share?.optInt("n") ?: 0
+        val gotFiles: Int get() = near?.share?.let { minOf(ShareGet.count(it.optString("sid")), files) } ?: 0
+        /** Bisa dibersihkan dari tampilan: tidak ada file dibagikan yang belum diunduh. */
+        val canClear: Boolean get() = near == null || gotFiles >= files
+        /** Sudah dilihat (pudar ✓): tidak ada yang baru. */
+        val seen: Boolean get() = fresh == 0
     }
 
-    private fun seenJson(): JSONObject = try { JSONObject(Prefs.get("recvSeenBy").ifEmpty { "{}" }) } catch (e: Exception) { JSONObject() }
-    private fun seenAt(key: String): Long = seenJson().optLong(key, 0L)
+    private const val DAY = 24 * 3600_000L
+    private fun js(k: String): JSONObject = try { JSONObject(Prefs.get(k).ifEmpty { "{}" }) } catch (e: Exception) { JSONObject() }
+    private fun seenAt(key: String): Long = js("recvSeenBy").optLong(key, 0L)
 
     fun markSeen(key: String) {
-        val j = seenJson(); j.put(key, System.currentTimeMillis())
+        val j = js("recvSeenBy"); j.put(key, System.currentTimeMillis())
         Prefs.put("recvSeenBy", j.toString())
+    }
+
+    /** 4.3.4: hilangkan kotak dari tampilan (file tidak dihapus; riwayat tetap di Semua). */
+    fun clear(s: Sender) {
+        if (!s.canClear) return
+        val c = js("recvClearBy"); c.put(s.key, System.currentTimeMillis()); Prefs.put("recvClearBy", c.toString())
+        s.near?.share?.optString("sid")?.let { sid -> val d = js("recvClearSid"); d.put(s.key, sid); Prefs.put("recvClearSid", d.toString()) }
     }
 
     private fun kindOf(name: String, web: Boolean): String {
@@ -38,29 +52,36 @@ object Inbox {
     }
 
     fun senders(): List<Sender> {
-        val shares = Recv.shares()
-        val log = Recv.log()
+        val clearBy = js("recvClearBy"); val clearSid = js("recvClearSid")
+        val now = System.currentTimeMillis()
+        val shares = Recv.shares().filter { clearSid.optString(it.name) != it.share?.optString("sid") }
         val byName = LinkedHashMap<String, MutableList<Recv.Got>>()
-        for (g in log) byName.getOrPut(g.from.ifEmpty { L.t("Perangkat") }) { ArrayList() }.add(g)
+        for (g in Recv.log()) {
+            val k = g.from.ifEmpty { L.t("Perangkat") }
+            if (g.ts > clearBy.optLong(k, 0L)) byName.getOrPut(k) { ArrayList() }.add(g)
+        }
+        // unduhan sendiri dari "Dibagikan sekarang" bukan kiriman baru
+        fun fresh(k: String, got: List<Recv.Got>): Int { val s0 = seenAt(k); return got.count { it.ts > s0 && !it.batch.startsWith("bagi-") } }
         val out = ArrayList<Sender>()
         val used = HashSet<String>()
         for (n in shares) {
             val got = byName[n.name] ?: emptyList()
             used.add(n.name)
-            val seen = seenAt(n.name)
-            out.add(Sender(n.name, n.name, if (n.kind == "phone") "phone" else "laptop", n, got, got.count { it.ts > seen }))
+            out.add(Sender(n.name, n.name, if (n.kind == "phone") "phone" else "laptop", n, got, fresh(n.name, got)))
         }
         for ((name, got) in byName) {
             if (name in used) continue
+            val f = fresh(name, got)
             val seen = seenAt(name)
-            out.add(Sender(name, name, kindOf(name, got.first().batch.startsWith("web-")), null, got, got.count { it.ts > seen }))
+            // sudah dilihat lebih dari 24 jam lalu dan tidak ada yang baru: hilang sendiri
+            if (f == 0 && seen > 0 && now - seen > DAY) continue
+            out.add(Sender(name, name, kindOf(name, got.first().batch.startsWith("web-")), null, got, f))
         }
-        // Yang sedang membagikan, lalu yang ada barunya, lalu terbaru
         return out.sortedWith(compareByDescending<Sender> { it.near != null }.thenByDescending { it.fresh > 0 }.thenByDescending { it.got.firstOrNull()?.ts ?: 0L }).take(12)
     }
 
     fun signature(l: List<Sender>): String = l.joinToString("|") {
-        it.key + it.fresh + it.got.size + (it.near?.let { n -> "s" + ((n.shareLeft ?: -60) + 59) / 60 + n.needCode } ?: "")
+        it.key + it.fresh + it.got.size + (it.near?.let { n -> "s" + ((n.shareLeft ?: -60) + 59) / 60 + n.needCode + "g" + it.gotFiles } ?: "")
     }
 
     private fun when_(ts: Long): String {
@@ -94,9 +115,10 @@ object Inbox {
 
     private fun tileSub(s: Sender): String {
         val n = s.near
-        if (n != null) return if (n.needCode) "🔒 " + L.t("perlu kode") else L.t("Membagikan") + " · " + ShareUi.leftText(n.shareLeft)
+        if (n != null) return if (n.needCode) "🔒 " + L.t("perlu kode") else L.t("Membagikan") + " · " +
+            (if (s.gotFiles > 0) L.f("{} dari {} ✓", s.gotFiles, s.files) else ShareUi.leftText(n.shareLeft))
         val b = batches(s.got).first()
-        return what(b) + " · " + when_(b.first().ts)
+        return if (s.seen) what(b) + " · " + L.t("✓ dilihat") else what(b) + " · " + when_(b.first().ts)
     }
 
     fun grid(a: Activity, list: List<Sender>, cols: Int, open: (Sender) -> Unit): LinearLayout {
@@ -138,9 +160,12 @@ object Inbox {
         col.addView(Ui.text(c, s.name, 13f, true).apply { gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, Ui.lp(c, t = 6))
         col.addView(Ui.text(c, tileSub(s), 11f, false, if (sharing) Ui.DEEP else Ui.MUTED).apply { gravity = Gravity.CENTER; maxLines = 2 }, Ui.lp(c, t = 2))
         f.addView(col, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-        val badge = when { code -> L.t("Kode"); s.fresh > 0 -> "● ${s.fresh}"; else -> null }
-        if (badge != null) f.addView(Ui.text(c, badge, 10f, true, Color.WHITE).apply {
-            background = Ui.rounded(c, if (code) Ui.AMBER_TX else Ui.ACCENT, 99); setPadding(Ui.dp(c, 6), Ui.dp(c, 1), Ui.dp(c, 6), Ui.dp(c, 2))
+        // 4.3.4 (papan 74): yang sudah dilihat pudar + ✓
+        val faded = s.seen && !sharing
+        if (faded) col.alpha = 0.55f
+        val badge = when { code -> L.t("Kode"); s.fresh > 0 -> "● ${s.fresh}"; faded -> "✓"; else -> null }
+        if (badge != null) f.addView(Ui.text(c, badge, 10f, true, if (faded) Ui.OK else Color.WHITE).apply {
+            background = Ui.rounded(c, if (code) Ui.AMBER_TX else if (faded) Ui.SOFT else Ui.ACCENT, 99); setPadding(Ui.dp(c, 6), Ui.dp(c, 1), Ui.dp(c, 6), Ui.dp(c, 2))
         }, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.END).apply { setMargins(0, Ui.dp(c, 6), Ui.dp(c, 6), 0) })
         return f
     }
@@ -180,10 +205,11 @@ object Inbox {
         if (n != null) {
             val sh = n.share!!
             list.addView(Ui.caption(c, L.t("Dibagikan sekarang")).apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 14), 0, Ui.dp(c, 6)) })
-            val sub = ShareUi.what(sh.optInt("n"), sh.optInt("tx")) + (if (sh.optLong("total") > 0) " · " + Xfer.size(sh.optLong("total")) else "") + " · " + ShareUi.leftText(n.shareLeft)
+            val sub = ShareUi.what(sh.optInt("n"), sh.optInt("tx")) + (if (sh.optLong("total") > 0) " · " + Xfer.size(sh.optLong("total")) else "") + " · " + ShareUi.leftText(n.shareLeft) +
+                (if (s.files > 0 && s.gotFiles > 0) " · " + (if (s.canClear) L.t("✓ Sudah diunduh semua") else L.f("✓ {} dari {} sudah diunduh", s.gotFiles, s.files)) else "")
             val go = { d.dismiss(); a.startActivity(Intent(a, ShareViewActivity::class.java).putExtra("id", n.id)) }
             list.addView(ShareUi.group(c, listOf(DevRow.make(c, Icon.BROADCAST, true, if (n.needCode) L.t("Perlu kode") else L.t("Lihat dan unduh"), sub, null,
-                ShareUi.mini(c, if (n.needCode) L.t("Kode") else L.t("Lihat"), !n.needCode) { go() }) { go() })))
+                ShareUi.mini(c, if (n.needCode) L.t("Kode") else if (s.canClear && s.files > 0) L.t("Lihat") else L.t("Unduh"), !n.needCode && !s.canClear) { go() }) { go() })))
         }
         list.addView(Ui.caption(c, L.t("Sudah masuk")).apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 14), 0, Ui.dp(c, 6)) })
         val bs = batches(s.got)
@@ -195,7 +221,8 @@ object Inbox {
                 val isText = first.text.isNotEmpty()
                 val where = if (isText) "\"" + first.text.take(40) + "\" · " + L.t("ketuk = salin")
                     else (if (photos == items.size) L.t("Galeri › DropBridge") else "Download › DropBridge") + " · " + when_(first.ts)
-                DevRow.make(c, if (isText) Icon.TEXT else if (photos == items.size) Icon.IMAGE else Icon.FILE, true, what(items), where, null, null) {
+                DevRow.make(c, if (isText) Icon.TEXT else if (photos == items.size) Icon.IMAGE else Icon.FILE, true, what(items), where, null,
+                    Ui.text(c, if (isText) "" else L.t("✓ Tersimpan"), 12f, true, Ui.OK)) {
                     if (items.size == 1 || isText) openOne(first) else { d.dismiss(); a.startActivity(Intent(a, ReceivedActivity::class.java)) }
                 }
             }
@@ -203,7 +230,12 @@ object Inbox {
             rows.forEachIndexed { i, v -> if (i > 0) g.addView(DevRow.line(c), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1))); g.addView(v) }
             list.addView(g)
         }
-        list.addView(ShareUi.note(c, L.t("Tanda baru hilang setelah lembar ini dibuka.")).apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 10), Ui.dp(c, 6), 0) })
+        // 4.3.4 (papan 75–76): Bersihkan dari tampilan, hanya bila semua yang dibagikan sudah diunduh
+        val clr = Ui.button(c, L.t("Bersihkan dari tampilan"), Ui.Kind.OUTLINE, 48) { clear(s); d.dismiss() }
+        if (!s.canClear) { clr.isEnabled = false; clr.alpha = 0.45f }
+        list.addView(clr, Ui.lp(c, t = 14))
+        list.addView(ShareUi.note(c, if (!s.canClear) L.f("Unduh dulu yang dibagikan ({} dari {} sudah diunduh).", s.gotFiles, s.files)
+            else L.t("Kotak ini hilang dari Kotak masuk. File tidak dihapus; riwayatnya di Semua. Tanda baru hilang setelah lembar ini dibuka; yang sudah dilihat hilang sendiri setelah 24 jam.")).apply { setPadding(Ui.dp(c, 6), Ui.dp(c, 8), Ui.dp(c, 6), 0) })
         box.addView(android.widget.ScrollView(c).apply { addView(list) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         d.setContentView(box)
         d.setOnDismissListener { after() }

@@ -2,9 +2,9 @@
 
 > Dokumen serah-terima teknis (untuk tim penerus dan Claude di sesi lain). Baca seluruhnya sebelum mengerjakan apa pun.
 > Ringkasan non-teknis untuk tim: `PANDUAN_TIM.md`. Pekerjaan yang ditunda + rancangan rinci: `PEKERJAAN_TERTUNDA.md`.
-> Kondisi per **27 Desember 2026**, versi terakhir **PC 4.3.3 · Android 4.3.3** (4.0–4.3.3 selesai di kode; exe, deb, APK 4.3.3 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
-> 4.2.5–4.3.3 belum diuji di perangkat sungguhan (daftar cek di bagian 9).
-> **Arah 4 "Semua perangkat setara" berjalan sampai 4.3.3 (Bagikan ke sekitar tahap 1–3 selesai; 4.3.3 kotak perangkat + Kotak masuk). Tertunda (sengaja): TLS 4.4 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
+> Kondisi per **27 Desember 2026**, versi terakhir **PC 4.3.4 · Android 4.3.4** (4.0–4.3.4 selesai di kode; exe, deb, APK 4.3.4 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
+> 4.2.5–4.3.4 belum diuji di perangkat sungguhan (daftar cek di bagian 9).
+> **Arah 4 "Semua perangkat setara" berjalan sampai 4.3.3 (Bagikan ke sekitar tahap 1–3 selesai; 4.3.3 kotak perangkat + Kotak masuk; 4.3.4 ✓ sudah diunduh + Bersihkan). Tertunda (sengaja): TLS 4.4 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
 
 ---
 
@@ -51,7 +51,7 @@ DropBridge/
 │  ├─ tools/          build_deb.py (.deb dari Windows), make_icon.py, uji otomatis:
 │  │                  test_dbp.py (57 butir, dua server sungguhan), test_share.py (32), test_security.py (26), test_updater.py
 │  └─ app/
-│     ├─ version.py   VERSION = "4.3.3"
+│     ├─ version.py   VERSION = "4.3.4"
 │     ├─ main.py      app FastAPI, memasang semua router; middleware `guard` (hanya LAN, batas ukuran + ruang disk, header keamanan)
 │     ├─ auth.py      PIN, sesi, izin perangkat (trusted.json, rahasia per perangkat), hak send/view/get/full, known_phones()
 │     ├─ config.py    settings (data_dir di AppData / ~/.local/share/DropBridge, config.json)
@@ -169,6 +169,7 @@ Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kiri
 | **4.2.14** | Laptop: tab di dock tengah bawah (pilihan Letak tab Atas/Bawah); Bahasa Ikuti sistem/Indonesia/English untuk web laptop, pesan server, tray, notifikasi, installer. Android hanya naik nomor |
 | **4.2.15** | HP: Bahasa Ikuti HP/Indonesia/English (semua layar, notifikasi, pesan dari laptop); nama otomatis Foto 01/Photo 01; halaman tamu dan halaman unduh APK ikut bahasa browser teman. Laptop hanya naik nomor |
 | **4.3.0** | Bagikan ke sekitar tahap 1 (laptop): file/teks di Wi-Fi N menit, Tepercaya/Semua/Kode, Dibagikan di sekitar + unduh ke Dibagikan › nama perangkat, halaman tamu `/bagi`; perbaikan Baru masuk. Android hanya naik nomor — papan 61–65 |
+| **4.3.4** | Kotak masuk: pudar ✓ dilihat (hilang 24 jam), ✓ Sudah diunduh / Tersimpan, Bersihkan dari tampilan hanya bila semua yang dibagikan sudah diunduh, Bersihkan sekaligus di judul — papan 74–77 |
 | **4.3.3** | Kirim: kotak perangkat (tujuan terpilih di atas, Kirim ke: terjangkau + ★, belum dikenal, HP tanpa aplikasi, Lainnya…; Ganti dihapus), menu Bagikan Android bisa ke laptop/HP/tanpa aplikasi; Terima: Bagikan ke sekitar pindah ke Kirim, Kotak masuk per pengirim (lembar di HP, daftar samping di laptop) — papan 67–73 |
 | **4.3.2** | Terima 10 menit di HP (Saat dibuka · 10 menit · Selalu, kartu + notifikasi +10 mnt/Hentikan, pengirim melihat "menerima sampai …") + kisi gambar kecil foto di layar isi pembagian HP. Laptop: menampilkan "menerima sampai", gambar kecil `?thumb=1` — papan 64, 66 |
 | **4.3.1** | Bagikan ke sekitar tahap 2 (HP): HP membagikan (Kirim/Terima/menu Bagikan Android, notifikasi +10 mnt/Hentikan, QR /bagi di HP, batas 2 GB) dan mengambil (Terima › Dibagikan di sekitar, Lihat/Kode, Unduh semua, Salin teks). Laptop hanya naik nomor — papan 61–64 |
@@ -185,7 +186,7 @@ Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kiri
 | **4.1.0** | HP ikut cara baru: naik kelas otomatis dari PIN, tab Perangkat di aplikasi, sambung kode dari HP, kirim sekali ke yang belum dikenal — bagian 9g |
 | **4.0.0** | Semua perangkat setara (PC): dbp/1, Tepercaya/Sekitar, kode 4 angka, Terima/Tolak, antrean laptop; mode tamu & relay dihapus — bagian 9f |
 
-Catatan: 4.2.5–4.3.3 lolos tes otomatis laptop + emulator, belum di perangkat sungguhan (bagian 9).
+Catatan: 4.2.5–4.3.4 lolos tes otomatis laptop + emulator, belum di perangkat sungguhan (bagian 9).
 
 ---
 
@@ -248,7 +249,7 @@ Catatan: 4.2.5–4.3.3 lolos tes otomatis laptop + emulator, belum di perangkat 
 - `git push` + `rilis_github.bat` untuk rilis yang belum diunggah; perbarui semua HP (dari laptop) dan laptop.
 - Cadangkan `Android-App/kunci/dropbridge.keystore` di luar laptop dan serahkan dengan aman bila proyek dioper.
 
-### Daftar cek uji di perangkat (4.2.5 → 4.3.3)
+### Daftar cek uji di perangkat (4.2.5 → 4.3.4)
 1. Buka aplikasi → tab **Perangkat**; hanya yang terjangkau; Kelola perangkat berisi semua Tepercaya (bahkan yang mati).
 2. HP yang dulu masuk dengan PIN → kartu oranye **Laptop perlu disambung ulang** → Sambung ulang → kode cocok di dua layar.
 3. Foto langsung ke folder dokumen; laptop dimatikan → masuk antrean → laptop nyala → terkirim sendiri.
@@ -267,7 +268,8 @@ Catatan: 4.2.5–4.3.3 lolos tes otomatis laptop + emulator, belum di perangkat 
 16. HP (4.3.1): Kirim › Bagikan ke sekitar → Tambah file (foto + PDF) + Tambah teks → Semua di Wi-Fi ini → Mulai. Tutup aplikasi: notifikasi Membagikan ke sekitar dengan hitung mundur, +10 mnt, Hentikan. HP kedua: Terima › Dibagikan di sekitar → Lihat → Unduh semua → foto di Galeri, PDF di Download › DropBridge, teks Salin. Laptop: Terima › Dibagikan di sekitar → Unduh semua → folder Dibagikan › nama HP. HP teman tanpa aplikasi scan QR → /bagi. Ulangi dengan kode (salah 5× = diblok sebentar). Dari Galeri → Bagikan → "Bagikan ke sekitar".
 17. HP (4.3.2): Terima › Terima walau aplikasi ditutup → 10 menit. Tutup aplikasi: notifikasi Menerima sampai … (+10 mnt, Hentikan). Dari laptop/HP lain: baris HP ini bertulis "menerima sampai …", kirim foto → masuk walau aplikasi tertutup. Tunggu waktu habis → HP hilang dari daftar; kirim lagi → masuk antrean/titip, terkirim saat aplikasi HP dibuka. HP kedua lihat pembagian berisi banyak foto → kisi gambar kecil.
 18. HP (4.3.3): Kirim → kotak laptop dan HP tepercaya tampil di Kirim ke; ketuk HP lain → kartu atas jadi Ke HP, folder hilang → Foto langsung 2 foto → masuk Galeri HP itu. File Explorer › Bagikan › DropBridge → ketuk HP lain → Kirim 1 file ke <nama>. Terima: Kotak masuk berisi kotak pengirim dengan ● N; ketuk → lembar, tanda baru hilang. Laptop: Kirim (kotak, tarik file ke kotak) dan Terima (Kotak masuk kiri-kanan).
-19. Disk laptop hampir penuh (opsional) → pesan "Disk laptop penuh".
+19. HP/laptop (4.3.4): Terima › Kotak masuk → buka lembar pengirim → kotak jadi pudar ✓. Pembagian dari perangkat lain: Bersihkan nonaktif sampai Unduh semua selesai (kotak "N dari N ✓"), lalu Bersihkan → kotak hilang, file tetap di Galeri/Download/Dibagikan.
+20. Disk laptop hampir penuh (opsional) → pesan "Disk laptop penuh".
 
 ## Arsip catatan per versi (9b–9j)
 
@@ -349,6 +351,7 @@ Catatan: 4.2.5–4.3.3 lolos tes otomatis laptop + emulator, belum di perangkat 
 - **4.2.14** (papan 57–59): dock = CSS `html:not([data-nav="top"]) .mainnav` di layar ≥700px (localStorage `db_nav`). Bahasa web: `Web/i18n.js` — teks sumber Indonesia di kode jadi kunci; `t('...')` dan `` T`...${x}...` `` (pola `{}`) mencari di kamus `EN`; `translateDom` menerjemahkan HTML statis saat dimuat; pesan `detail` dari server diterjemahkan di `api()`. Pilihan di localStorage `db_lang`; di laptop sendiri juga disimpan ke server (`POST /api/settings/lang`, config `lang`: ""/id/en) untuk tray dan notifikasi (`PC-App/app/i18n.py`, `tr()`). Installer: `[Languages]` en + `installer/Indonesian.isl`, `LanguageDetectionMethod=uilanguage`.
 - **4.2.15** (papan 60): `L.kt` — `L.t("teks")` / `L.f("... {} ...", x)`; kamus `assets/i18n_en.tsv` (kunci = teks Indonesia dengan escape Kotlin; sudah termasuk pesan server dari `Web/i18n.js`). `L.t` juga mengenali pola `{}` dan menerjemahkan isiannya, dipakai untuk teks yang baru diterjemahkan saat tampil: `Status.line` (dibandingkan di `Beat`, `Conn`, `MainActivity`, jadi tetap Indonesia di kode; `Conn.kt`, `Beat.kt`, `Uploader.kt` sengaja tidak dibungkus) dan `e.message` dari laptop (`L.tn`). Pesan yang dikirim ke perangkat lain (`Recv.fail`, `detail` di `HostServer`) tidak diterjemahkan pengirim. Ganti bahasa = Prefs `lang` + layar dibuat ulang lewat `Ui.themeStale`. `FolderPicker.isRoot` menerima "Tanpa folder" dan "No folder". Halaman tamu: kamus `EN_T` di `host.html` (ikut `navigator.language`); halaman APK: `AppShare.page(en)` dari `Accept-Language`.
 - **4.3.0** (papan 61–65): `PC-App/app/share.py` (satu pembagian aktif: draf → aktif → berakhir; mode, kode, batas waktu, pencatat yang mengambil; salinan unggahan di `data/share/<id>`, file dari pemilih jendela tidak disalin), `routes/share.py` (pemilik `/api/share/*` hanya dari laptop ini, penerima `/api/share/nearby|peer`, aplikasi `/dbp/1/share`, browser `/bagi` + `/api/bagi`). Ringkasan ikut `core.me()` → siaran `hello`; `note_hello` menyimpan `share` di daftar Sekitar. Web: kartu di `pageRecv`, dialog `shareDlg`/`shareView`, halaman `Web/bagi.html` (kamus EN sendiri). Uji: `tools/test_share.py` (32). Protokol: `design/protocol.md` 5.6.
+- **4.3.4** (papan 74–77): Android `ShareGet.have` kini disimpan di Prefs `bagiHave` (sid → id item, 30 terakhir) + `ShareGet.count(sid)`; `Inbox` Prefs `recvClearBy` (nama → waktu bersih) dan `recvClearSid` (nama → sid pembagian yang dibersihkan), `Sender.canClear/seen/gotFiles`, unduhan sendiri (batch `bagi-…`) tidak dihitung baru, sudah dilihat > 24 jam disembunyikan. Laptop `routes/share.py` `_have` (sid → id, di memori) → `/api/share/nearby` `sid`+`got`, `/api/share/peer/{id}` `have`, fetch tanpa ids = yang belum diunduh; `inbox.add` menyimpan `via: "bagi"`; web localStorage `dbInboxClear`/`dbInboxClearSid`, tombol `#recvClear`.
 - **4.3.3** (papan 67–73): Android `DevTiles.kt` (kotak tujuan bersama tab Kirim dan `SendActivity` menu Bagikan; Prefs `sendPeer` = HP tujuan, kosong = laptop aktif `Pcs`; laptop tersimpan dicocokkan ke siaran hello lewat id/alamat/nama karena id hello ≠ pc_id), `PeerSendActivity.sendNow` (kirim daftar uri langsung + kecilkan foto), foto langsung ke HP dikumpulkan lalu dikirim sekali; `Inbox.kt` (kelompok per pengirim dari `Recv.log` + `Recv.shares`, tanda baru per pengirim di Prefs `recvSeenBy`, lembar bawah). Laptop: `renderKirim` kotak + `#kTgt`/`#kGo`, `renderInbox` (Terima), `/api/receiving` 30 kiriman terakhir; tombol `#shareBtn` dihapus (masuk lewat `#kShare` di Kirim).
 - **4.3.2** (papan 64, 66): `Recv.until` (Prefs `recvUntil`, ms) + `Recv.timed/mode/setMode/extend/announce`; `RecvService.want()` = `Recv.on || Share.active || Recv.timed`, pengawas di `RecvService` mematikan saat habis; notifikasi `RecvNote.idleNote` cabang "Menerima sampai" (aksi `recv`=more/stop di `RecvActionReceiver`). Siaran `hello` membawa `recv_left`; `Recv.Near.recvUntil` + `Recv.untilText(id)` dipakai `HostActivity`/`PcPicker`; laptop `core._until` → `until` di `/api/peers` → `devStatus(..., until)` di `app.js`. Gambar kecil: laptop `routes/share.py _thumb` (pakai `services/thumbs`), HP `Share.thumb` (BitmapFactory, ±320 px, cache memori) dan `ShareGet.thumb`; kisi `ShareViewActivity.photoGrid` + `SquareBox`. test_share 35.
 - **4.3.1** (papan 61–64): Android `Share.kt` (`Share` = pembagi, aturan sama dengan `share.py`: mode, kode 4 angka, 5× salah per alamat = blok 60 dtk, 40× = kode baru; `ShareGet` = penerima, unduh lewat `FileSaver.saveUri` + `Recv.add`), `ShareScreens.kt` (`ShareNearActivity` pembagi, juga penerima menu Bagikan Android; `ShareViewActivity` isi pembagian), jalur di `PeerServer` (`Recv.kt`: `/dbp/1/share`, `/bagi` dari `assets/bagi.html` yang disalin `build_apk.bat` dari `Web/bagi.html`). `RecvService.want()` = `Recv.on || Share.active` (tetap di latar selama berbagi; notifikasi `RecvNote.idleNote`). Siaran `hello` membawa `share`; `Recv.Near.share` + `Recv.shares()` untuk Terima. Nama menu Bagikan dari `res/values(-in)/strings.xml`.

@@ -980,3 +980,9 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .inbox-list .cap { margin-top: 8px; }
 .inbox-empty { text-align: center; padding: 18px 8px; grid-column: 1 / -1; }
 .inbox:has(> #recvTiles[hidden]) { grid-template-columns: 1fr; }
+/* 4.3.4: Kotak masuk pudar ✓ dan Bersihkan */
+.ktile.seen > :not(.kbadge) { opacity: .55; }
+.kbadge.ok { background: var(--accent-soft); color: var(--ok, #15803D); }
+.inbox-clear { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.inbox-clear .btn:disabled { opacity: .45; cursor: not-allowed; }
+.recv-row .ok, .share-item .ok { font-weight: 800; color: var(--ok, #15803D); white-space: nowrap; }

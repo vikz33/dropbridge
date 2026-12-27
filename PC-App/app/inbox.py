@@ -61,7 +61,8 @@ def add(folder: str, name: str, who: dict) -> None:
             return
         _seq += 1
         _batches.append({"seq": _seq, "from": who.get("name", ""), "dev": who.get("dev", "hp"), "folder": folder,
-                         "count": 1, "images": 1 if img else 0, "name": name, "ts": now})
+                         "count": 1, "images": 1 if img else 0, "name": name, "ts": now,
+                         **({"via": who["via"]} if who.get("via") else {})})  # 4.3.4: "bagi" = diunduh sendiri dari pembagian
         del _batches[:-KEEP]
         _save()
 

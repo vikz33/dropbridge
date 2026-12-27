@@ -203,7 +203,7 @@ Sesi ditolak/kedaluwarsa → 401 `not_paired` (HP lalu memakai Sambung biasa).
 | 4.1 | Android sebagai pengirim + penjelajah lewat `dbp/1`; HP 3.x yang sudah dikenal otomatis Tepercaya. |
 | 4.2 | Android menerima (`PeerServer`): HP↔HP, laptop→HP. Jalur lama untuk aplikasi dihapus. |
 | 4.2.5–4.2.15 | Perangkat jadi halaman pertama, titip HP→HP (4.2.8), jalur PIN aplikasi dibuang (4.2.9), bukti identitas + `disk_full` (4.2.10). Daftar kirim: favorit + di sekitar (4.2.13). Endpoint `POST /api/settings/lang` (hanya dari laptop) (4.2.14). |
-| 4.3 | Bagikan ke sekitar (bagian 5.6): 4.3.0 laptop + halaman `/bagi`; 4.3.1 HP (pembagi + penerima); 4.3.2 Terima 10 menit (`recv_left`) + gambar kecil foto; 4.3.3 hanya tampilan (kotak perangkat, Kotak masuk), protokol sama. |
+| 4.3 | Bagikan ke sekitar (bagian 5.6): 4.3.0 laptop + halaman `/bagi`; 4.3.1 HP (pembagi + penerima); 4.3.2 Terima 10 menit (`recv_left`) + gambar kecil foto; 4.3.3–4.3.4 hanya tampilan (kotak perangkat, Kotak masuk, ✓/Bersihkan), protokol antar-perangkat sama. |
 | 4.4 | TLS + kunci sidik jari. **Ditunda** (bagian 6). |
 | nanti | Opsional: bisa bicara dengan LocalSend (protokolnya terbuka). |
 

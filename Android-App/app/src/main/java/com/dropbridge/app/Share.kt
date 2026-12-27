@@ -322,7 +322,25 @@ object ShareGet {
 
     fun code(id: String): String = codes[id] ?: ""
     fun setCode(id: String, c: String) { codes[id] = c }
-    fun has(sid: String, iid: String): Boolean = have[sid]?.contains(iid) == true
+    fun has(sid: String, iid: String): Boolean { load(); return have[sid]?.contains(iid) == true }
+    /** 4.3.4: berapa file pembagian ini yang sudah diunduh HP ini (tersimpan, tahan aplikasi ditutup). */
+    fun count(sid: String): Int { load(); return have[sid]?.size ?: 0 }
+
+    @Volatile private var loaded = false
+    @Synchronized private fun load() {
+        if (loaded) return
+        loaded = true
+        try {
+            val o = org.json.JSONObject(Prefs.get("bagiHave").ifEmpty { "{}" })
+            for (k in o.keys()) { val a = o.optJSONArray(k) ?: continue
+                have[k] = java.util.Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>()).apply { for (i in 0 until a.length()) add(a.optString(i)) } }
+        } catch (e: Exception) { /* mulai kosong */ }
+    }
+    @Synchronized private fun saveHave() {
+        val o = org.json.JSONObject()
+        for ((k, v) in have.entries.toList().takeLast(30)) o.put(k, org.json.JSONArray(v.toList()))
+        Prefs.put("bagiHave", o.toString())
+    }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
@@ -381,7 +399,9 @@ object ShareGet {
                         val (final, uri) = FileSaver.saveUri(app, "DropBridge", name, size, counted)
                         if (!FileSaver.mimeOf(name).startsWith("image/")) photos = false
                         Recv.add(Recv.Got(final, who, uri?.toString() ?: "", size, System.currentTimeMillis(), "", "bagi-$sid"))
+                        load()
                         have.getOrPut(sid) { java.util.Collections.newSetFromMap(ConcurrentHashMap()) }.add(it.optString("id"))
+                        saveHave()
                         job.done++
                     } finally { c.disconnect() }
                 } catch (e: Exception) {

@@ -82,6 +82,11 @@ try:
     check("pemilik melihat siapa mengambil", any(t["name"] == "Laptop B" and t["got"] == 1 for t in v["takers"])
           and next(i for i in v["items"] if i["id"] == fid)["taken"] == 1)
     check("Terima › Baru masuk mencatat unduhan", any(b.get("from") == "Laptop A" for b in call(B, "GET", "/api/receiving", token=tb)[1]["recent"]))
+    # 4.3.4: tanda sudah diunduh + unduhan sendiri bukan kiriman baru
+    check("daftar memberi tanda sudah diunduh (have)", fid in call(B, "GET", f"/api/share/peer/{ia['id']}", token=tb)[1].get("have", []))
+    nb = call(B, "GET", "/api/share/nearby", token=tb)[1]["shares"]
+    check("Kotak masuk: got = jumlah file sudah diunduh", any(x["id"] == ia["id"] and x["got"] == 1 and x["sid"] for x in nb) or not nb)
+    check("unduhan dari pembagian bertanda via=bagi", any(b.get("from") == "Laptop A" and b.get("via") == "bagi" for b in call(B, "GET", "/api/receiving", token=tb)[1]["recent"]))
     check("item tak dikenal / jalur aneh: 404", call(A, "GET", "/dbp/1/share/..%2F..%2Fconfig.json")[0] in (403, 404)
           and call(A, "GET", "/api/bagi/i0000000000")[0] == 404)
 

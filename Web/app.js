@@ -2301,38 +2301,58 @@
     renderInbox();
   }
   // 4.3.3 (papan 73): Kotak masuk = kotak per pengirim (kiriman langsung + yang sedang dibagikan); kanan = daftar pengirim terpilih.
-  var recvData = [], inSel = '';
-  const inSeen = () => { try { return JSON.parse(localStorage.getItem('dbInboxSeen') || '{}'); } catch { return {}; } };
+  var recvData = [], inSel = '', inPicked = false;
+  const lsJ = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } };
+  const inSeen = () => lsJ('dbInboxSeen');
+  const DAY = 86400000;
+  // 4.3.4 (papan 74–77): pudar ✓ = sudah dilihat (hilang 24 jam); Bersihkan hanya bila yang dibagikan sudah diunduh semua
+  const canClear = (g) => !g.share || (g.share.got || 0) >= (g.share.files || 0);
+  function inboxClear(gs) {
+    const c = lsJ('dbInboxClear'), cs = lsJ('dbInboxClearSid');
+    for (const g of gs) { if (!canClear(g)) continue; c[g.name] = Date.now(); if (g.share) cs[g.name] = g.share.sid || ''; }
+    localStorage.setItem('dbInboxClear', JSON.stringify(c)); localStorage.setItem('dbInboxClearSid', JSON.stringify(cs));
+    if (gs.some((g) => g.name === inSel)) inSel = '';
+    renderInbox();
+  }
   function renderInbox() {
     const shares = shareNear.shares || [];
     const jobs = shareNear.jobs || [];
-    const seen = inSeen();
+    const seen = inSeen(), clr = lsJ('dbInboxClear'), clrSid = lsJ('dbInboxClearSid');
     const by = new Map();
     const get = (name) => { if (!by.has(name)) by.set(name, { name, share: null, got: [], jobs: [], fresh: 0, web: false, phone: false }); return by.get(name); };
-    for (const sh of shares) { const g = get(sh.name); g.share = sh; g.phone = sh.kind === 'phone'; }
+    for (const sh of shares) { if (clrSid[sh.name] && clrSid[sh.name] === sh.sid) continue; const g = get(sh.name); g.share = sh; g.phone = sh.kind === 'phone'; }
     for (const j of jobs) get(j.name).jobs.push(j);
     for (const b of recvData) {
-      const g = get(b.from || t('Perangkat'));
+      const nm = b.from || t('Perangkat');
+      if (b.ts * 1000 <= (clr[nm] || 0)) continue;
+      const g = get(nm);
       g.got.push(b);
       if (b.dev === 'hp') g.phone = true;
-      if (b.ts * 1000 > (seen[g.name] || 0)) g.fresh += b.count || 1;
+      if (b.ts * 1000 > (seen[g.name] || 0) && b.via !== 'bagi') g.fresh += b.count || 1;
     }
     const peerKind = (n) => (hubPeers.find((p) => p.name === n) || {}).kind;
-    const list = [...by.values()].map((g) => ({ ...g, phone: g.phone || peerKind(g.name) === 'phone' }))
+    const now = Date.now();
+    const list = [...by.values()].filter((g) => g.share || g.jobs.length || g.fresh || !seen[g.name] || now - seen[g.name] < DAY)
+      .map((g) => ({ ...g, phone: g.phone || peerKind(g.name) === 'phone' }))
       .sort((a, b) => (!!b.share - !!a.share) || ((b.fresh > 0) - (a.fresh > 0)) || ((b.got[0] || {}).ts || 0) - ((a.got[0] || {}).ts || 0));
     if (inSel && !list.some((g) => g.name === inSel)) inSel = '';
     if (!inSel && list.length && matchMedia('(min-width: 760px)').matches) inSel = list[0].name;
-    if (inSel) { const sv = inSeen(); sv[inSel] = Date.now(); localStorage.setItem('dbInboxSeen', JSON.stringify(sv)); const g = list.find((x) => x.name === inSel); if (g) g.fresh = 0; }
+    if (inSel && inPicked) { const sv = inSeen(); sv[inSel] = Date.now(); localStorage.setItem('dbInboxSeen', JSON.stringify(sv)); const g = list.find((x) => x.name === inSel); if (g) g.fresh = 0; }
+    const clearable = list.filter((g) => !g.fresh && canClear(g) && !g.jobs.some((j) => j.state === 'run'));
+    $('#recvClear').hidden = !clearable.length;
+    $('#recvClear').onclick = () => { inboxClear(clearable); toast(T`${clearable.length} kotak dibersihkan. File tetap ada.`); };
     const tiles = list.map((g) => {
       const ic = el('span', { class: 'tgt-ic' + (g.phone ? ' phone' : '') + (g.web ? ' web' : '') + (g.share && g.share.need_code ? ' code' : '') });
       ic.innerHTML = g.phone || g.web ? HP_IC : LAP_IC;
       const b0 = g.got[0];
-      const sub = g.share ? (g.share.need_code ? '🔒 ' + t('perlu kode') : t('Membagikan') + ' · ' + leftWords(g.share.left))
-        : b0 ? (b0.count === 1 ? b0.name : (b0.images === b0.count ? T`${b0.count} foto` : T`${b0.count} file`)) + ' · ' + ago(b0.ts) : '';
-      const b = el('button', { type: 'button', class: 'ktile' + (g.name === inSel ? ' sel' : '') + (g.share ? ' live' : ''), onclick: () => { inSel = g.name; renderInbox(); } },
+      const faded = !g.fresh && !g.share;
+      const sub = g.share ? (g.share.need_code ? '🔒 ' + t('perlu kode') : t('Membagikan') + ' · ' + (g.share.got ? T`${g.share.got} dari ${g.share.files} ✓` : leftWords(g.share.left)))
+        : b0 ? (b0.count === 1 ? b0.name : (b0.images === b0.count ? T`${b0.count} foto` : T`${b0.count} file`)) + ' · ' + (faded ? t('✓ dilihat') : ago(b0.ts)) : '';
+      const b = el('button', { type: 'button', class: 'ktile' + (g.name === inSel ? ' sel' : '') + (g.share ? ' live' : '') + (faded ? ' seen' : ''), onclick: () => { inSel = g.name; inPicked = true; renderInbox(); } },
         ic, el('b', { text: g.name }), el('small', { text: sub }));
       if (g.share && g.share.need_code) b.append(el('span', { class: 'kbadge code', text: t('Kode') }));
       else if (g.fresh) b.append(el('span', { class: 'kbadge', text: '● ' + g.fresh }));
+      else if (faded) b.append(el('span', { class: 'kbadge ok', text: '✓' }));
       return b;
     });
     $('#recvTiles').replaceChildren(...tiles);
@@ -2350,16 +2370,18 @@
       out.push(el('span', { class: 'cap', text: t('DIBAGIKAN SEKARANG') }));
       const run = g.jobs.find((j) => j.state === 'run');
       const sub = run ? T`Mengunduh ${run.done} dari ${run.count} · ${run.total ? Math.floor(run.bytes * 100 / run.total) : 0}%`
-        : [countWords(sh.files, sh.texts), sh.total ? fmtSize(sh.total) : '', sh.need_code ? t('perlu kode') : leftWords(sh.left)].filter(Boolean).join(' · ');
+        : [countWords(sh.files, sh.texts), sh.total ? fmtSize(sh.total) : '', sh.need_code ? t('perlu kode') : leftWords(sh.left),
+          sh.got ? (canClear(g) ? t('✓ Sudah diunduh semua') : T`✓ ${sh.got} dari ${sh.files} sudah diunduh`) : ''].filter(Boolean).join(' · ');
       const btns = [el('button', { class: 'btn small primary', type: 'button', text: sh.need_code && !shareCodes[sh.id] ? t('Masukkan kode') : t('Lihat'), onclick: () => openShareView(sh) })];
-      if (!run && sh.files && (!sh.need_code || shareCodes[sh.id])) btns.push(el('button', { class: 'btn small', type: 'button', text: t('Unduh semua'), onclick: () => shareFetch(sh.id, []) }));
+      if (!run && sh.files && !canClear(g) && (!sh.need_code || shareCodes[sh.id])) btns.push(el('button', { class: 'btn small', type: 'button', text: sh.got ? T`Unduh sisanya (${sh.files - sh.got})` : t('Unduh semua'), onclick: () => shareFetch(sh.id, []) }));
       out.push(el('div', { class: 'dev-row share-row' }, el('span', { class: 'hd-tx' }, el('b', { text: t('Lihat dan unduh') }), el('small', { class: 'muted', text: sub })), el('span', { class: 'dev-btns' }, ...btns)));
     }
     out.push(el('span', { class: 'cap', text: t('SUDAH MASUK') }));
     const rows = g.got.map((b) => {
       const what = b.count === 1 ? b.name : (b.images === b.count ? T`${b.count} foto` : T`${b.count} file`);
       return el('a', { class: 'dev-row recv-row', href: b.folder ? '#/f/' + enc(b.folder) : '#/root' },
-        el('span', { class: 'hd-tx' }, el('b', { text: what }), el('small', { class: 'muted', text: [pathLabel(b.folder || ''), ago(b.ts)].filter(Boolean).join(' · ') })));
+        el('span', { class: 'hd-tx' }, el('b', { text: what }), el('small', { class: 'muted', text: [pathLabel(b.folder || ''), ago(b.ts)].filter(Boolean).join(' · ') })),
+        el('span', { class: 'ok small', text: t('✓ Tersimpan') }));
     });
     for (const j of g.jobs) {
       if (j.state === 'run') continue;
@@ -2369,6 +2391,9 @@
         el('span', { class: 'btn small', text: t('Buka') })));
     }
     out.push(...(rows.length ? rows : [el('p', { class: 'muted small', text: t('Belum ada kiriman langsung dari perangkat ini.') })]));
+    const ok = canClear(g) && !g.jobs.some((j) => j.state === 'run');
+    out.push(el('div', { class: 'inbox-clear' }, el('button', { class: 'btn small', type: 'button', disabled: !ok, text: t('Bersihkan dari tampilan'), onclick: () => inboxClear([g]) }),
+      el('small', { class: 'muted', text: ok ? t('File tidak dihapus; riwayatnya di Semua di File.') : T`Unduh dulu yang dibagikan (${g.share.got || 0} dari ${g.share.files} sudah diunduh).` })));
     $('#recvList').replaceChildren(...out);
   }
   async function lapPeers(fresh) {
@@ -2577,9 +2602,11 @@
       ? el('div', { class: 'share-txt' }, el('div', { class: 'st-head' }, svgEl(IC_TXT), el('b', { text: t('Teks') }),
         el('button', { class: 'btn small primary', type: 'button', text: t('Salin'), onclick: async () => toast((await copyText(it.text)) ? 'Teks disalin' : 'Gagal menyalin', '') })),
         el('pre', {}, linkify(it.text)))
-      : itemRow(it, iconBtn(IC_DL, t('Unduh'), () => shareFetch(svPid, [it.id])))));
-    $('#svAll').hidden = !files.length;
-    $('#svAll').textContent = T`Unduh semua (${files.length} file)`;
+      : itemRow(it, (svData.have || []).includes(it.id) ? el('span', { class: 'ok small', text: t('✓ Sudah diunduh') }) : iconBtn(IC_DL, t('Unduh'), () => shareFetch(svPid, [it.id])))));
+    const left = files.filter((f) => !(svData.have || []).includes(f.id));
+    $('#svAll').hidden = !left.length;
+    $('#svAll').textContent = left.length === files.length ? T`Unduh semua (${files.length} file)` : T`Unduh sisanya (${left.length} file)`;
+    $('#svAll').dataset.ids = left.length === files.length ? '' : left.map((f) => f.id).join(',');
   }
   async function shareFetch(pid, ids) {
     try {
@@ -2596,7 +2623,7 @@
     shareCodes[svPid] = c;
     loadShareView();
   });
-  $('#svAll').addEventListener('click', () => shareFetch(svPid, []));
+  $('#svAll').addEventListener('click', () => shareFetch(svPid, ($('#svAll').dataset.ids || '').split(',').filter(Boolean)));
   $('#svClose').addEventListener('click', () => $('#shareView').close());
   $('#recvOpen').addEventListener('click', () => openExplorer(''));
   for (const b of $$('.recv-unk button')) b.addEventListener('click', async () => {

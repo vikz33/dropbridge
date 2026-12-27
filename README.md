@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.3.3 · Android 4.3.3**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.3.4 · Android 4.3.4**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,12 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Kotak masuk rapi: ✓ sudah diunduh + Bersihkan (PC 4.3.4 · Android 4.3.4)
+
+- Kotak yang sudah dilihat jadi **pudar + ✓ dilihat** dan hilang sendiri setelah **24 jam** (riwayat tetap di Semua). Yang ada barunya (● N) tetap di depan.
+- File yang dibagikan dan sudah diunduh diberi **✓ Sudah diunduh**; kotaknya menulis "6 dari 9 ✓". Unduh semua = hanya yang belum. Kiriman langsung bertanda **✓ Tersimpan**. Unduhan sendiri tidak dihitung sebagai kiriman baru.
+- **Bersihkan dari tampilan** (di lembar HP / daftar samping laptop) hanya bisa ditekan bila semua file yang dibagikan sudah diunduh. File tidak dihapus. **Bersihkan** di judul Kotak masuk = hilangkan sekaligus semua yang sudah dilihat dan sudah diunduh.
 
 ## Kotak perangkat di Kirim + Kotak masuk di Terima (PC 4.3.3 · Android 4.3.3)
 

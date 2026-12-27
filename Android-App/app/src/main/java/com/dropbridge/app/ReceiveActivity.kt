@@ -253,6 +253,17 @@ class ReceiveActivity : Activity() {
         recentBox.removeAllViews()
         val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         head.addView(cap(c, L.t("Kotak masuk")), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        // 4.3.4 (papan 74): Bersihkan = hilangkan sekaligus yang sudah dilihat dan sudah diunduh
+        val clearable = list.filter { it.seen && it.canClear }
+        if (clearable.isNotEmpty()) head.addView(Ui.text(c, L.t("Bersihkan"), 14f, true, Ui.ACCENT).apply {
+            minimumHeight = Ui.dp(c, 40); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 6), 0)
+            isClickable = true; isFocusable = true
+            setOnClickListener {
+                clearable.forEach { Inbox.clear(it) }
+                recentSig = ""; renderRecent()
+                Toast.makeText(this@ReceiveActivity, L.f("{} kotak dibersihkan. File tetap ada.", clearable.size), Toast.LENGTH_SHORT).show()
+            }
+        })
         if (Recv.log().isNotEmpty()) head.addView(Ui.text(c, L.t("Semua"), 14f, true, Ui.ACCENT).apply {
             minimumHeight = Ui.dp(c, 40); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 6), 0)
             isClickable = true; isFocusable = true
@@ -272,7 +283,7 @@ class ReceiveActivity : Activity() {
             recentBox.addView(e, Ui.lp(c, b = 10))
         } else {
             recentBox.addView(Inbox.grid(this, list, 3) { sdr -> Inbox.sheet(this, sdr, { g -> openOne(g) }) { recentSig = "" } }, Ui.lp(c, b = 8))
-            recentBox.addView(ShareUi.note(c, L.t("Ketuk kotak = lihat kiriman dari perangkat itu. ● = baru.")), Ui.lp(c, b = 12))
+            recentBox.addView(ShareUi.note(c, L.t("Ketuk kotak = lihat kiriman dari perangkat itu. ● = baru, pudar ✓ = sudah dilihat (hilang setelah 24 jam).")), Ui.lp(c, b = 12))
         }
         val ob = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         ob.addView(Ui.iconButton(c, Icon.IMAGE, L.t("Galeri"), Ui.Kind.OUTLINE, 44, 14f) { openGallery() }, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))

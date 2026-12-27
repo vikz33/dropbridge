@@ -148,7 +148,8 @@ def nearby():
         trusted = core.trusted(n["id"]) is not None
         if sh["mode"] == "trusted" and not trusted:
             continue  # bukan untuk laptop ini
-        out.append({"id": n["id"], "name": n["name"], "kind": n["kind"], "os": n["os"], "mode": sh["mode"],
+        got = min(len(_have.get(sh.get("sid") or "", ())), int(sh["n"]))
+        out.append({"id": n["id"], "name": n["name"], "kind": n["kind"], "os": n["os"], "mode": sh["mode"], "sid": sh.get("sid") or "", "got": got,
                     "files": sh["n"], "texts": sh["tx"], "total": sh["total"], "left": left, "trusted": trusted,
                     "need_code": sh["mode"] == "code" and not trusted})
     out.sort(key=lambda x: x["name"].lower())
@@ -178,6 +179,7 @@ def peer_list(pid: str, code: str = ""):
         raise HTTPException(status_code=502, detail="Perangkat itu tidak bisa dihubungi.")
     if st != 200:
         _remote_err(st, d)
+    d["have"] = sorted(_have.get(str(d.get("sid") or ""), ()))  # 4.3.4: ✓ sudah diunduh laptop ini
     return d
 
 
@@ -188,6 +190,8 @@ class FetchIn(BaseModel):
 
 _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
+# 4.3.4: item yang sudah diunduh laptop ini per pembagian (sid → id item); pembagian hanya beberapa menit, cukup di memori
+_have: dict[str, set] = {}
 
 
 def _jobs_view() -> list[dict]:
@@ -213,6 +217,9 @@ def peer_fetch(pid: str, body: FetchIn):
         _remote_err(st, d)
     want = set(body.ids)
     items = [i for i in d.get("items", []) if i.get("kind") == "file" and (not want or i.get("id") in want)]
+    if not want:  # 4.3.4: "Unduh semua" = yang belum diunduh laptop ini (semua lagi bila sudah semua)
+        have = _have.get(str(d.get("sid") or ""), set())
+        items = [i for i in items if str(i.get("id")) not in have] or items
     if not items:
         raise HTTPException(status_code=400, detail="Tidak ada file untuk diunduh.")
     total = sum(int(i.get("size") or 0) for i in items)
@@ -223,7 +230,7 @@ def peer_fetch(pid: str, body: FetchIn):
         folder, _ = storage.ensure_folder(f"{tr('Dibagikan')}/{who}")
     except StorageError as e:
         raise HTTPException(status_code=400, detail=e.message)
-    job = {"id": pid, "name": who, "folder": folder, "count": len(items), "done": 0, "total": total, "bytes": 0,
+    job = {"id": pid, "sid": str(d.get("sid") or ""), "name": who, "folder": folder, "count": len(items), "done": 0, "total": total, "bytes": 0,
            "state": "run", "error": "", "ts": time.time()}
     with _jobs_lock:
         _jobs[pid] = job
@@ -232,7 +239,7 @@ def peer_fetch(pid: str, body: FetchIn):
 
 
 def _fetch_run(job: dict, addr: str, t: dict | None, items: list[dict], code: str, kind: str) -> None:
-    who = {"name": job["name"], "dev": "pc" if kind == "laptop" else "hp"}
+    who = {"name": job["name"], "dev": "pc" if kind == "laptop" else "hp", "via": "bagi"}
     for it in items:
         tmp = None
         try:
@@ -254,6 +261,10 @@ def _fetch_run(job: dict, addr: str, t: dict | None, items: list[dict], code: st
             final, dup = storage.commit(tmp, job["folder"], str(it.get("name") or "file"))
             tmp = None
             job["done"] += 1
+            with _jobs_lock:
+                _have.setdefault(job["sid"], set()).add(str(it["id"]))
+                for k in list(_have)[:-30]:
+                    _have.pop(k, None)
             if not dup:
                 events.emit("file", job["folder"], final)
                 inbox.add(job["folder"], final, who)

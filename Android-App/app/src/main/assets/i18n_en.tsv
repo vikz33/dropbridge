@@ -1352,3 +1352,13 @@ Yang dikirim ke HP ini dan yang dibagikan di sekitar akan muncul di sini. Pengir
 kemarin	yesterday
 ketuk = salin	tap = copy
 siap	ready
+{} dari {} ✓	{} of {} ✓
+✓ dilihat	✓ seen
+✓ Sudah diunduh semua	✓ All downloaded
+✓ {} dari {} sudah diunduh	✓ {} of {} downloaded
+✓ Tersimpan	✓ Saved
+Bersihkan dari tampilan	Clear from view
+Unduh dulu yang dibagikan ({} dari {} sudah diunduh).	Download what is shared first ({} of {} downloaded).
+Kotak ini hilang dari Kotak masuk. File tidak dihapus; riwayatnya di Semua. Tanda baru hilang setelah lembar ini dibuka; yang sudah dilihat hilang sendiri setelah 24 jam.	This tile leaves the Inbox. Files are not deleted; the history stays in All. The new mark clears once this sheet is opened; seen tiles disappear on their own after 24 hours.
+{} kotak dibersihkan. File tetap ada.	{} tiles cleared. Files are kept.
+Ketuk kotak = lihat kiriman dari perangkat itu. ● = baru, pudar ✓ = sudah dilihat (hilang setelah 24 jam).	Tap a tile = see what that device sent. ● = new, faded ✓ = seen (disappears after 24 hours).
