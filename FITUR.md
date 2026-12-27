@@ -1,10 +1,11 @@
 # Daftar fitur DropBridge
 
-> Per **PC 4.3.2 · Android 4.3.2** (27 Desember 2026). Kelompok berdasarkan fungsi.
+> Per **PC 4.3.3 · Android 4.3.3** (27 Desember 2026). Kelompok berdasarkan fungsi.
 > Rincian teknis: `RINGKASAN_PROYEK.md`; yang belum dikerjakan: `PEKERJAAN_TERTUNDA.md`.
 
 ## 1. Kirim file
 - Kirim lewat Wi-Fi yang sama: HP → laptop, laptop → HP, HP → HP, laptop → laptop.
+- Pilih tujuan dengan **kotak perangkat** (Kirim ke): ketuk = jadi tujuan; HP tanpa aplikasi dan Lainnya… ikut sebagai kotak. Sama di menu Bagikan Android.
 - Foto gudang langsung masuk ke folder dokumen di laptop.
 - Kirim teks (catatan, tautan), dengan riwayat teks.
 - Kemajuan kiriman dan unduhan terlihat.
@@ -25,7 +26,8 @@
 ## 4. Bagikan ke sekitar (ala AirDrop)
 - Taruh file dan/atau teks di Wi-Fi selama 10 mnt / 30 mnt / 1 jam / sampai dihentikan.
 - Siapa boleh mengambil: Tepercaya saja · Semua di Wi-Fi ini · Dengan kode 4 angka.
-- Yang lain mengambil sendiri di Terima › **Dibagikan di sekitar** (Lihat, Unduh semua).
+- Yang lain mengambil sendiri di Terima › **Kotak masuk** (kotak pengirim yang sedang membagikan: Lihat, Unduh semua).
+- Terima › **Kotak masuk**: satu kotak per pengirim, ● N = baru; ketuk = yang dibagikan sekarang + yang sudah masuk.
   - Foto tampil sebagai gambar kecil; teks bisa disalin, tautan bisa diketuk.
 - Teman tanpa aplikasi (iPhone juga) scan QR → halaman `/bagi`.
 - Pembagi melihat siapa saja yang sudah mengambil.

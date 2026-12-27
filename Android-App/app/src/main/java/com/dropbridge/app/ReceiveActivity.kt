@@ -45,14 +45,10 @@ class ReceiveActivity : Activity() {
     private var askSig = ""
     private var liveSig = ""
     private var recentSig = ""
-    private lateinit var nearBox: LinearLayout
-    private lateinit var mineBox: LinearLayout
-    private var nearSig = ""
     private lateinit var modeBox: LinearLayout
     private lateinit var timedBox: LinearLayout
     private var modeSig = ""
     private var timedLeft: TextView? = null
-    private var mineSig = ""
 
     private val ticker = object : Runnable {
         override fun run() { refresh(); handler.postDelayed(this, 1000) }
@@ -75,9 +71,7 @@ class ReceiveActivity : Activity() {
         builtDark = Ui.dark
         val col = scr.content
 
-        // 4.3 (papan 63): yang sedang dibagikan perangkat lain di sekitar
-        nearBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(nearBox)
+        // 4.3.3: "Dibagikan di sekitar" pindah ke Kotak masuk (kotak per perangkat)
 
         // ---------- HP ini ----------
         col.addView(cap(c, L.t("HP ini")))
@@ -122,8 +116,8 @@ class ReceiveActivity : Activity() {
         col.addView(me, Ui.lp(c, b = 10))
         timedBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(timedBox)
-        mineBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(mineBox, Ui.lp(c, b = 14))
+        // 4.3.3: baris "Bagikan ke sekitar" dihapus dari Terima (tetap di Kirim)
+        col.addView(View(c), Ui.lp(c, b = 4))
         renderSeg()
 
         askBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
@@ -197,45 +191,6 @@ class ReceiveActivity : Activity() {
         }
     }
 
-    /** 4.3: Dibagikan di sekitar. Tidak ada yang masuk sendiri: ketuk Lihat untuk memilih. */
-    private fun renderNear() {
-        val list = Recv.shares()
-        val sig = list.joinToString { it.id + it.share.toString().hashCode() + "|" + ((it.shareLeft ?: -60) + 59) / 60 + it.needCode } + Ui.dark
-        if (sig == nearSig) return
-        nearSig = sig
-        val c: Context = this
-        nearBox.removeAllViews()
-        if (list.isEmpty()) return
-        nearBox.addView(cap(c, L.t("Dibagikan di sekitar")))
-        val rows = list.map { n ->
-            val sh = n.share!!
-            val sub = if (n.needCode) ShareUi.what(sh.optInt("n"), sh.optInt("tx")) + " · " + L.t("perlu kode")
-                else ShareUi.what(sh.optInt("n"), sh.optInt("tx")) + (if (sh.optLong("total") > 0) " · " + Xfer.size(sh.optLong("total")) else "") + " · " + ShareUi.leftText(n.shareLeft)
-            val open = { startActivity(Intent(this, ShareViewActivity::class.java).putExtra("id", n.id)) }
-            DevRow.make(c, if (n.kind == "laptop") Icon.PC else Icon.PHONE, true, n.name, sub, null,
-                ShareUi.mini(c, if (n.needCode) L.t("Kode") else L.t("Lihat"), !n.needCode) { open() }) { open() }
-        }
-        nearBox.addView(ShareUi.group(c, rows), Ui.lp(c, b = 6))
-        nearBox.addView(ShareUi.note(c, L.t("Tidak ada yang masuk sendiri: ketuk Lihat untuk memilih yang mau diambil.")), Ui.lp(c, b = 14))
-    }
-
-    /** 4.3: HP ini membagikan ke sekitar (papan 61–62). */
-    private fun renderMine() {
-        val left = Share.left()
-        val sig = "${Share.active}|${Share.list().size}|${left?.let { (it + 59) / 60 }}|${Ui.dark}"
-        if (sig == mineSig) return
-        mineSig = sig
-        val c: Context = this
-        mineBox.removeAllViews()
-        val sub = if (Share.active) L.t("Sedang dibagikan") + " · " + ShareUi.what(Share.files().size, Share.texts().size) + " · " + ShareUi.leftText(left)
-            else L.t("File atau teks untuk diambil sendiri oleh yang di sekitar")
-        val row = ShareUi.row(c, Icon.BROADCAST, L.t("Bagikan ke sekitar"), sub,
-            if (Share.active) Ui.text(c, "●", 16f, true, Ui.OK) else Ui.text(c, "›", 22f, true, Ui.HINT)) {
-            startActivity(Intent(this, ShareNearActivity::class.java))
-        }
-        mineBox.addView(ShareUi.group(c, listOf(row)))
-    }
-
     /** Permintaan yang menunggu: dijawab di sini. */
     private fun renderAsks() {
         val asks = Recv.asks()
@@ -288,60 +243,49 @@ class ReceiveActivity : Activity() {
         liveBox.addView(card, Ui.lp(c, b = 14))
     }
 
-    /** Baru masuk: kiriman terakhir (dikelompokkan), semua sumber. "Semua" membuka daftar lengkap. */
+    /** 4.3.3 (papan 69–72): Kotak masuk = kotak per pengirim; ketuk = lembar daftarnya. "Semua" = urut waktu. */
     private fun renderRecent() {
-        val log = Recv.log()
-        val sig = log.take(40).joinToString { it.ts.toString() + it.name }
+        val list = Inbox.senders()
+        val sig = Inbox.signature(list) + Ui.dark
         if (sig == recentSig) return
         recentSig = sig
         val c: Context = this
         recentBox.removeAllViews()
         val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(cap(c, L.t("Baru masuk")), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        if (log.isNotEmpty()) head.addView(Ui.text(c, L.t("Semua"), 14f, true, Ui.ACCENT).apply {
+        head.addView(cap(c, L.t("Kotak masuk")), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        if (Recv.log().isNotEmpty()) head.addView(Ui.text(c, L.t("Semua"), 14f, true, Ui.ACCENT).apply {
             minimumHeight = Ui.dp(c, 40); gravity = Gravity.CENTER_VERTICAL; setPadding(Ui.dp(c, 10), 0, Ui.dp(c, 6), 0)
             isClickable = true; isFocusable = true
             setOnClickListener { startActivity(Intent(this@ReceiveActivity, ReceivedActivity::class.java)) }
         })
         recentBox.addView(head)
-        if (log.isEmpty()) {
-            recentBox.addView(Ui.group(c, listOf(DevRow.empty(c, L.t("Belum ada kiriman. Laptop dan HP lain bisa mengirim ke HP ini selama terlihat \"Siap menerima\".")))), Ui.lp(c, b = 10))
+        if (list.isEmpty()) {
+            val e = Ui.card(c, pad = 18)
+            e.gravity = Gravity.CENTER_HORIZONTAL
+            e.addView(FrameLayout(c).apply {
+                background = Ui.rounded(c, Ui.SOFT, 16)
+                addView(IconView(c, Icon.DOWN, Ui.ACCENT, 28, 2f), FrameLayout.LayoutParams(Ui.dp(c, 28), Ui.dp(c, 28), Gravity.CENTER))
+            }, LinearLayout.LayoutParams(Ui.dp(c, 60), Ui.dp(c, 60)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            e.addView(Ui.text(c, L.t("Belum ada kiriman"), 16f, true).apply { gravity = Gravity.CENTER }, Ui.lp(c, t = 10))
+            e.addView(Ui.text(c, L.f("Yang dikirim ke HP ini dan yang dibagikan di sekitar akan muncul di sini. Pengirim cukup buka Kirim lalu ketuk {}.", Net.deviceName()),
+                13f, false, Ui.MUTED).apply { gravity = Gravity.CENTER }, Ui.lp(c, t = 6))
+            recentBox.addView(e, Ui.lp(c, b = 10))
         } else {
-            val fmt = java.text.SimpleDateFormat("d MMM · HH.mm", L.locale())
-            val groups = LinkedHashMap<String, MutableList<Recv.Got>>()
-            for (g in log) groups.getOrPut(if (g.batch.isNotEmpty()) g.batch else "t${g.ts}") { ArrayList() }.add(g)
-            val rows = ArrayList<View>()
-            for ((_, items) in groups.entries.take(4)) {
-                val first = items.first()
-                val photos = items.count { FileSaver.mimeOf(it.name).startsWith("image/") }
-                val isText = first.text.isNotEmpty()
-                val title = when {
-                    isText -> L.f("Teks dari {}", first.from)
-                    items.size == 1 -> L.f("{} dari {}", first.name, first.from)
-                    else -> L.f("{} dari {}", if (photos == items.size) L.f("{} foto", items.size) else L.f("{} file", items.size), first.from)
-                }
-                val where = if (isText) L.f("\"{}\" · ketuk = salin", first.text.take(40))
-                    else (if (photos == items.size) L.t("Galeri › DropBridge") else "Download › DropBridge") + " · " + fmt.format(java.util.Date(first.ts))
-                rows.add(DevRow.make(c, if (isText) Icon.TEXT else if (photos == items.size) Icon.IMAGE else Icon.FILE, true, title, where, null, null) {
-                    when {
-                        isText -> {
-                            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("DropBridge", first.text))
-                            Toast.makeText(this, L.t("Teks disalin"), Toast.LENGTH_SHORT).show()
-                        }
-                        items.size == 1 -> openFile(first)
-                        else -> startActivity(Intent(this, ReceivedActivity::class.java))
-                    }
-                })
-            }
-            val g = Ui.group(c, emptyList())
-            rows.forEachIndexed { i, v -> if (i > 0) g.addView(DevRow.line(c), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1))); g.addView(v) }
-            recentBox.addView(g, Ui.lp(c, b = 10))
+            recentBox.addView(Inbox.grid(this, list, 3) { sdr -> Inbox.sheet(this, sdr, { g -> openOne(g) }) { recentSig = "" } }, Ui.lp(c, b = 8))
+            recentBox.addView(ShareUi.note(c, L.t("Ketuk kotak = lihat kiriman dari perangkat itu. ● = baru.")), Ui.lp(c, b = 12))
         }
         val ob = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         ob.addView(Ui.iconButton(c, Icon.IMAGE, L.t("Galeri"), Ui.Kind.OUTLINE, 44, 14f) { openGallery() }, Ui.lp(c, 0, Ui.WRAP, r = 5, weight = 1f))
         ob.addView(Ui.iconButton(c, Icon.DOWN, "Download", Ui.Kind.OUTLINE, 44, 14f) { openDownloads() }, Ui.lp(c, 0, Ui.WRAP, l = 5, weight = 1f))
         recentBox.addView(ob, Ui.lp(c, b = 14))
         if (shown) Recv.markSeen()
+    }
+
+    private fun openOne(g: Recv.Got) {
+        if (g.text.isNotEmpty()) {
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("DropBridge", g.text))
+            Toast.makeText(this, L.t("Teks disalin"), Toast.LENGTH_SHORT).show()
+        } else openFile(g)
     }
 
     private fun openFile(g: Recv.Got) {
@@ -401,8 +345,6 @@ class ReceiveActivity : Activity() {
             meState.setTextColor(if (ready && (lan || st.contains("Tailscale"))) Ui.OK else Ui.PENDING)
         }
         renderMode()
-        renderNear()
-        renderMine()
         renderAsks()
         renderLive()
         renderRecent()
@@ -414,7 +356,7 @@ class ReceiveActivity : Activity() {
         shown = true
         RecvService.ensure(this)
         renderSeg()
-        recentSig = ""; nearSig = ""; mineSig = ""; modeSig = ""
+        recentSig = ""; modeSig = ""
         Recv.markSeen()
         handler.post(ticker)
     }

@@ -26,12 +26,25 @@ class PeerSendActivity : Activity() {
             a.startActivity(Intent(a, PeerSendActivity::class.java).putExtra("id", id).putExtra("name", name)
                 .putExtra("kind", "phone").putExtra("offline", true))
         }
+
+        /** 4.3.3: kirim file yang sudah dipilih (kamera / menu Bagikan) ke HP tujuan; f = null → tidak terjangkau (titip). */
+        fun sendNow(a: Activity, f: Net.Found?, id: String, name: String, uris: List<Uri>, shrink: Boolean) {
+            val i = Intent(a, PeerSendActivity::class.java).putExtra("id", id).putExtra("name", name).putExtra("kind", f?.kind ?: "phone")
+                .putParcelableArrayListExtra("uris", ArrayList(uris)).putExtra("shrink", shrink)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (f != null) i.putExtra("base", f.base) else i.putExtra("offline", true)
+            if (uris.isNotEmpty()) i.clipData = android.content.ClipData.newRawUri("f", uris[0]).apply { for (u in uris.drop(1)) addItem(android.content.ClipData.Item(u)) }
+            a.startActivity(i)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         if (savedInstanceState != null) return
+        @Suppress("DEPRECATION")
+        val given: ArrayList<Uri>? = if (android.os.Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra("uris", Uri::class.java) else intent.getParcelableArrayListExtra("uris")
+        if (!given.isNullOrEmpty()) { send(given); return }
         val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
@@ -62,6 +75,7 @@ class PeerSendActivity : Activity() {
         val name = intent.getStringExtra("name") ?: L.t("perangkat")
         val phone = intent.getStringExtra("kind") == "phone"
         val offline = intent.getBooleanExtra("offline", false)
+        val shrink = intent.getBooleanExtra("shrink", false)
         val link = if (id.isNotEmpty()) Peer.linkById(id) else null
         if (offline && link == null) { finish(); return }
         val msg = Ui.text(c, L.t("Menyiapkan file…"), 15f, false, Ui.INK).apply { setPadding(Ui.dp(c, 24), Ui.dp(c, 12), Ui.dp(c, 24), 0) }
@@ -83,6 +97,9 @@ class PeerSendActivity : Activity() {
                     } catch (e: Exception) { /* pakai nama awal */ }
                     val dst = java.io.File(dir, "$i")
                     val ok = try { contentResolver.openInputStream(u)?.use { ins -> dst.outputStream().use { ins.copyTo(it) } } != null } catch (e: Exception) { false }
+                    // 4.3.3: Kecilkan foto juga berlaku untuk kiriman ke HP
+                    if (ok && shrink && ImageShrink.isImageName(nm) && dst.length() > ImageShrink.MAX_BYTES && ImageShrink.shrink(dst))
+                        nm = nm.substringBeforeLast('.') + ".jpg"
                     if (ok) dst to nm else null
                 }
                 if (files.isEmpty()) throw java.io.IOException(L.t("File tidak bisa dibaca."))

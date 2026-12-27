@@ -139,8 +139,7 @@
         </div>
         <p class="muted small">Tepercaya selalu langsung masuk.</p>
         <p class="recv-hint small">Dari HP/laptop beraplikasi: pengirim cukup buka Kirim lalu pilih <b id="recvHintName">laptop ini</b>. Tidak perlu apa-apa di sini.</p>
-        <button id="shareBtn" class="btn primary share-btn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/></svg>Bagikan ke sekitar…</button>
-        <p class="muted small">Taruh file atau teks di Wi-Fi ini selama beberapa menit; orang lain mengambil sendiri.</p>
+        <!-- 4.3.3: "Bagikan ke sekitar" pindah ke Kirim -->
       </section>
       <section class="recv-side">
         <div id="recvAsks" class="recv-asks"></div>
@@ -157,19 +156,18 @@
           <div id="shareTakers" class="share-takers"></div>
           <div class="share-qr"><img id="shareQr" width="96" height="96" alt="QR"><p class="muted small"><span id="shareCodeTx"></span><span id="shareUrlTx"></span></p></div>
         </section>
-        <section id="shareNear" class="card share-near" hidden>
-          <div class="dev-head"><h2>Dibagikan di sekitar</h2></div>
-          <div id="shareNearList" class="dev-list"></div>
-          <p class="muted small">Tidak ada yang masuk sendiri. Unduhan masuk ke folder <b>Dibagikan › nama perangkat</b>.</p>
-        </section>
+
         <div class="card recv-store">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
           <span class="hd-tx"><small class="muted">Disimpan di</small><b id="recvDir" class="mono"></b></span>
           <button id="recvOpen" class="btn small" type="button">Buka</button>
         </div>
         <div class="card recv-recent">
-          <div class="dev-head"><h2>Baru masuk</h2><a href="#/folders" class="small">Semua di File</a></div>
-          <div id="recvList" class="dev-list"></div>
+          <div class="dev-head"><h2>Kotak masuk</h2><a href="#/folders" class="small">Semua di File</a></div>
+          <div class="inbox">
+            <div id="recvTiles" class="ktiles inbox-tiles"></div>
+            <div id="recvList" class="inbox-list"></div>
+          </div>
         </div>
         <section class="card recv-noapp">
           <span class="cap">TERIMA DARI HP TANPA APLIKASI</span>
@@ -195,9 +193,11 @@
         <input id="kFolder" type="text" placeholder="Folder tujuan (opsional)" aria-label="Folder tujuan di perangkat penerima" autocomplete="off">
         <button id="kClear" class="linkbtn" type="button" hidden>Hapus pilihan</button>
       </div>
-      <div class="dev-head"><span class="cap">PERANGKAT DI SEKITAR</span></div>
-      <div id="kDevs" class="card dev-list kirim-devs"></div>
-      <p class="muted small">Tarik file langsung ke baris perangkat untuk langsung mengirim ke sana. HP dengan aplikasi DropBridge 4.2 ikut tampil; kiriman ke HP masuk Download › DropBridge (foto ke Galeri). Simpan ke folder laptop ini sendiri: tab File.</p>
+      <section id="kTgt" class="card k-tgt"></section>
+      <button id="kGo" class="btn primary lg" type="button" hidden></button>
+      <div class="dev-head"><span class="cap">KIRIM KE</span><button id="kShare" class="linkbtn" type="button">Bagikan ke sekitar…</button></div>
+      <div id="kDevs" class="ktiles"></div>
+      <p class="muted small">Ketuk kotak = jadi tujuan (belum mengirim). Tarik file ke kotak = langsung kirim ke sana. Kiriman ke HP masuk Download › DropBridge (foto ke Galeri). Simpan ke folder laptop ini sendiri: tab File.</p>
       <div id="kUpSlot"></div>
     </main>
 

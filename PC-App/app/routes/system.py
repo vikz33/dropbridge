@@ -55,7 +55,7 @@ def receiving():
     """Sedang menerima? + kiriman terakhir (dari kabar file masuk)."""
     from .. import activity, inbox
     b = inbox.since(0)["batches"]
-    return {"busy": activity.busy(quiet=4), "last": b[-1] if b else None, "recent": list(reversed(b[-6:]))}
+    return {"busy": activity.busy(quiet=4), "last": b[-1] if b else None, "recent": list(reversed(b[-30:]))}  # 4.3.3: Kotak masuk per pengirim
 
 
 # ---------- File dari pemilih jendela DropBridge (4.1.1) ----------

@@ -40,6 +40,18 @@ class SendActivity : Activity() {
     private val perFile = HashMap<Int, String>()      // nomor file -> nama tanpa ekstensi (Ubah satu per satu)
     private val nameCache = HashMap<Int, String>()
     private lateinit var nameCard: LinearLayout
+    // 4.3.3 (papan 68): dari menu Bagikan, tujuan dipilih dengan kotak perangkat (laptop, HP lain, tanpa aplikasi)
+    private var fromShare = false
+    private lateinit var fcard: LinearLayout
+    private lateinit var tgtCap: TextView
+    private lateinit var tgtName: TextView
+    private lateinit var tgtSub: TextView
+    private lateinit var tgtIcon: android.widget.FrameLayout
+    private lateinit var peerNote: TextView
+    private var tilesBox: LinearLayout? = null
+    private var tilesSig = ""
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tick = object : Runnable { override fun run() { renderTarget(); ui.postDelayed(this, 2000) } }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
@@ -78,15 +90,10 @@ class SendActivity : Activity() {
         val bar = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         bar.addView(Ui.button(c, L.t("Batal"), Ui.Kind.OUTLINE, 56) { finish() }, Ui.lp(c, 0, Ui.WRAP, r = 6, weight = 1f))
         bar.addView(sendBtn, Ui.lp(c, 0, Ui.WRAP, l = 6, weight = 2f))
-        val fromShare = uris.isNotEmpty()
+        fromShare = uris.isNotEmpty()
         val s = Ui.screen(this, if (fromShare) L.t("Kirim ke…") else L.t("Kirim ke PC"), null, back = true, bottom = bar)
         val col = s.content
 
-        if (fromShare) {
-            // Dari menu Bagikan: pilih tujuan. HP lain = host di HP ini, teman scan QR.
-            col.addView(Ui.iconButton(c, Icon.PHONE, L.t("Ke HP lain (tanpa aplikasi)"), Ui.Kind.PRIMARY, 60, 16f) { toOtherPhone() }, Ui.lp(c, b = 12))
-            col.addView(Ui.caption(c, L.t("Atau kirim ke PC")), Ui.lp(c, b = 8))
-        }
 
         val summary = Ui.card(c, Ui.CARD, 14)
         val srow = LinearLayout(c).apply {
@@ -107,8 +114,29 @@ class SendActivity : Activity() {
         summary.addView(srow)
         col.addView(summary, Ui.lp(c))
 
+        // Kartu tujuan (4.3.3) + kotak perangkat
+        val tcard = Ui.card(c, pad = 14)
+        val trow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        tgtIcon = android.widget.FrameLayout(c)
+        trow.addView(tgtIcon, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)).apply { rightMargin = Ui.dp(c, 12) })
+        val tcol = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        tgtCap = Ui.caption(c, "")
+        tgtName = Ui.text(c, "", 16f, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        tgtSub = Ui.text(c, "", 12f, false, Ui.MUTED)
+        tcol.addView(tgtCap); tcol.addView(tgtName); tcol.addView(tgtSub)
+        trow.addView(tcol, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        tcard.addView(trow)
+        peerNote = Ui.text(c, L.t("Masuk Galeri (foto) dan Download › DropBridge di HP itu. Folder dan Nama file hanya untuk laptop."), 12f, false, Ui.MUTED).apply { visibility = View.GONE }
+        tcard.addView(peerNote, Ui.lp(c, t = 10))
+        if (fromShare) {
+            col.addView(tcard, Ui.lp(c, t = 12))
+            col.addView(Ui.caption(c, L.t("Kirim ke")).apply { setPadding(Ui.dp(c, 4), 0, 0, 0) }, Ui.lp(c, t = 14))
+            tilesBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(tilesBox, Ui.lp(c, t = 8))
+        }
+
         // Folder tujuan: sama seperti tab Kirim (ikon folder = panel Pilih folder dengan subfolder)
-        val fcard = Ui.card(c, pad = 14)
+        fcard = Ui.card(c, pad = 14)
         val fhead = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         fhead.addView(Ui.text(c, L.t("Folder tujuan di PC"), 13f, true, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         folderHint = Ui.text(c, "", 12f, true, Ui.ACCENT)
@@ -181,6 +209,7 @@ class SendActivity : Activity() {
         loadFolders()
 
         if (uris.isEmpty() && sharedText.isEmpty() && i.getBooleanExtra("pick", false) && savedInstanceState == null) pick()
+        if (fromShare) { renderTarget(); DevTiles.scan(this) { tilesSig = ""; renderTarget() } }
     }
 
     private fun pick() {
@@ -221,6 +250,44 @@ class SendActivity : Activity() {
     }
 
     /** Teruskan file ke mode host. Disalin dulu, karena izin baca dari aplikasi lain bisa berakhir. */
+    override fun onResume() { super.onResume(); if (fromShare) ui.post(tick) }
+    override fun onPause() { super.onPause(); ui.removeCallbacks(tick) }
+
+    /** 4.3.3: kartu tujuan + kotak perangkat; Folder dan Nama file hanya untuk laptop. */
+    private fun renderTarget() {
+        if (!fromShare) return
+        val c: android.content.Context = this
+        val peer = if (DevTiles.peerValid()) DevTiles.peer else ""
+        val here: Boolean
+        if (peer.isNotEmpty()) {
+            here = DevTiles.foundFor(peer) != null
+            tgtCap.text = L.t("Ke HP"); tgtName.text = DevTiles.peerName(peer); tgtSub.text = DevTiles.peerSub(peer)
+        } else {
+            val a = Pcs.active()
+            here = Beat.alive()
+            tgtCap.text = L.t("Ke laptop")
+            tgtName.text = if (a.server.isEmpty()) L.t("Belum ada laptop") else a.label + if (a.os.isNotEmpty()) " · ${a.os}" else ""
+            tgtSub.text = if (a.server.isEmpty()) L.t("Pilih tujuan di bawah") else if (here) L.t("Wi-Fi ini · siap") else L.t("Tidak terjangkau · antre")
+        }
+        tgtIcon.removeAllViews()
+        tgtIcon.background = Ui.rounded(c, if (here) Ui.SOFT else Ui.FIELD, 12)
+        tgtIcon.addView(IconView(c, if (peer.isNotEmpty()) Icon.PHONE else Icon.LAPTOP, if (here) Ui.ACCENT else Ui.HINT, 22, 2f),
+            android.widget.FrameLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22), android.view.Gravity.CENTER))
+        peerNote.visibility = if (peer.isEmpty()) View.GONE else View.VISIBLE
+        fcard.visibility = if (peer.isEmpty()) View.VISIBLE else View.GONE
+        nameCard.visibility = if (peer.isEmpty()) View.VISIBLE else View.GONE
+        val name = tgtName.text.toString().substringBefore(" · ")
+        info2.text = L.f("Siap dikirim ke {}", name)
+        sendBtn.text = L.f("Kirim {} file ke {}", uris.size, name)
+        val items = DevTiles.items()
+        val sig = DevTiles.signature(items) + Ui.dark
+        if (sig != tilesSig) {
+            tilesSig = sig
+            tilesBox?.removeAllViews()
+            tilesBox?.addView(DevTiles.grid(this, items, 3, qr = { toOtherPhone() }) { tilesSig = ""; renderTarget() })
+        }
+    }
+
     private fun toOtherPhone() {
         sendBtn.isEnabled = false
         info2.text = L.t("Menyiapkan file untuk HP lain...")
@@ -555,6 +622,12 @@ class SendActivity : Activity() {
         }
 
         if (uris.isEmpty()) return
+        if (fromShare && DevTiles.peerValid()) {  // 4.3.3: ke HP lain
+            val id = DevTiles.peer
+            PeerSendActivity.sendNow(this, DevTiles.foundFor(id), id, DevTiles.peerName(id), uris, shrinkSwitch.isChecked)
+            finish()
+            return
+        }
         if (FolderPicker.isRoot(folderEdit.text.toString())) { queueAndFinish(""); return }  // dipilih "Tanpa folder"
         val folder = cleanPath(folderEdit.text.toString())
         if (folder.count { it == '/' } + 1 > MAX_DEPTH) {

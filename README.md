@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.3.2 · Android 4.3.2**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.3.3 · Android 4.3.3**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,16 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Kotak perangkat di Kirim + Kotak masuk di Terima (PC 4.3.3 · Android 4.3.3)
+
+- **Kirim (HP dan laptop)**: kartu atas hanya menampilkan tujuan terpilih (+ folder bila tujuannya laptop). Di bawahnya **Kirim ke**: kotak perangkat yang terjangkau dan ★ favorit, yang belum dikenal (oranye), **HP tanpa aplikasi** (QR) dan **Lainnya…** (semua, juga yang tidak terjangkau untuk antrean/titip).
+  - Ketuk kotak = jadi tujuan, belum mengirim. Tombol Ganti dihapus. Laptop: tarik file ke kotak = langsung kirim.
+  - Tujuan HP: folder dan Nama file disembunyikan ("Masuk Galeri (foto) dan Download › DropBridge di HP itu"). Foto kecil berlaku untuk semua tujuan.
+- **Menu Bagikan Android ("Kirim ke…")**: memakai kotak yang sama, jadi bisa ke laptop, HP lain, atau tanpa aplikasi (dulu hanya PC atau tanpa aplikasi). Tombol "Kirim N file ke <nama>".
+- **Terima**: baris/tombol "Bagikan ke sekitar" pindah ke Kirim saja. Bagian bawah jadi **Kotak masuk**: satu kotak per pengirim yang punya sesuatu untuk perangkat ini (lencana "● N" baru, "Membagikan · sisa N mnt", 🔒 Kode).
+  - HP: ketuk kotak = lembar "Dibagikan sekarang" + "Sudah masuk"; tanda baru hilang saat lembar dibuka. "Semua" = daftar urut waktu.
+  - Laptop: kotak di kiri, daftar pengirim terpilih di kanan.
 
 ## Terima 10 menit + gambar kecil (PC 4.3.2 · Android 4.3.2)
 

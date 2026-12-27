@@ -21,7 +21,7 @@ import android.widget.Toast
 /**
  * Tab Kirim (Home bersih, DropBridge 3): kartu tujuan (laptop + folder), Foto langsung, Pilih file,
  * dan baris ikon berlabel kecil. Yang lain hanya muncul saat perlu: progres kirim, antrean, peringatan.
- * Kirim ke HP lain ada di tab Kirim › Ganti › HP tanpa aplikasi.
+ * 4.3.3 (papan 67): tujuan dipilih lewat kotak perangkat di bawah (DevTiles): laptop, HP lain, HP tanpa aplikasi, Lainnya….
  */
 class MainActivity : Activity() {
 
@@ -61,6 +61,11 @@ class MainActivity : Activity() {
     private var capName = ""
     private var capFolder = ""
     private var capCount = 0
+    // 4.3.3: tujuan HP lain (DevTiles.peer) — foto langsung dikumpulkan lalu dikirim sekaligus
+    private val capUris = ArrayList<android.net.Uri>()
+    private lateinit var tilesBox: LinearLayout
+    private lateinit var peerNote: TextView
+    private var tilesSig = ""
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -135,6 +140,7 @@ class MainActivity : Activity() {
             capName = it.getString("capName", "")
             capFolder = it.getString("capFolder", "")
             capCount = it.getInt("capCount", 0)
+            @Suppress("DEPRECATION") it.getParcelableArrayList<android.net.Uri>("capUris")?.let { l -> capUris.addAll(l) }
         }
         val c: Context = this
         scr = Ui.screen(this, L.t("Kirim"), " ", back = false, nav = Ui.TAB_SEND, onRefresh = { reloadAll() })
@@ -177,6 +183,7 @@ class MainActivity : Activity() {
                 }
             }
         }
+        routeBtn.visibility = View.GONE  // 4.3.3: diganti kotak perangkat (Lainnya… = daftar lengkap)
         rrow.addView(routeBtn, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP).apply { leftMargin = Ui.dp(c, 8) })
         destCard.addView(rrow)
         routeWarn = Ui.text(c, "", 13f, true, Ui.WARN_TX).apply {
@@ -223,6 +230,8 @@ class MainActivity : Activity() {
         frow.addView(folderEdit, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         folderBlock.addView(frow, Ui.lp(c, t = 8))
         destCard.addView(folderBlock)
+        peerNote = Ui.text(c, L.t("Masuk Galeri (foto) dan Download › DropBridge di HP itu."), 12f, false, Ui.MUTED).apply { visibility = View.GONE }
+        destCard.addView(peerNote, Ui.lp(c, t = 10))
 
         col.addView(destCard, Ui.lp(c))
 
@@ -256,16 +265,22 @@ class MainActivity : Activity() {
         col.addView(warnCard, Ui.lp(c, t = 12))
 
         // ---------- Aksi utama ----------
-        fotoBtn = Ui.iconButton(c, Icon.CAMERA, L.t("Foto langsung"), Ui.Kind.PRIMARY, 72, 18f) { checkReach { startCapture(true) } }.apply {
+        fotoBtn = Ui.iconButton(c, Icon.CAMERA, L.t("Foto langsung"), Ui.Kind.PRIMARY, 72, 18f) { if (DevTiles.peerValid()) startCapture(true) else checkReach { startCapture(true) } }.apply {
             background = Ui.ripple(c, Ui.FILL, 18)
         }
         col.addView(fotoBtn, Ui.lp(c, t = 12))
-        pickBtn = Ui.iconButton(c, Icon.IMAGE, L.t("Pilih file"), Ui.Kind.SOFT, 56, 17f) { checkReach { pickForPc() } }
+        pickBtn = Ui.iconButton(c, Icon.IMAGE, L.t("Pilih file"), Ui.Kind.SOFT, 56, 17f) { if (DevTiles.peerValid()) pickForPeer() else checkReach { pickForPc() } }
         col.addView(pickBtn, Ui.lp(c, t = 10))
 
         // ---------- Baris ikon ----------
         toolsBox = FrameLayout(c)
         col.addView(toolsBox, Ui.lp(c, t = 12))
+
+        // ---------- 4.3.3: Kirim ke (kotak perangkat) ----------
+        col.addView(Ui.caption(c, L.t("Kirim ke")).apply { setPadding(Ui.dp(c, 4), 0, 0, 0) }, Ui.lp(c, t = 16))
+        tilesBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(tilesBox, Ui.lp(c, t = 8))
+        col.addView(Ui.text(c, L.t("Ketuk kotak = jadi tujuan (belum mengirim). Tahan = ★ favorit."), 12f, false, Ui.MUTED).apply { setPadding(Ui.dp(c, 4), 0, 0, 0) }, Ui.lp(c, t = 8, b = 8))
 
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
@@ -282,6 +297,7 @@ class MainActivity : Activity() {
     /** 4.2.9 (papan 47): ↻ di kepala layar = cek ulang sambungan laptop + daftar folder. */
     private fun reloadAll() {
         shownRoute = ""; shownFolders = "-"
+        DevTiles.scan(this, force = true) { tilesSig = ""; shownRoute = ""; shownSub = ""; refresh() }
         scr.spin(true)
         Beat.kick()
         Conn.connect(this)
@@ -317,6 +333,25 @@ class MainActivity : Activity() {
         updateHint()
     }
 
+    /** 4.3.3: tujuan HP lain: pilih file lalu kirim (tidak terjangkau = titip). */
+    private fun pickForPeer() {
+        val id = DevTiles.peer
+        val f = DevTiles.foundFor(id)
+        if (f != null) PeerSendActivity.open(this, f)
+        else if (Peer.linkById(id) != null) PeerSendActivity.openOffline(this, id, DevTiles.peerName(id))
+        else { DevTiles.peer = ""; refresh() }
+    }
+
+    /** Kotak perangkat: dibangun ulang hanya bila isinya berubah. */
+    private fun refreshTiles(force: Boolean = false) {
+        val items = DevTiles.items()
+        val sig = DevTiles.signature(items) + "|" + Ui.dark
+        if (!force && sig == tilesSig) return
+        tilesSig = sig
+        tilesBox.removeAllViews()
+        tilesBox.addView(DevTiles.grid(this, items, 3, qr = { goQr() }) { shownRoute = ""; shownSub = ""; shownFolders = "-"; tilesSig = ""; refresh() })
+    }
+
     private fun pickForPc() {
         val folder = target() ?: return
         Prefs.lastFolder = folderEdit.text.toString().trim()
@@ -331,14 +366,19 @@ class MainActivity : Activity() {
         out.putString("capName", capName)
         out.putString("capFolder", capFolder)
         out.putInt("capCount", capCount)
+        out.putParcelableArrayList("capUris", ArrayList(capUris))
     }
 
     /** Buka kamera; foto disimpan di cache aplikasi lalu masuk antrean folder terpilih. */
     private fun startCapture(first: Boolean) {
         if (first) {
-            val folder = target() ?: return
-            Prefs.lastFolder = folderEdit.text.toString().trim()
-            capFolder = folder
+            capUris.clear()
+            if (DevTiles.peerValid()) capFolder = "\u0000peer"  // 4.3.3: ke HP lain, bukan antrean laptop
+            else {
+                val folder = target() ?: return
+                Prefs.lastFolder = folderEdit.text.toString().trim()
+                capFolder = folder
+            }
             capCount = 0
         }
         val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
@@ -365,6 +405,20 @@ class MainActivity : Activity() {
         val f = java.io.File(CaptureProvider.dir(this), capName)
         val name = capName
         capName = ""
+        if (resultCode == RESULT_OK && f.isFile && f.length() > 0 && capFolder == "\u0000peer") {
+            capCount++
+            capUris.add(CaptureProvider.uriFor(name))
+            Toast.makeText(this, L.f("Foto ke-{} siap dikirim", capCount), Toast.LENGTH_SHORT).show()
+            startCapture(false)
+            return
+        }
+        if (capFolder == "\u0000peer") {  // kamera ditutup: kirim semua foto ke HP tujuan
+            f.delete()
+            val id = DevTiles.peer
+            if (capUris.isNotEmpty() && id.isNotEmpty()) PeerSendActivity.sendNow(this, DevTiles.foundFor(id), id, DevTiles.peerName(id), ArrayList(capUris), Prefs.shrinkPhotos)
+            capUris.clear(); capCount = 0; capFolder = ""
+            return
+        }
         if (resultCode == RESULT_OK && f.isFile && f.length() > 0) {
             capCount++
             val n = capCount
@@ -402,7 +456,10 @@ class MainActivity : Activity() {
         val pcn = Prefs.pcName.ifEmpty { if (host.isEmpty()) "PC" else "PC $host" }
         Ui.setChip(scr.chip, if (Host.server != null) L.t("Berbagi aktif") else "")
         // Status sambungan di bawah judul: titik hijau = tersambung, oranye = belum
+        val peerOn = DevTiles.peerValid()
+        val peerHere = peerOn && DevTiles.foundFor(DevTiles.peer) != null
         val (dot, sub) = when {
+            peerOn -> (if (peerHere) Ui.OK else Ui.PENDING) to DevTiles.peerName(DevTiles.peer) + " · " + DevTiles.peerSub(DevTiles.peer)
             ok -> Ui.OK to (pcn + if (Net.viaRemote) L.t(" · lewat internet") else " · Wi-Fi")
             line == Net.PENDING -> Ui.PENDING to L.f("Menunggu izin dari {}", pcn)
             line.startsWith("Mencari") -> Ui.MUTED to L.t("Mencari PC...")
@@ -418,6 +475,7 @@ class MainActivity : Activity() {
         }
         refreshRoute(ok, line)
         refreshFolders()
+        refreshTiles()
         // Menunggu izin dari laptop: cek lagi tiap 4 detik sampai diizinkan atau ditolak
         val now0 = System.currentTimeMillis()
         if (line == Net.PENDING && !Conn.busy && now0 - pendingAt > 4000) {
@@ -487,10 +545,27 @@ class MainActivity : Activity() {
         val pcV = Prefs.pcVersion
         val pc = Prefs.pcName.ifEmpty { if (addr.isEmpty()) "PC" else addr }
         val os = if (Prefs.pcOs.isNotEmpty()) " · ${Prefs.pcOs}" else ""
-        routeCap.text = L.t("Ke laptop")
-        val key = "$state|$addr|$line|${Beat.lastSeen()}|$pcV|$pc|$os|${Prefs.role}"
+        val peer = if (DevTiles.peerValid()) DevTiles.peer else ""
+        val key = "$state|$addr|$line|${Beat.lastSeen()}|$pcV|$pc|$os|${Prefs.role}|$peer|${if (peer.isEmpty()) "" else DevTiles.peerSub(peer)}"
         if (key == shownRoute) return
         shownRoute = key
+        folderBlock.visibility = if (peer.isEmpty()) View.VISIBLE else View.GONE
+        peerNote.visibility = if (peer.isEmpty()) View.GONE else View.VISIBLE
+        if (peer.isNotEmpty()) {  // 4.3.3: tujuan HP lain
+            val here = DevTiles.foundFor(peer) != null
+            routeCap.text = L.t("Ke HP")
+            routeIcon.removeAllViews()
+            routeIcon.background = Ui.rounded(c, if (here) Ui.SOFT else Ui.FIELD, 12)
+            routeIcon.addView(IconView(c, Icon.PHONE, if (here) Ui.ACCENT else Ui.HINT, 22, 2f), FrameLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22), Gravity.CENTER))
+            Ui.setDot(routeDot, if (here) Ui.OK else Ui.PENDING)
+            routeTitle.text = DevTiles.peerName(peer)
+            routeSub.text = DevTiles.peerSub(peer)
+            routeSub.visibility = View.VISIBLE
+            routeWarn.visibility = View.GONE
+            destCard.contentDescription = L.f("Ke HP {}. {}", routeTitle.text, routeSub.text)
+            return
+        }
+        routeCap.text = L.t("Ke laptop")
         data class R(val icon: Int, val fg: Int, val bg: Int, val dot: Int, val title: String, val sub: String)
         val r = when (state) {
             "search" -> R(Icon.LAPTOP, Ui.MUTED, Ui.FIELD, Ui.MUTED, pc, L.t("Mencari di Wi-Fi, lalu lewat internet..."))
@@ -523,6 +598,8 @@ class MainActivity : Activity() {
         super.onResume()
         if (Ui.themeStale(this, builtDark)) { recreate(); return }
         shownTools = ""
+        tilesSig = ""
+        DevTiles.scan(this) { tilesSig = ""; shownRoute = ""; shownSub = ""; refresh() }
         Beat.kick()
         NetWatch.start(this)
         handler.post(ticker)
