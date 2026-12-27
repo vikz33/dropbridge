@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.3.2 · Android 4.3.2**. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.3.2 · Android 4.3.2**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini

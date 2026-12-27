@@ -1,0 +1,72 @@
+# Daftar fitur DropBridge
+
+> Per **PC 4.3.2 · Android 4.3.2** (27 Desember 2026). Kelompok berdasarkan fungsi.
+> Rincian teknis: `RINGKASAN_PROYEK.md`; yang belum dikerjakan: `PEKERJAAN_TERTUNDA.md`.
+
+## 1. Kirim file
+- Kirim lewat Wi-Fi yang sama: HP → laptop, laptop → HP, HP → HP, laptop → laptop.
+- Foto gudang langsung masuk ke folder dokumen di laptop.
+- Kirim teks (catatan, tautan), dengan riwayat teks.
+- Kemajuan kiriman dan unduhan terlihat.
+- Batas 2 GB per kiriman dari perangkat yang belum dikenal; perangkat Tepercaya tanpa batas.
+
+## 2. Antrean dan titip
+- Tujuan tidak terjangkau → kiriman masuk antrean dan terkirim sendiri saat tujuan terlihat lagi.
+- Titip HP → HP: kiriman disimpan di HP pengirim, terkirim saat HP tujuan tersambung.
+
+## 3. Menerima
+- Dari perangkat yang belum dikenal: Tanya dulu (Terima/Tolak) atau Tolak.
+- HP: **Terima walau aplikasi ditutup: Saat dibuka · 10 menit · Selalu**.
+  - 10 menit: kartu dan notifikasi "Menerima sampai …" dengan +10 mnt dan Hentikan.
+  - Pengirim melihat "menerima sampai …" di baris HP itu.
+- Daftar **Baru masuk**.
+- Di HP: foto ke Galeri, file lain ke Download › DropBridge.
+
+## 4. Bagikan ke sekitar (ala AirDrop)
+- Taruh file dan/atau teks di Wi-Fi selama 10 mnt / 30 mnt / 1 jam / sampai dihentikan.
+- Siapa boleh mengambil: Tepercaya saja · Semua di Wi-Fi ini · Dengan kode 4 angka.
+- Yang lain mengambil sendiri di Terima › **Dibagikan di sekitar** (Lihat, Unduh semua).
+  - Foto tampil sebagai gambar kecil; teks bisa disalin, tautan bisa diketuk.
+- Teman tanpa aplikasi (iPhone juga) scan QR → halaman `/bagi`.
+- Pembagi melihat siapa saja yang sudah mengambil.
+- Bisa dari laptop maupun HP, juga dari menu Bagikan Android (Galeri/File).
+
+## 5. Perangkat
+- Tab Perangkat: **Tepercaya** dan **Sekitar** (belum dikenal).
+- Sambungkan sekali, setelah itu Tepercaya.
+- Favorit (★) dan tujuan utama.
+- Status: siap, tidak terjangkau, terakhir terlihat, jumlah antrean.
+- Ganti nama perangkat.
+- Lewat internet dengan Tailscale.
+
+## 6. Jelajah file
+- Tab File: lihat dan unduh isi laptop atau perangkat lain, sesuai hak yang diberikan.
+- Gambar kecil foto di laptop.
+- Lokasi simpan hanya bisa diganti dari laptop.
+
+## 7. Tamu tanpa aplikasi
+- Teman mengirim atau mengambil lewat browser dengan scan QR.
+- QR untuk mengunduh APK langsung dari HP atau laptop.
+
+## 8. Keamanan
+- PIN untuk masuk ke web laptop.
+- Bukti identitas sebelum data rahasia dikirim (perangkat lain tidak bisa mengaku-ngaku).
+- Cek ruang disk laptop ("Disk penuh").
+- Batas jumlah sambungan; perlindungan dari bingkai (frame).
+
+## 9. Tampilan dan bahasa
+- Tampilan web dan Android mirip.
+- Bahasa Indonesia dan English; halaman tamu ikut bahasa browser.
+- Tema gelap dan terang.
+- Laptop: tab dock, tombol refresh di semua tab.
+- Izin notifikasi, pembersihan file sementara.
+
+## 10. Platform
+- Windows: installer `.exe`.
+- Linux (Mint, Ubuntu): paket `.deb`.
+- Android: APK.
+
+## Belum ada (tertunda)
+- TLS / enkripsi kiriman (4.4).
+- Perapian dua file besar (`Web/app.js`, `BrowseActivity.kt`).
+- Tes otomatis di sisi HP; gambar kecil di layar isi pembagian versi web laptop.
