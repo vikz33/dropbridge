@@ -35,7 +35,8 @@ object L {
         val p = ArrayList<Pair<Regex, String>>()
         try {
             ctx.assets.open("i18n_en.tsv").bufferedReader(Charsets.UTF_8).useLines { lines ->
-                for (line in lines) {
+                for (raw in lines) {
+                    val line = raw.trimEnd('\r')  // berkas bisa ber-CRLF setelah checkout di Windows
                     val tab = line.indexOf('\t')
                     if (tab <= 0) continue
                     val k = unesc(line.substring(0, tab))
