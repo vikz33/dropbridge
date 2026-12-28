@@ -367,7 +367,7 @@ object Net {
     fun open(url: String, token: String): HttpURLConnection {
         if (token.startsWith(Peer.TOKEN)) {
             val l = Peer.link(token.removePrefix(Peer.TOKEN)) ?: throw NetError(401, L.t("Sambungan diputus. Sambungkan lagi di tab Perangkat."))
-            val u = Peer.mapUrl(url) ?: throw NetError(403, L.t("Fitur ini belum ada di laptop versi ini."))
+            val u = Peer.mapUrl(url) ?: throw NetError(403, L.t("Fitur ini belum ada di komputer versi ini."))
             val c = URL(u).openConnection() as HttpURLConnection
             c.setRequestProperty("User-Agent", UA)
             Peer.auth(c, l)
@@ -389,15 +389,15 @@ object Net {
     @Synchronized
     fun ensureToken(@Suppress("UNUSED_PARAMETER") base: String, @Suppress("UNUSED_PARAMETER") force: Boolean = false): String {
         Peer.link(Prefs.pcId)?.let { Prefs.role = it.role; return Peer.TOKEN + it.pcId }
-        throw NetError(401, if (Prefs.pin.isNotEmpty()) RELINK else L.t("Belum tersambung. Sambungkan laptop di tab Perangkat."))
+        throw NetError(401, if (Prefs.pin.isNotEmpty()) RELINK else L.t("Belum tersambung. Sambungkan komputer di tab Perangkat."))
     }
 
-    const val RELINK = "Laptop ini perlu disambung ulang dengan kode 4 angka (masuk dengan PIN sudah tidak dipakai). Buka tab Perangkat."
+    const val RELINK = "Komputer ini perlu disambung ulang dengan kode 4 angka (masuk dengan PIN sudah tidak dipakai). Buka tab Perangkat."
 
     /** HP yang dulu masuk dengan PIN tapi belum punya sambungan baru: perlu Sambung ulang (papan 51). */
     fun needsRelink(): Boolean = Prefs.server.isNotEmpty() && Prefs.pin.isNotEmpty() && Peer.link(Prefs.pcId) == null
 
-    const val PENDING = "Menunggu izin dari PC. Tekan Izinkan di layar DropBridge laptop."
+    const val PENDING = "Menunggu izin dari komputer. Tekan Izinkan di layar DropBridge komputer."
 
     fun getJson(base: String, token: String, path: String): JSONObject {
         val r = request("GET", base + path, token, null, 8000)
@@ -462,7 +462,7 @@ object Net {
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
             val src = o.optString("source")
-            Clip(o.getString("id"), o.optString("text"), src == "pc", o.optString("from").ifEmpty { if (src == "pc") L.t("Laptop") else "HP" }, o.optDouble("ts", 0.0))
+            Clip(o.getString("id"), o.optString("text"), src == "pc", o.optString("from").ifEmpty { if (src == "pc") L.t("Komputer") else "HP" }, o.optDouble("ts", 0.0))
         }
     }
 

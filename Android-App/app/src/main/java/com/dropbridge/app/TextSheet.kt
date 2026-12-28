@@ -53,19 +53,19 @@ object TextSheet {
         val count = Ui.caption(c, L.t("Semua teks"))
         lateinit var load: () -> Unit
 
-        btns.addView(Ui.iconButton(c, Icon.UP, L.t("Kirim ke laptop"), Ui.Kind.PRIMARY, 48) {
+        btns.addView(Ui.iconButton(c, Icon.UP, L.t("Kirim ke komputer"), Ui.Kind.PRIMARY, 48) {
             val t = input.text.toString().trim()
             if (t.isEmpty()) { input.requestFocus(); return@iconButton }
             Thread {
                 val msg = try {
-                    val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Laptop tidak terjangkau"))
+                    val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Komputer tidak terjangkau"))
                     Net.sendText(base, Net.ensureToken(base), t)
                     null
                 } catch (e: Exception) { L.f("Gagal: {}", L.tn(e.message)) }
                 act.runOnUiThread {
                     if (msg == null) {
                         input.setText("")
-                        Toast.makeText(c, L.t("Teks terkirim ke laptop"), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(c, L.t("Teks terkirim ke komputer"), Toast.LENGTH_SHORT).show()
                         if (full) load()
                     } else Toast.makeText(c, msg, Toast.LENGTH_LONG).show()
                 }
@@ -105,7 +105,7 @@ object TextSheet {
         fun remove(cl: Net.Clip) {
             Thread {
                 val err = try {
-                    val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Laptop tidak terjangkau"))
+                    val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Komputer tidak terjangkau"))
                     Net.deleteClip(base, Net.ensureToken(base), cl.id); null
                 } catch (e: Exception) { L.tn(e.message) }
                 act.runOnUiThread {
@@ -178,13 +178,13 @@ object TextSheet {
         load = {
             Thread {
                 val got = try {
-                    val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Laptop tidak terjangkau"))
+                    val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Komputer tidak terjangkau"))
                     Net.clips(base, Net.ensureToken(base))
                 } catch (e: Exception) { null }
                 act.runOnUiThread {
                     list.removeAllViews()
                     if (got == null) {
-                        list.addView(Ui.text(c, L.t("Daftar teks tidak bisa dimuat. Cek sambungan ke laptop."), 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
+                        list.addView(Ui.text(c, L.t("Daftar teks tidak bisa dimuat. Cek sambungan ke komputer."), 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
                         return@runOnUiThread
                     }
                     count.text = L.f("SEMUA TEKS · {}", got.size)
@@ -198,7 +198,7 @@ object TextSheet {
                 }
             }.start()
         }
-        list.addView(Ui.text(c, L.t("Memuat teks dari laptop..."), 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
+        list.addView(Ui.text(c, L.t("Memuat teks dari komputer..."), 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
         d.show()
         load()
     }

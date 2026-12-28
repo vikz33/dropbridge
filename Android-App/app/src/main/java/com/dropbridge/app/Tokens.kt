@@ -13,7 +13,7 @@ object Tokens {
     val BORDER: Int get() = c("#D6E0DD", "#263A36")
     val BORDER_INPUT: Int get() = c("#7E918C", "#6A827D")
     val TEXT: Int get() = c("#0E1A18", "#E8F1EF")
-    val TEXT_MUTED: Int get() = c("#4D5E5A", "#A3B6B2")
+    val TEXT_MUTED: Int get() = c("#3E4F4B", "#A3B6B2")
     val ACCENT: Int get() = c("#0F766E", "#3DD6C1")
     val ON_ACCENT: Int get() = c("#FFFFFF", "#042420")
     val ACCENT_SOFT: Int get() = c("#DCEFEB", "#123A35")

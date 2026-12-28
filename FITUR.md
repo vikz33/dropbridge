@@ -1,6 +1,6 @@
 # Daftar fitur DropBridge
 
-> Per **PC 4.3.7 · Android 4.3.7** (27 Desember 2026). Kelompok berdasarkan fungsi.
+> Per **PC 4.3.9 · Android 4.3.9** (28 Desember 2026). Kelompok berdasarkan fungsi.
 > Rincian teknis: `RINGKASAN_PROYEK.md`; yang belum dikerjakan: `PEKERJAAN_TERTUNDA.md`.
 
 ## 1. Kirim file
@@ -14,6 +14,7 @@
 ## 2. Antrean dan titip
 - Tujuan tidak terjangkau → kiriman masuk antrean dan terkirim sendiri saat tujuan terlihat lagi.
 - Titip HP → HP: kiriman disimpan di HP pengirim, terkirim saat HP tujuan tersambung.
+- Halaman Antrean di HP (alat Antrean di Kirim, selalu tampil): dari HP ini ke komputer, titipan ke HP lain, dan Menunggu untuk HP ini (antrean komputer untuk HP ini, tombol Terima sekarang).
 
 ## 3. Menerima
 - Dari perangkat yang belum dikenal: Tanya dulu (Terima/Tolak) atau Tolak.
@@ -41,12 +42,14 @@
 - Sambungkan sekali, setelah itu Tepercaya.
 - Favorit (★) dan tujuan utama.
 - Status: siap, tidak terjangkau, terakhir terlihat, jumlah antrean.
+- Perangkat tepercaya yang siarannya hilang ditanya langsung ke alamat terakhirnya, jadi tidak muncul-hilang.
 - Ganti nama perangkat.
 - Lewat internet dengan Tailscale.
 
 ## 6. Jelajah file
 - Tab File: lihat dan unduh isi laptop atau perangkat lain, sesuai hak yang diberikan.
 - Gambar kecil foto di laptop.
+- Web: Lihat isi komputer lain berpola tab File (kotak folder/file, cari, urutkan, kotak/daftar, Unduh semua ZIP).
 - Lokasi simpan hanya bisa diganti dari laptop.
 
 ## 7. Tamu tanpa aplikasi
@@ -60,7 +63,8 @@
 - Batas jumlah sambungan; perlindungan dari bingkai (frame).
 
 ## 9. Tampilan dan bahasa
-- Tampilan web dan Android mirip.
+- Tampilan web dan Android mirip: status perangkat ini di bawah judul, petunjuk ⓘ, tampilan kosong, pesan ✓ berhasil, satu ikon ↻, teks ≥12 px.
+- Istilah: komputer (laptop/PC) dan HP (HP/tablet).
 - Bahasa Indonesia dan English; halaman tamu ikut bahasa browser.
 - Tema gelap dan terang.
 - Laptop: tab dock, tombol refresh di semua tab.

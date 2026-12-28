@@ -109,7 +109,7 @@ class BrowseActivity : Activity() {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         val c: Context = this
-        scr = Ui.screen(this, L.t("File di PC"), L.t("Menyambung ke PC..."), back = false, nav = Ui.TAB_FILES, onRefresh = { reload() })
+        scr = Ui.screen(this, L.t("File"), L.t("Mencari komputer…"), back = false, nav = Ui.TAB_FILES, onRefresh = { reload() })
         builtDark = Ui.dark
         status = Ui.text(c, "", 14f, true, Ui.DEEP).apply {
             setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
@@ -118,7 +118,28 @@ class BrowseActivity : Activity() {
         scr.content.addView(status, Ui.lp(c, b = 12))
         body = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         scr.content.addView(body, Ui.lp(c))
+        showSearching()
         connectAndLoad()
+    }
+
+    /** 4.3.8 (papan 85): langsung tampil "Mencari komputer…", tidak kosong selama mencari. */
+    private fun showSearching() {
+        val c: Context = this
+        body.removeAllViews()
+        val card = Ui.card(c).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(Ui.dp(c, 18), Ui.dp(c, 22), Ui.dp(c, 18), Ui.dp(c, 22)) }
+        card.addView(android.widget.ProgressBar(c).apply { isIndeterminate = true; indeterminateTintList = android.content.res.ColorStateList.valueOf(Ui.ACCENT) }, LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)))
+        card.addView(Ui.text(c, L.t("Mencari komputer…"), 16f, true).apply { gravity = Gravity.CENTER }, Ui.lp(c, t = 10))
+        card.addView(Ui.text(c, L.t("Biasanya beberapa detik. Daftar folder muncul di sini."), 13f, false, Ui.MUTED).apply { gravity = Gravity.CENTER }, Ui.lp(c, t = 4))
+        body.addView(card, Ui.lp(c))
+    }
+
+    /** 4.3.8 (papan 85): gagal = pola kosong dengan Coba lagi / Lihat Perangkat. */
+    private fun showUnreachable() {
+        body.removeAllViews()
+        setStatus("")
+        body.addView(Ui.empty(this, Icon.LAPTOP, L.t("Komputer tidak terjangkau"),
+            L.t("Pastikan DropBridge jalan di komputer dan HP satu Wi-Fi. Kiriman tetap bisa masuk antrean dari tab Kirim."), warn = true,
+            actions = listOf(L.t("Coba lagi") to { showSearching(); connectAndLoad() }, L.t("Lihat Perangkat") to { Ui.goTab(this, Ui.TAB_HOST) })), Ui.lp(this))
     }
 
     override fun onDestroy() {
@@ -144,7 +165,7 @@ class BrowseActivity : Activity() {
     /** Ikon muat ulang di kepala layar. */
     private fun reload() {
         scr.spin(true)
-        if (base.isEmpty()) connectAndLoad() else load()
+        if (base.isEmpty()) { showSearching(); connectAndLoad() } else load()
     }
 
     private var loadedAt = 0L
@@ -157,7 +178,7 @@ class BrowseActivity : Activity() {
             try {
                 val b = Net.ensureServer()
                 if (b == null) {
-                    runOnUiThread { scr.spin(false); scr.subtitle.text = "PC tidak ditemukan"; setStatus("PC tidak ditemukan. Pastikan DropBridge jalan di PC dan satu jaringan dengan HP.") }
+                    runOnUiThread { scr.spin(false); scr.subtitle.text = L.t("Komputer tidak ditemukan"); showUnreachable() }
                     return@Thread
                 }
                 base = b
@@ -412,10 +433,10 @@ class BrowseActivity : Activity() {
     private fun showFolders() {
         val c: Context = this
         body.removeAllViews()
-        scr.title.text = L.t("File di PC")
+        scr.title.text = L.t("File")
         scr.subtitle.visibility = View.VISIBLE
         val top = folders.count { it.parent.isEmpty() }
-        scr.subtitle.text = (if (folders.isEmpty() && root == null) L.t("Belum ada folder di PC") else L.f("{} folder", top)) + stamp()
+        scr.subtitle.text = (if (folders.isEmpty() && root == null) L.t("Belum ada folder di komputer") else L.f("{} folder", top)) + stamp()
         val search = Ui.input(c, L.t("Cari folder"), android.text.InputType.TYPE_CLASS_TEXT, query)
         body.addView(search, Ui.lp(c, b = 6))
         body.addView(toolbar(c, folderSorts.first { it.first == folderSort }.second, folderGrid,
@@ -526,7 +547,7 @@ class BrowseActivity : Activity() {
         val c: Context = this
         body.removeAllViews()
         slots.clear()
-        scr.title.text = L.t("File di PC")
+        scr.title.text = L.t("File")
         scr.subtitle.text = L.f("{} folder", folders.count { it.parent.isEmpty() }) + stamp()
         val label = if (f.isEmpty()) L.t("Tanpa folder") else f.substringAfterLast('/')
         val parentPath = if (f.contains('/')) f.substringBeforeLast('/') else null
@@ -692,8 +713,8 @@ class BrowseActivity : Activity() {
         val col = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(Ui.text(c, r.name, 16f, true).apply { maxLines = 2; ellipsize = TextUtils.TruncateAt.MIDDLE })
         if (newer) {
-            col.addView(Ui.text(c, L.t("Ada versi baru di laptop"), 13f, true, Ui.WARN_TX))
-            col.addView(Ui.text(c, L.f("Di HP {} · di laptop {} ({})", Xfer.size(e.size), Xfer.size(r.size), fmtTime(r.modified)), 12f, false, Ui.MUTED))
+            col.addView(Ui.text(c, L.t("Ada versi baru di komputer"), 13f, true, Ui.WARN_TX))
+            col.addView(Ui.text(c, L.f("Di HP {} · di komputer {} ({})", Xfer.size(e.size), Xfer.size(r.size), fmtTime(r.modified)), 12f, false, Ui.MUTED))
         } else {
             col.addView(Ui.text(c, Xfer.size(r.size) + L.t(" · sudah di HP"), 13f, false, Ui.MUTED))
             col.addView(Ui.mono(Ui.text(c, e.rel.trimEnd('/') + "/", 12f, false, Ui.MUTED)))
@@ -916,7 +937,7 @@ class BrowseActivity : Activity() {
                         token = Net.ensureToken(base, true)
                         throw java.io.IOException(L.t("Sesi diperbarui, ketuk lagi"))
                     }
-                    if (code != 200) throw java.io.IOException(L.f("PC menjawab HTTP {}", code))
+                    if (code != 200) throw java.io.IOException(L.f("Komputer menjawab HTTP {}", code))
                     val len = conn.contentLengthLong
                     val meter = Rate()
                     val counted = CountingInputStream(conn.inputStream) { got ->

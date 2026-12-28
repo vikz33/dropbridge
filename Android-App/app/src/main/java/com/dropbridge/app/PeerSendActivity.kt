@@ -121,7 +121,7 @@ class PeerSendActivity : Activity() {
         body = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         box.addView(body)
         title.text = if (offline) L.f("Titip untuk {}", name) else L.f("Kirim ke {}", name)
-        sub.text = if (intent.getStringExtra("kind") == "phone") L.t("Masuk Galeri dan Download › DropBridge di HP itu") else L.t("Masuk folder Masuk di laptop itu")
+        sub.text = if (intent.getStringExtra("kind") == "phone") L.t("Masuk Galeri dan Download › DropBridge di HP itu") else L.t("Masuk folder Masuk di komputer itu")
         d.setCancelable(true)
         d.setOnDismissListener { if (busy && !stop) hidden = true; finishSoon() }
         d.show()

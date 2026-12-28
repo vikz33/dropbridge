@@ -107,6 +107,20 @@ object Peer {
         return null
     }
 
+    /** 4.3.8: semua sambungan tersimpan (komputer dan HP). */
+    fun links(): List<Link> = all().keys().asSequence().mapNotNull { link(it) }.distinctBy { it.id }.toList()
+
+    /** 4.3.8: file yang antre di komputer itu untuk HP ini (null = tidak bisa ditanya / fitur belum ada). */
+    fun waiting(base: String, l: Link): JSONObject? = try {
+        val (c, j) = http("GET", "${base.trimEnd('/')}/dbp/1/waiting", null, l, timeout = 4000)
+        if (c == 200) j else null
+    } catch (e: Exception) { null }
+
+    /** 4.3.8: "Terima sekarang": minta komputer itu mengirim antreannya saat ini juga. */
+    fun waitingKick(base: String, l: Link): Boolean = try {
+        http("POST", "${base.trimEnd('/')}/dbp/1/waiting/kick", JSONObject(), l, timeout = 4000).first == 200
+    } catch (e: Exception) { false }
+
     /** Laptop aktif sudah tersambung: dengan PIN, atau dengan kode 4 angka. */
     fun hasLogin(): Boolean = link(Prefs.pcId) != null
 
@@ -197,7 +211,7 @@ object Peer {
     }
 
     private fun fail(code: Int, j: JSONObject, fallback: String): NetError {
-        if (code == 401 && j.optString("error") == "not_paired") return NetError(401, L.t("Sambungan diputus laptop. Sambungkan lagi di tab Perangkat."))
+        if (code == 401 && j.optString("error") == "not_paired") return NetError(401, L.t("Sambungan diputus komputer. Sambungkan lagi di tab Perangkat."))
         return NetError(code, j.optString("message").ifEmpty { j.optString("detail").ifEmpty { fallback } })
     }
 
@@ -218,10 +232,10 @@ object Peer {
     }
 
     fun pairStart(base: String): Pairing {
-        val inf = info(base) ?: throw NetError(404, L.t("Laptop ini masih DropBridge versi lama. Perbarui dulu DropBridge di laptop."))
+        val inf = info(base) ?: throw NetError(404, L.t("Komputer ini masih DropBridge versi lama. Perbarui dulu DropBridge di komputer."))
         val nonce = hex(ByteArray(16).also { SecureRandom().nextBytes(it) })
         val r = http("POST", "$base/dbp/1/pair/start", JSONObject().put("from", who()).put("nonce", nonce), null)
-        if (r.first != 200) throw fail(r.first, r.second, L.f("Laptop menolak permintaan sambung ({}).", r.first))
+        if (r.first != 200) throw fail(r.first, r.second, L.f("Komputer menolak permintaan sambung ({}).", r.first))
         val id = r.second.optString("id")
         return Pairing(base, r.second.optString("pair"), code(myId, id, nonce, r.second.optString("nonce")), id,
             r.second.optString("name").ifEmpty { inf.optString("name") }, inf.optString("pc_id"))
@@ -295,7 +309,7 @@ object Peer {
             return Pair(if (r.first == 202) 200 else r.first, r.second.toString())
         }
         val mapped = (if (method == "GET") mapUrl(url) else null)
-            ?: return Pair(403, JSONObject().put("detail", "Fitur ini belum ada di laptop versi ini. Perbarui DropBridge di laptop.").toString())
+            ?: return Pair(403, JSONObject().put("detail", "Fitur ini belum ada di komputer versi ini. Perbarui DropBridge di komputer.").toString())
         val r = http(method, mapped, null, l, timeout = timeoutMs)
         if (r.first == 401) return Pair(401, JSONObject().put("detail", fail(401, r.second, "").message).toString())
         return Pair(r.first, r.second.toString())

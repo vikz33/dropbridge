@@ -46,7 +46,7 @@ def _pc_only(request: Request) -> None:
     """Hanya dari laptop/PC ini (bukan dari HP), dan sudah masuk."""
     auth.require_auth(request)
     if not auth.is_this_pc(request):
-        raise HTTPException(status_code=403, detail="Hanya bisa dari PC tempat DropBridge berjalan.")
+        raise HTTPException(status_code=403, detail="Hanya bisa dari komputer tempat DropBridge berjalan.")
 
 
 # ---------- Halaman Terima di laptop (4.1.1) ----------
@@ -74,7 +74,7 @@ def download_android():
     """Unduh APK dari PC ini (tanpa login, supaya HP baru bisa memasang aplikasinya)."""
     a = android_apk()
     if not a:
-        raise HTTPException(status_code=404, detail="APK belum ada di PC ini.")
+        raise HTTPException(status_code=404, detail="APK belum ada di komputer ini.")
     return FileResponse(a[0], media_type="application/vnd.android.package-archive", filename=a[0].name)
 
 
@@ -172,7 +172,7 @@ def desktop_show(request: Request, path: str = ""):
     """Dipanggil saat DropBridge dibuka lagi padahal sudah jalan: munculkan jendela yang ada."""
     host = request.client.host if request.client else ""
     if host not in ("127.0.0.1", "::1"):
-        raise HTTPException(status_code=403, detail="Hanya dari PC ini.")
+        raise HTTPException(status_code=403, detail="Hanya dari komputer ini.")
     events.emit("show", path)
     return {"ok": True}
 

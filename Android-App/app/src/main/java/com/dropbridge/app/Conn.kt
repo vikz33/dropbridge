@@ -32,7 +32,7 @@ object Conn {
     fun connect(a: Activity, rescan: Boolean = false, onAddr: (String) -> Unit = {}) {
         if (busy) return
         busy = true
-        if (Status.line != Net.PENDING) Status.line = "Mencari PC..."
+        if (Status.line != Net.PENDING) Status.line = "Mencari komputer..."
         Thread {
             try { work(a, rescan, onAddr) } finally { busy = false }
         }.start()
@@ -47,9 +47,9 @@ object Conn {
                 // PC lain (mis. laptop satunya) ada di Wi-Fi ini? Sarankan, tapi jangan pindah sendiri.
                 val other = if (Prefs.pcId.isNotEmpty()) Net.discoverAll(1).firstOrNull { it.id.isNotEmpty() && it.id != Prefs.pcId } else null
                 Status.line = when {
-                    other != null -> "PC tidak ditemukan. $name tidak terjangkau. ${other.host.ifEmpty { "PC lain" }} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana."
-                    Prefs.remoteServer.isNotEmpty() -> "PC tidak ditemukan. $name tidak terjangkau. Di luar jaringan? Nyalakan Tailscale di HP."
-                    else -> "PC tidak ditemukan. Pastikan DropBridge jalan di $name dan HP satu Wi-Fi (atau hotspot) dengannya."
+                    other != null -> "Komputer tidak ditemukan. $name tidak terjangkau. ${other.host.ifEmpty { "PC lain" }} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana."
+                    Prefs.remoteServer.isNotEmpty() -> "Komputer tidak ditemukan. $name tidak terjangkau. Di luar jaringan? Nyalakan Tailscale di HP."
+                    else -> "Komputer tidak ditemukan. Pastikan DropBridge jalan di $name dan HP satu Wi-Fi (atau hotspot) dengannya."
                 }
                 return
             }
@@ -61,7 +61,7 @@ object Conn {
                 } catch (e: Exception) { /* server lama: tanpa nama PC */ }
                 Pcs.saveActive()
                 Beat.ok()
-                Status.line = "Tersambung ke PC ($base)." + if (Net.viaRemote) " Lewat internet (Tailscale)." else ""
+                Status.line = "Tersambung ke komputer ($base)." + if (Net.viaRemote) " Lewat internet (Tailscale)." else ""
                 a.runOnUiThread { onAddr(base) }
                 if (Queue.all().isNotEmpty() && !UploadService.running) {
                     a.runOnUiThread { UploadService.start(a) }
@@ -69,7 +69,7 @@ object Conn {
             } catch (e: NetError) {
                 Status.line = when {
                     e.code == 403 && e.message == Net.PENDING -> Net.PENDING
-                    e.code == 401 && (e.message ?: "").startsWith("Ditolak") -> e.message ?: "Ditolak oleh PC."
+                    e.code == 401 && (e.message ?: "").startsWith("Ditolak") -> e.message ?: "Ditolak oleh komputer."
                     e.code == 401 -> e.message ?: Net.RELINK
                     else -> "Gagal masuk: ${e.message}"
                 }

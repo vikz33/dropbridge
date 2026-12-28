@@ -159,7 +159,7 @@ class MainActivity : Activity() {
         iconBox.addView(routeDot, FrameLayout.LayoutParams(Ui.dp(c, 14), Ui.dp(c, 14), Gravity.BOTTOM or Gravity.END))
         rrow.addView(iconBox, LinearLayout.LayoutParams(Ui.dp(c, 48), Ui.dp(c, 48)).apply { rightMargin = Ui.dp(c, 10) })
         val rcol = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        routeCap = Ui.caption(c, L.t("Ke laptop"))
+        routeCap = Ui.caption(c, L.t("Ke komputer"))
         rcol.addView(routeCap)
         routeTitle = Ui.text(c, "", 16f, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
         routeSub = Ui.text(c, "", 12f, false, Ui.MUTED).apply { maxLines = 2 }
@@ -173,7 +173,7 @@ class MainActivity : Activity() {
             background = Ui.ripple(c, Ui.CARD, 12, Ui.LINE)
             isClickable = true
             isFocusable = true
-            contentDescription = L.t("Ganti PC tujuan")
+            contentDescription = L.t("Ganti komputer tujuan")
             // Pilih PC tujuan (laptop Windows, laptop Linux, ...) atau hubungkan PC baru
             setOnClickListener {
                 PcPicker.open(this@MainActivity, onQr = { goQr() }) {
@@ -209,7 +209,7 @@ class MainActivity : Activity() {
         }
         Ui.styleInput(c, folderEdit, L.t("Ketik atau pilih folder"))
         folderEdit.textSize = 17f
-        folderEdit.typeface = Ui.FONT_MONO
+        folderEdit.typeface = Ui.FONT_BOLD  // 4.3.8: huruf biasa, bukan mesin ketik
         folderEdit.minimumHeight = Ui.dp(c, 52)
         folderEdit.setPadding(Ui.dp(c, 14), 0, Ui.dp(c, 14), 0)
         folderEdit.addTextChangedListener(object : android.text.TextWatcher {
@@ -280,13 +280,14 @@ class MainActivity : Activity() {
         col.addView(DevTiles.header(this) { tilesSig = ""; shownRoute = ""; shownSub = ""; refresh() }, Ui.lp(c, t = 16))
         tilesBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(tilesBox, Ui.lp(c, t = 8))
-        col.addView(Ui.text(c, L.t("Ketuk kotak = jadi tujuan (belum mengirim). Tahan = ★ favorit."), 12f, false, Ui.MUTED).apply { setPadding(Ui.dp(c, 4), 0, 0, 0) }, Ui.lp(c, t = 8, b = 8))
+        col.addView(Ui.hintRow(this, L.t("Ketuk kotak = jadi tujuan."), L.t("Kirim ke"),
+            L.t("Ketuk kotak = jadi tujuan (belum mengirim). Tahan = ★ favorit, selalu tampil walau tidak terjangkau.\n\nLainnya… = semua perangkat, juga yang tidak terjangkau. Kiriman ke komputer yang tidak terjangkau masuk Antrean dan terkirim sendiri.")), Ui.lp(c, t = 4, b = 8))
 
         if (Build.VERSION.SDK_INT >= 33) {
             requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 1)
         }
         if (!Peer.hasLogin()) {
-            Status.line = if (Net.needsRelink()) Net.RELINK else "Belum tersambung ke laptop. Sambungkan di tab Perangkat."
+            Status.line = if (Net.needsRelink()) Net.RELINK else "Belum tersambung ke komputer. Sambungkan di tab Perangkat."
         } else if (Status.line.isEmpty()) {
             Conn.connect(this)
         }
@@ -304,15 +305,16 @@ class MainActivity : Activity() {
         scr.root.postDelayed({ scr.spin(false); Ui.updated(this) }, 1500)
     }
 
-    /** Baris ikon: Semua folder, Teks, Antrean (hanya bila ada), Foto kecil, Tambah perangkat. */
+    /** Baris ikon: Antrean (selalu, 4.3.8), Teks, Foto kecil, Bagikan ke sekitar. */
     private fun refreshTools(queued: Int) {
-        val key = "$queued|${Prefs.shrinkPhotos}|${Prefs.role}|${Share.active}"
+        val waiting = queued + Titip.all().size + Waiting.count()
+        val key = "$waiting|${Prefs.shrinkPhotos}|${Prefs.role}|${Share.active}"
         if (key == shownTools) return
         shownTools = key
         val items = ArrayList<Ui.Tool>()
-        if (Prefs.role != "send") items.add(Ui.Tool(L.t("Semua folder"), Icon.FOLDERS) { Ui.goTab(this, Ui.TAB_FILES) })
+        // 4.3.8 (papan 94): "Semua folder" (sama dengan tab File) diganti Antrean yang selalu tampil
+        items.add(Ui.Tool(L.t("Antrean"), Icon.QUEUE, badge = if (waiting > 0) waiting.toString() else null) { startActivity(Intent(this, QueueActivity::class.java)) })
         items.add(Ui.Tool(L.t("Teks"), Icon.TEXT) { TextSheet.open(this) })
-        if (queued > 0) items.add(Ui.Tool(L.t("Antrean"), Icon.QUEUE, badge = queued.toString()) { startActivity(Intent(this, QueueActivity::class.java)) })
         items.add(Ui.Tool(L.t("Foto kecil"), Icon.SHRINK, on = Prefs.shrinkPhotos) {
             Prefs.shrinkPhotos = !Prefs.shrinkPhotos
             Toast.makeText(this, if (Prefs.shrinkPhotos) L.t("Foto dikecilkan ≤ 512 KB") else L.t("Foto dikirim resolusi penuh"), Toast.LENGTH_SHORT).show()
@@ -450,27 +452,15 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         Beat.tick()
+        Waiting.refresh()  // 4.3.8: file yang menunggu untuk HP ini di komputer lain (paling sering tiap 20 detik)
         val line = Status.line
         val ok = Beat.alive()
-        val host = Prefs.server.removePrefix("http://").substringBefore(':')
-        val pcn = Prefs.pcName.ifEmpty { if (host.isEmpty()) "PC" else "PC $host" }
         Ui.setChip(scr.chip, if (Host.server != null) L.t("Berbagi aktif") else "")
-        // Status sambungan di bawah judul: titik hijau = tersambung, oranye = belum
-        val peerOn = DevTiles.peerValid()
-        val peerHere = peerOn && DevTiles.foundFor(DevTiles.peer) != null
-        val (dot, sub) = when {
-            peerOn -> (if (peerHere) Ui.OK else Ui.PENDING) to DevTiles.peerName(DevTiles.peer) + " · " + DevTiles.peerSub(DevTiles.peer)
-            ok -> Ui.OK to (pcn + if (Net.viaRemote) L.t(" · lewat internet") else " · Wi-Fi")
-            line == Net.PENDING -> Ui.PENDING to L.f("Menunggu izin dari {}", pcn)
-            line.startsWith("Mencari") -> Ui.MUTED to L.t("Mencari PC...")
-            !Peer.hasLogin() -> Ui.PENDING to L.t("Belum tersambung ke PC")
-            else -> Ui.PENDING to L.f("{} tidak terjangkau{}", pcn, Beat.lastSeen())
-        }
-        if (sub != shownSub) {
-            shownSub = sub
-            val sp = android.text.SpannableString("● $sub")
-            sp.setSpan(android.text.style.ForegroundColorSpan(dot), 0, 1, 0)
-            scr.subtitle.text = sp
+        // 4.3.8 (papan 89): di bawah judul selalu status HP ini; status tujuan ada di kartu tujuan
+        val me = Ui.meLine()
+        if (me.toString() != shownSub) {
+            shownSub = me.toString()
+            scr.subtitle.text = me
             scr.subtitle.visibility = View.VISIBLE
         }
         refreshRoute(ok, line)
@@ -487,7 +477,7 @@ class MainActivity : Activity() {
         refreshTools(n)
         // Antrean hanya diberi kartu bila laptop tak terjangkau: foto tetap aman, terkirim sendiri nanti
         if (n > 0 && !ok && !UploadService.running) {
-            warnText.text = L.f("{} file menunggu laptop. Terkirim sendiri begitu terjangkau.", n)
+            warnText.text = L.f("{} file menunggu komputer. Terkirim sendiri begitu terjangkau.", n)
             warnCard.visibility = View.VISIBLE
         } else warnCard.visibility = View.GONE
 
@@ -519,7 +509,7 @@ class MainActivity : Activity() {
     /** Laptop tujuan tidak terjangkau: beri tahu dulu, file tetap bisa masuk antrean. */
     private fun checkReach(go: () -> Unit) {
         if (!Peer.hasLogin() || Beat.alive() || Status.line == Net.PENDING || Conn.busy) { go(); return }
-        val pc = Prefs.pcName.ifEmpty { L.t("Laptop") }
+        val pc = Prefs.pcName.ifEmpty { L.t("Komputer") }
         val seen = Beat.lastSeen().removePrefix(" · ")
         AlertDialog.Builder(this)
             .setTitle(L.f("{} tidak terjangkau", pc))
@@ -565,14 +555,14 @@ class MainActivity : Activity() {
             destCard.contentDescription = L.f("Ke HP {}. {}", routeTitle.text, routeSub.text)
             return
         }
-        routeCap.text = L.t("Ke laptop")
+        routeCap.text = L.t("Ke komputer")
         data class R(val icon: Int, val fg: Int, val bg: Int, val dot: Int, val title: String, val sub: String)
         val r = when (state) {
             "search" -> R(Icon.LAPTOP, Ui.MUTED, Ui.FIELD, Ui.MUTED, pc, L.t("Mencari di Wi-Fi, lalu lewat internet..."))
-            "pending" -> R(Icon.LAPTOP, Ui.WARN_TX, Ui.WARN_BG, Ui.PENDING, pc, L.t("Menunggu izin. Tekan Izinkan di laptop."))
+            "pending" -> R(Icon.LAPTOP, Ui.WARN_TX, Ui.WARN_BG, Ui.PENDING, pc, L.t("Menunggu izin. Tekan Izinkan di komputer."))
             "lan" -> R(Icon.LAPTOP, Ui.ACCENT, Ui.SOFT, Ui.OK, "$pc$os", if (Prefs.role == "send") L.t("Hanya kirim") else "")
             "net" -> R(Icon.GLOBE, Ui.ACCENT, Ui.SOFT, Ui.OK, "$pc$os", L.t("Lewat internet (Tailscale), pakai kuota"))
-            "nopin" -> R(Icon.LAPTOP, Ui.MUTED, Ui.FIELD, Ui.MUTED, L.t("Belum tersambung"), L.t("Ketuk Ganti, lalu pilih laptop"))
+            "nopin" -> R(Icon.LAPTOP, Ui.MUTED, Ui.FIELD, Ui.MUTED, L.t("Belum tersambung"), L.t("Ketuk Ganti, lalu pilih komputer"))
             else -> R(Icon.LAPTOP, Ui.WARN_TX, Ui.WARN_BG, Ui.PENDING, "$pc$os", L.f("Tidak terjangkau{}. Foto tetap masuk antrean.", Beat.lastSeen()))
         }
         routeIcon.removeAllViews()
@@ -583,12 +573,22 @@ class MainActivity : Activity() {
         routeSub.text = r.sub
         routeSub.visibility = if (r.sub.isEmpty()) View.GONE else View.VISIBLE
         routeBtn.text = if (state == "nopin") L.t("Pilih") else L.t("Ganti")
-        destCard.contentDescription = L.f("Ke PC {}. {}", r.title, r.sub)
+        destCard.contentDescription = L.f("Ke komputer {}. {}", r.title, r.sub)
         // Laptop lain ada di Wi-Fi ini (dari Conn): tawarkan, tidak pindah sendiri
         val other = line.substringAfter("terjangkau. ", "").takeIf { it.contains("ada di Wi-Fi ini") }
         when {
             other != null -> { routeWarn.text = L.f("{} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana.", other.substringBefore(" ada di Wi-Fi ini")); routeWarn.visibility = View.VISIBLE }
-            Ui.versionMismatch(appV, pcV) -> { routeWarn.text = L.f("Versi beda: aplikasi {}, laptop {}. Perbarui yang lebih lama.", appV, pcV); routeWarn.visibility = View.VISIBLE }
+            // 4.3.8 (papan 89): versi beda cukup tanda kecil di sini; kartu Perbarui ada di tab Perangkat
+            (state == "lan" || state == "net") && Ui.versionMismatch(appV, pcV) -> {
+                routeWarn.visibility = View.GONE
+                val t = android.text.SpannableStringBuilder(routeSub.text.ifEmpty { "" })
+                if (t.isNotEmpty()) t.append(" · ")
+                val st = t.length
+                t.append(L.t("● perlu diperbarui"))
+                t.setSpan(android.text.style.ForegroundColorSpan(Ui.WARN_TX), st, t.length, 0)
+                routeSub.text = t
+                routeSub.visibility = View.VISIBLE
+            }
             else -> routeWarn.visibility = View.GONE
         }
     }

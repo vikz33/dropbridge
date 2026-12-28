@@ -37,11 +37,13 @@ object DevTiles {
         h.addView(Ui.caption(c, L.t("Kirim ke")), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         val st = Ui.text(c, "", 12f, false, Ui.MUTED)
         h.addView(st, Ui.lp(c, Ui.WRAP, Ui.WRAP, r = 8))
-        val btn = Ui.text(c, "↻", 18f, true, Ui.ACCENT).apply {
-            gravity = Gravity.CENTER; background = Ui.ripple(c, Ui.CARD, 10, Ui.LINE)
+        // 4.3.8 (papan 83): satu ikon ↻ yang sama dengan tombol di kepala layar, sasaran 44 px
+        val btn = FrameLayout(c).apply {
+            background = Ui.ripple(c, Ui.CARD, 12, Ui.LINE)
             isClickable = true; isFocusable = true; contentDescription = L.t("Cari ulang perangkat")
+            addView(IconView(c, Icon.REFRESH, Ui.INK, 20, 2f), FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), Gravity.CENTER))
         }
-        h.addView(btn, LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 36)))
+        h.addView(btn, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)))
         val hd = android.os.Handler(android.os.Looper.getMainLooper())
         fun watch() {
             if (scanning) { st.text = L.t("Mencari perangkat…"); hd.postDelayed({ watch() }, 400) } else st.text = ""
@@ -57,15 +59,24 @@ object DevTiles {
         scanning = true
         Thread {
             val r = try { Net.discoverAll(2, phones = true) } catch (e: Exception) { emptyList() }
-            val extra = ArrayList<Net.Found>()
-            for (m in Recv.mates()) {  // pasangan di luar siaran: alamat Tailscale yang diingat
-                if (m.kind == "laptop" || m.ts.isEmpty() || r.any { it.id == m.id }) continue
-                val base = "http://${m.ts}"
-                val j = Peer.info(base)
-                if (j != null && j.optString("id") == m.id) extra.add(Net.Found(base, m.id, m.name, "Android", j.optString("app"), "phone"))
+            // 4.3.9: pasangan yang tidak menjawab siaran ditanya langsung: alamat Wi-Fi terakhir, lalu Tailscale.
+            // Siaran UDP mudah hilang (router, HP layar mati) sehingga perangkat tampak muncul-hilang.
+            val extra = java.util.Collections.synchronizedList(ArrayList<Net.Found>())
+            val asks = Recv.mates().filter { m -> r.none { it.id == m.id } && nearFresh(m.id) == null && (m.addr.isNotEmpty() || (m.kind != "laptop" && m.ts.isNotEmpty())) }.map { m ->
+                Thread {
+                    for (addr in listOf(m.addr, if (m.kind == "laptop") "" else m.ts).filter { it.isNotEmpty() }) {
+                        val base = "http://" + addr.removePrefix("http://")
+                        val j = Peer.info(base) ?: continue
+                        if (j.optString("id") != m.id) continue
+                        val kind = j.optString("kind").ifEmpty { m.kind }
+                        extra.add(Net.Found(base, m.id, j.optString("name").ifEmpty { m.name }, if (kind == "phone") "Android" else j.optString("os").ifEmpty { m.os }, j.optString("app"), kind))
+                        break
+                    }
+                }.apply { start() }
             }
+            asks.forEach { it.join(5000) }
             Pcs.learnNames(r)
-            found = r + extra; foundAt = System.currentTimeMillis(); scanning = false
+            found = r + extra.toList(); foundAt = System.currentTimeMillis(); scanning = false
             a.runOnUiThread { done() }
         }.start()
     }
@@ -233,10 +244,12 @@ object DevTiles {
         if (it.kind == "laptop" || it.kind == "phone") ic.addView(View(c).apply { background = Ui.rounded(c, if (it.here) Ui.OK else Ui.LINE2, 99, Ui.CARD) },
             FrameLayout.LayoutParams(Ui.dp(c, 12), Ui.dp(c, 12), Gravity.END or Gravity.BOTTOM))
         col.addView(ic, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)))
-        col.addView(Ui.text(c, (if (it.fav) "★ " else "") + it.name, 13f, true, if (it.here) Ui.INK else Ui.MUTED).apply {
+        // 4.3.8 (papan 83): nama panjang patah di tanda - atau _ (bukan di tengah kata), maks 2 baris lalu "…"; tahan = nama lengkap
+        col.addView(Ui.text(c, (if (it.fav) "★ " else "") + it.name.replace("-", "-\u200B").replace("_", "_\u200B"), 13f, true, if (it.here) Ui.INK else Ui.MUTED).apply {
             gravity = Gravity.CENTER; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+            if (android.os.Build.VERSION.SDK_INT >= 23) { hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE; breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE }
         }, Ui.lp(c, t = 6))
-        col.addView(Ui.text(c, it.sub, 11f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; maxLines = 2 }, Ui.lp(c, t = 2))
+        col.addView(Ui.text(c, it.sub, 12f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; maxLines = 2 }, Ui.lp(c, t = 2))
         f.addView(col, FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
         if (sel) f.addView(IconView(c, Icon.CHECK, Color.WHITE, 12, 3f).apply {
             background = Ui.rounded(c, Ui.ACCENT, 99); setPadding(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3))

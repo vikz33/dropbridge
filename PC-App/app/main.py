@@ -69,7 +69,7 @@ async def guard(request: Request, call_next):
                 {"detail": f"File terlalu besar (maks {settings.max_upload_mb} MB)."}, status_code=413
             )
         if not storage.has_space(length):
-            return JSONResponse({"detail": "Disk laptop penuh. Kosongkan sebagian ruang di laptop, lalu kirim lagi."}, status_code=507)
+            return JSONResponse({"detail": "Disk komputer penuh. Kosongkan sebagian ruang di komputer, lalu kirim lagi."}, status_code=507)
 
     if request.method in ("POST", "PUT") and request.url.path in activity.UPLOADS:
         activity.begin()
@@ -128,7 +128,7 @@ def qr_code(request: Request, i: int = 0, pin: int = 0, remote: int = 0, apk: in
         return JSONResponse({"detail": "Paket segno belum terpasang."}, status_code=404)
     urls = remote_urls(settings.port) if remote else lan_urls(settings.port)
     if not urls:
-        return JSONResponse({"detail": "Alamat PC tidak terdeteksi."}, status_code=404)
+        return JSONResponse({"detail": "Alamat komputer tidak terdeteksi."}, status_code=404)
     text = urls[i] if 0 <= i < len(urls) else urls[0]
     if share:
         from . import share as sharing  # 4.3: halaman /bagi; kode ikut di QR (hanya dari layar laptop ini)

@@ -96,7 +96,7 @@ def _why(e: BaseException) -> str:
     import ssl
     r = getattr(e, "reason", e)
     if isinstance(r, ssl.SSLCertVerificationError) or "CERTIFICATE" in str(r).upper():
-        return "Sertifikat HTTPS ditolak: cek jam dan tanggal laptop, atau antivirus yang memeriksa HTTPS."
+        return "Sertifikat HTTPS ditolak: cek jam dan tanggal komputer, atau antivirus yang memeriksa HTTPS."
     if isinstance(r, ssl.SSLError):
         return "Sambungan aman (HTTPS) gagal: cek antivirus atau VPN."
     if isinstance(r, socket.gaierror):

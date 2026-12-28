@@ -97,7 +97,7 @@ class SendActivity : Activity() {
         bar.addView(Ui.button(c, L.t("Batal"), Ui.Kind.OUTLINE, 56) { finish() }, Ui.lp(c, 0, Ui.WRAP, r = 6, weight = 1f))
         bar.addView(sendBtn, Ui.lp(c, 0, Ui.WRAP, l = 6, weight = 2f))
         fromShare = uris.isNotEmpty()
-        val s = Ui.screen(this, if (fromShare) L.t("Kirim ke…") else L.t("Kirim ke PC"), null, back = true, bottom = bar)
+        val s = Ui.screen(this, if (fromShare) L.t("Kirim ke…") else L.t("Kirim ke komputer"), null, back = true, bottom = bar)
         val col = s.content
 
 
@@ -132,7 +132,7 @@ class SendActivity : Activity() {
         tcol.addView(tgtCap); tcol.addView(tgtName); tcol.addView(tgtSub)
         trow.addView(tcol, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         tcard.addView(trow)
-        peerNote = Ui.text(c, L.t("Masuk Galeri (foto) dan Download › DropBridge di HP itu. Folder dan Nama file hanya untuk laptop."), 12f, false, Ui.MUTED).apply { visibility = View.GONE }
+        peerNote = Ui.text(c, L.t("Masuk Galeri (foto) dan Download › DropBridge di HP itu. Folder dan Nama file hanya untuk komputer."), 12f, false, Ui.MUTED).apply { visibility = View.GONE }
         tcard.addView(peerNote, Ui.lp(c, t = 10))
         if (fromShare) {
             col.addView(tcard, Ui.lp(c, t = 12))
@@ -144,7 +144,7 @@ class SendActivity : Activity() {
         // Folder tujuan: sama seperti tab Kirim (ikon folder = panel Pilih folder dengan subfolder)
         fcard = Ui.card(c, pad = 14)
         val fhead = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-        fhead.addView(Ui.text(c, L.t("Folder tujuan di PC"), 13f, true, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        fhead.addView(Ui.text(c, L.t("Folder tujuan di komputer"), 13f, true, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         folderHint = Ui.text(c, "", 12f, true, Ui.ACCENT)
         fhead.addView(folderHint)
         fcard.addView(fhead)
@@ -271,8 +271,8 @@ class SendActivity : Activity() {
         } else {
             val a = Pcs.active()
             here = Beat.alive()
-            tgtCap.text = L.t("Ke laptop")
-            tgtName.text = if (a.server.isEmpty()) L.t("Belum ada laptop") else a.label + if (a.os.isNotEmpty()) " · ${a.os}" else ""
+            tgtCap.text = L.t("Ke komputer")
+            tgtName.text = if (a.server.isEmpty()) L.t("Belum ada komputer") else a.label + if (a.os.isNotEmpty()) " · ${a.os}" else ""
             tgtSub.text = if (a.server.isEmpty()) L.t("Pilih tujuan di bawah") else if (here) L.t("Wi-Fi ini · siap") else L.t("Tidak terjangkau · antre")
         }
         tgtIcon.removeAllViews()
@@ -320,7 +320,7 @@ class SendActivity : Activity() {
         when {
             uris.isNotEmpty() -> {
                 info.text = L.f("{} file dipilih", uris.size)
-                info2.text = L.t("Siap dikirim ke PC")
+                info2.text = L.t("Siap dikirim ke komputer")
                 sendBtn.text = L.f("Kirim {} file", uris.size)
                 sendBtn.isEnabled = true
                 renderName()
@@ -328,7 +328,7 @@ class SendActivity : Activity() {
             sharedText.isNotEmpty() -> {
                 info.text = L.t("Teks dibagikan")
                 info2.text = sharedText.take(120)
-                sendBtn.text = L.t("Kirim teks ke PC")
+                sendBtn.text = L.t("Kirim teks ke komputer")
                 sendBtn.isEnabled = true
             }
             else -> {
@@ -392,7 +392,7 @@ class SendActivity : Activity() {
             isRoot -> L.t("Langsung di penyimpanan")
             t.isEmpty() -> ""
             depth > MAX_DEPTH -> L.f("Maks. {} tingkat", MAX_DEPTH)
-            exists -> L.t("Sudah ada di PC")
+            exists -> L.t("Sudah ada di komputer")
             t.contains('/') -> L.t("Subfolder baru")
             else -> L.t("Folder baru")
         }
@@ -475,7 +475,7 @@ class SendActivity : Activity() {
                     addView(chipRow)
                 }, Ui.lp(c, t = 10))
                 if (folder.isEmpty()) nameCard.addView(Ui.text(c, L.t("\"Nama folder 01\" aktif bila memilih folder."), 12f, false, Ui.MUTED), Ui.lp(c, t = 6))
-                note = L.t("Nomor diberikan PC saat file sampai, dan lanjut dari nomor terakhir di folder.")
+                note = L.t("Nomor diberikan komputer saat file sampai, dan lanjut dari nomor terakhir di folder.")
             }
             "sendiri" -> {
                 nameCard.addView(Ui.caption(c, L.t("Nama dasar")), Ui.lp(c, t = 12))
@@ -489,7 +489,7 @@ class SendActivity : Activity() {
                         }
                     })
                 }, Ui.lp(c, t = 6))
-                note = L.t("Kosong = nama asli. Nomor diberikan PC saat file sampai.")
+                note = L.t("Kosong = nama asli. Nomor diberikan komputer saat file sampai.")
             }
             else -> note = L.t("Nama tetap seperti di HP. Pilihan bawaan.")
         }
@@ -499,7 +499,7 @@ class SendActivity : Activity() {
             setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10))
         }
         previewBox = pv
-        nameCard.addView(Ui.caption(c, L.t("Hasilnya di PC")), Ui.lp(c, t = 12))
+        nameCard.addView(Ui.caption(c, L.t("Hasilnya di komputer")), Ui.lp(c, t = 12))
         nameCard.addView(pv, Ui.lp(c, t = 6))
         nameCard.addView(Ui.text(c, note, 12f, false, Ui.MUTED), Ui.lp(c, t = 6))
         if (nameMode == "sendiri") {
@@ -611,10 +611,10 @@ class SendActivity : Activity() {
                 try {
                     val base = Net.ensureServer()
                     if (base == null) {
-                        msg = L.t("PC tidak ditemukan.")
+                        msg = L.t("Komputer tidak ditemukan.")
                     } else {
                         Net.sendText(base, Net.ensureToken(base), text)
-                        msg = L.t("Teks terkirim ke PC.")
+                        msg = L.t("Teks terkirim ke komputer.")
                     }
                 } catch (e: Exception) {
                     msg = L.f("Gagal: {}", L.tn(e.message))
@@ -643,7 +643,7 @@ class SendActivity : Activity() {
         if (folder.isEmpty()) {
             android.app.AlertDialog.Builder(this)
                 .setTitle(L.t("Folder tujuan belum diisi"))
-                .setMessage(L.t("Kirim file ini ke \"Tanpa folder\" (langsung di folder penyimpanan PC), atau isi nama folder dulu?"))
+                .setMessage(L.t("Kirim file ini ke \"Tanpa folder\" (langsung di folder penyimpanan komputer), atau isi nama folder dulu?"))
                 .setPositiveButton(L.t("Kirim tanpa folder")) { _, _ -> queueAndFinish("") }
                 .setNegativeButton(L.t("Isi folder dulu")) { _, _ -> folderEdit.requestFocus() }
                 .show()

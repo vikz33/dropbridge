@@ -159,7 +159,7 @@ li+li{margin-top:8px}small{color:#7E918C;font-size:12px}
 @media(prefers-color-scheme:dark){body{background:#0A1A18;color:#E6EFED}p{color:#A9BAB6}ol{background:#12241F;border-color:#2A3D39}}
 </style></head><body><main>
 <div class="ic">⇅</div><h1>${w("Pasang DropBridge", "Install DropBridge")}</h1>
-<p>${w("Dari", "From")} <b>$from</b>. ${w("Kirim foto dan file ke laptop dan HP lain lewat Wi-Fi, tanpa internet.", "Send photos and files to laptops and other phones over Wi-Fi, without internet.")}</p>
+<p>${w("Dari", "From")} <b>$from</b>. ${w("Kirim foto dan file ke komputer dan HP lain lewat Wi-Fi, tanpa internet.", "Send photos and files to laptops and other phones over Wi-Fi, without internet.")}</p>
 <a class="btn" href="/$fileName" download="$fileName">⬇ ${w("Unduh aplikasi", "Download app")} ($mb MB)</a>
 <ol><li><b>${w("Buka file yang diunduh", "Open the downloaded file")}</b><br>$fileName</li><li><b>${w("Tekan Pasang", "Press Install")}</b><br>${w("Bila diminta, izinkan \"Instal aplikasi tak dikenal\" untuk browser ini, sekali saja.", "If asked, allow \"Install unknown apps\" for this browser, just once.")}</li></ol>
 <small>${w("Android 5 ke atas. iPhone: pakai DropBridge lewat browser saja.", "Android 5 and up. iPhone: just use DropBridge in the browser.")}</small>

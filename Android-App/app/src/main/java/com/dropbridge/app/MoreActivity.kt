@@ -30,9 +30,27 @@ class MoreActivity : Activity() {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         val c: Context = this
-        val s = Ui.screen(this, L.t("Pengaturan"), Net.deviceName(), back = true)
+        val s = Ui.screen(this, L.t("Pengaturan"), null, back = true)
         builtDark = Ui.dark
         val col = s.content
+        // 4.3.8 (papan 92): nama perangkat (bisa diubah ✎) di atas, bukan nama pabrik di bawah judul
+        val nameRow = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = Ui.ripple(c, Ui.CARD, 18, Ui.LINE); isClickable = true; isFocusable = true
+            setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
+        }
+        nameRow.addView(FrameLayout(c).apply {
+            background = Ui.rounded(c, Ui.FILL, 12)
+            addView(IconView(c, Icon.PHONE, Ui.ON_FILL, 22, 2f), FrameLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22), Gravity.CENTER))
+        }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)).apply { rightMargin = Ui.dp(c, 12) })
+        val nameCol = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        val nameTx = Ui.text(c, Net.deviceName() + "  ✎", 17f, true)
+        nameCol.addView(nameTx)
+        nameCol.addView(Ui.text(c, L.t("Nama yang dilihat perangkat lain · ketuk untuk ganti"), 13f, false, Ui.MUTED))
+        nameRow.addView(nameCol, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        nameRow.contentDescription = L.f("Nama HP ini: {}. Ketuk untuk mengganti", Net.deviceName())
+        nameRow.setOnClickListener { Ui.askName(this) { nameTx.text = Net.deviceName() + "  ✎" } }
+        col.addView(nameRow, Ui.lp(c))
 
         fun section(title: String, body: View, top: Int = 16) {
             col.addView(Ui.caption(c, title).apply { setPadding(Ui.dp(c, 6), 0, 0, Ui.dp(c, 6)) }, Ui.lp(c, t = top))
@@ -88,7 +106,7 @@ class MoreActivity : Activity() {
         section(L.t("Tampilan"), Ui.group(c, listOf(lookRow)), top = 4)
 
         // ---------- Pengiriman ----------
-        val autoRow = Ui.settingRow(c, L.t("Kirim otomatis"), L.t("Antrean dikirim sendiri saat laptop kembali terjangkau"),
+        val autoRow = Ui.settingRow(c, L.t("Kirim otomatis"), L.t("Antrean dikirim sendiri saat komputer kembali terjangkau"),
             Ui.switch(c, Prefs.autoSend, L.t("Kirim otomatis")) { on ->
                 Prefs.autoSend = on
                 if (on) AutoSend.schedule(this) else AutoSend.cancel(this)
@@ -130,13 +148,13 @@ class MoreActivity : Activity() {
             setPadding(Ui.dp(c, 10), Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4))
             visibility = if (pcV.isEmpty()) View.GONE else View.VISIBLE
         }
-        val verSub = L.f("Aplikasi {} · ", appV) + (if (pcV.isEmpty()) L.t("laptop: diketahui setelah tersambung") else "$pcName $pcV") +
+        val verSub = L.f("Aplikasi {} · ", appV) + (if (pcV.isEmpty()) L.t("komputer: diketahui setelah tersambung") else "$pcName $pcV") +
             when { bad -> L.t("\nPerbarui yang lebih lama."); pcV.isNotEmpty() && appV != pcV -> L.t("\n*Beda perbaikan kecil. Sebaiknya samakan."); else -> "" }
         val rows = arrayListOf<View>(Ui.settingRow(c, L.t("Versi"), verSub, pill))
         AppUpdate.available(c).takeIf { it.isNotEmpty() }?.let { nv ->
             rows.add(LinearLayout(c).apply {
                 setPadding(Ui.dp(c, 14), Ui.dp(c, 4), Ui.dp(c, 14), Ui.dp(c, 12))
-                addView(Ui.button(c, L.f("Perbarui aplikasi ke {} (dari laptop)", nv), Ui.Kind.PRIMARY, 48) { AppUpdate.open(this@MoreActivity) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
+                addView(Ui.button(c, L.f("Perbarui aplikasi ke {} (dari komputer)", nv), Ui.Kind.PRIMARY, 48) { AppUpdate.open(this@MoreActivity) }, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
             })
         }
         // 4.2.6: Salin info masalah (papan 37)

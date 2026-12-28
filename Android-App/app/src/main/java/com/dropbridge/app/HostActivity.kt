@@ -95,7 +95,7 @@ class HostActivity : Activity() {
             background = Ui.rounded(c, Ui.AMBER_BG, 14)
             setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
             visibility = View.GONE
-            addView(Ui.text(c, L.t("Laptop perlu disambung ulang"), 15f, true, Ui.AMBER_TX))
+            addView(Ui.text(c, L.t("Komputer perlu disambung ulang"), 15f, true, Ui.AMBER_TX))
             addView(Ui.text(c, L.t("HP ini masih masuk dengan PIN (cara lama, sudah tidak dipakai). Sambung sekali dengan kode 4 angka, lalu semua jalan seperti biasa."), 13f, false, Ui.AMBER_TX), Ui.lp(c, t = 4, b = 8))
             addView(Ui.button(c, L.t("Sambung ulang"), Ui.Kind.PRIMARY, 44) { relink() }, LinearLayout.LayoutParams(Ui.WRAP, Ui.WRAP))
         }
@@ -229,7 +229,7 @@ class HostActivity : Activity() {
             manage -> L.t("Belum ada. Sambungkan perangkat di tab Perangkat lewat ⋮ › Sambung.")
             searching -> L.t("Mencari di Wi-Fi ini…")
             items.isEmpty() -> L.t("Belum ada perangkat tepercaya. Sambungkan di bawah lewat ⋮ › Sambung.")
-            else -> L.t("Tidak ada perangkat tepercaya yang terjangkau. Kiriman ke laptop tetap bisa dari tab Kirim: masuk antrean, terkirim sendiri.")
+            else -> L.t("Tidak ada perangkat tepercaya yang terjangkau. Kiriman ke komputer tetap bisa dari tab Kirim: masuk antrean, terkirim sendiri.")
         }))
         rows.forEachIndexed { i, v -> if (i > 0) trustedBox.addView(DevRow.line(c), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1))); trustedBox.addView(v) }
 
@@ -242,7 +242,7 @@ class HostActivity : Activity() {
             if (i > 0) nearBox.addView(DevRow.line(c), LinearLayout.LayoutParams(Ui.MATCH, Ui.dp(c, 1)))
             val phone = f.kind == "phone"
             val name = f.host.ifEmpty { f.base.removePrefix("http://") }
-            val sub = (if (phone) "Android" else f.os.ifEmpty { L.t("Laptop") }) + L.t(" · Wi-Fi ini") + if (!phone && f.version.isNotEmpty()) " · DropBridge ${f.version}" else ""
+            val sub = (if (phone) "Android" else f.os.ifEmpty { L.t("Komputer") }) + L.t(" · Wi-Fi ini") + if (!phone && f.version.isNotEmpty()) " · DropBridge ${f.version}" else ""
             nearBox.addView(DevRow.make(c, if (phone) Icon.PHONE else Icon.LAPTOP, true, name, sub, L.t("Ditanya"), dots(c) { nearMenu(f) }) {
                 if (phone && f.id.isNotEmpty()) sendPhone(f.id, f) else PeerSendActivity.open(this, f)
             })
@@ -301,7 +301,7 @@ class HostActivity : Activity() {
         opts.add("Kirim file" to { sendPhone(m.id, f) })
         val fav = Fav.has(m.id)
         opts.add((if (fav) L.t("☆ Hapus dari favorit") else L.t("★ Jadikan favorit")) to { Fav.set(m.id, !fav); renderDevices(true) })
-        if (Titip.count(m.id) > 0) opts.add("Lihat titipan (${Titip.count(m.id)})" to { Titip.sheet(this, m.id, m.name) { renderDevices(true) } })
+        if (Titip.count(m.id) > 0) opts.add(L.f("Lihat titipan ({})", Titip.count(m.id)) to { Titip.sheet(this, m.id, m.name) { renderDevices(true) } })
         opts.add("Putus" to {
             AlertDialog.Builder(this).setTitle(L.f("Putus dengan {}?", m.name))
                 .setMessage(L.f("Kiriman dari {} akan ditanya lagi, dan sebaliknya.", m.name))
@@ -336,7 +336,7 @@ class HostActivity : Activity() {
         }
         row(Icon.WIFI, L.t("Buat Wi-Fi untuk HP lain"), L.t("Tidak ada Wi-Fi? HP lain scan 1 QR, lalu saling terlihat")) { makeWifi() }
         row(Icon.CAMERA, L.t("Gabung ke Wi-Fi HP lain"), L.t("Scan QR \"Buat Wi-Fi\" dari HP lain")) { joinWifi() }
-        row(Icon.LAPTOP, L.t("Isi alamat manual"), L.t("Alamat laptop (Wi-Fi atau Tailscale)")) { manual() }
+        row(Icon.LAPTOP, L.t("Isi alamat manual"), L.t("Alamat komputer (Wi-Fi atau Tailscale)")) { manual() }
         box.addView(Ui.text(c, L.t("Tanpa aplikasi? Terima lewat tab Terima, kirim lewat tab Kirim."), 12f, false, Ui.MUTED).apply {
             setPadding(Ui.dp(c, 4), Ui.dp(c, 10), Ui.dp(c, 4), 0)
         })
@@ -403,13 +403,13 @@ class HostActivity : Activity() {
     private fun manual() {
         val c: Context = this
         val (d, box) = Ui.sheet(this, L.t("Isi alamat manual"))
-        box.addView(Ui.text(c, L.t("Alamat laptop"), 12f, true, Ui.MUTED))
+        box.addView(Ui.text(c, L.t("Alamat komputer"), 12f, true, Ui.MUTED))
         val addrEdit = Ui.input(c, L.t("mis. 192.168.1.19 atau 100.x.x.x"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, Prefs.server.removePrefix("http://"))
         box.addView(addrEdit, Ui.lp(c, t = 4))
         box.addView(Ui.text(c, if (Prefs.remoteServer.isNotEmpty())
-            L.f("Dari luar jaringan: {} (Tailscale), dipakai sendiri bila Wi-Fi laptop tidak terjangkau.", Prefs.remoteServer)
+            L.f("Dari luar jaringan: {} (Tailscale), dipakai sendiri bila Wi-Fi komputer tidak terjangkau.", Prefs.remoteServer)
         else
-            L.t("Dari luar jaringan: pasang Tailscale di laptop dan HP (akun sama), lalu sambungkan sekali lewat Wi-Fi."), 12f, false, Ui.MUTED), Ui.lp(c, t = 8))
+            L.t("Dari luar jaringan: pasang Tailscale di komputer dan HP (akun sama), lalu sambungkan sekali lewat Wi-Fi."), 12f, false, Ui.MUTED), Ui.lp(c, t = 8))
         box.addView(Ui.button(c, L.t("Sambungkan"), Ui.Kind.PRIMARY, 48) {
             val addr = addrEdit.text.toString().trim()
             val newAddr = if (addr.isNotEmpty()) Conn.normalize(addr) else ""
@@ -426,7 +426,7 @@ class HostActivity : Activity() {
             Thread {
                 val j = if (base.isNotEmpty()) Peer.info(base) else null
                 runOnUiThread {
-                    if (j == null) Toast.makeText(this, L.t("Laptop di alamat itu tidak menjawab, atau masih DropBridge versi lama."), Toast.LENGTH_LONG).show()
+                    if (j == null) Toast.makeText(this, L.t("Komputer di alamat itu tidak menjawab, atau masih DropBridge versi lama."), Toast.LENGTH_LONG).show()
                     else PairSheet.open(this, Net.Found(base, j.optString("id"), j.optString("name"), j.optString("os"), j.optString("app"), j.optString("kind", "laptop"))) { Conn.connect(this); search() }
                 }
             }.start()
@@ -437,7 +437,8 @@ class HostActivity : Activity() {
 
     private fun refresh() {
         Beat.tick()
-        scr.subtitle.visibility = View.GONE
+        if (manage) scr.subtitle.visibility = View.GONE
+        else { scr.subtitle.text = Ui.meLine(); scr.subtitle.visibility = View.VISIBLE }  // 4.3.8: status HP ini
         Ui.setChip(scr.chip, "")
         updCard?.let { AppUpdate.bind(it) }
         renderDevices()

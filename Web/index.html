@@ -16,15 +16,15 @@
   <main id="login" class="login" hidden>
     <form id="loginForm" class="card login-card" autocomplete="off">
       <h1>DropBridge</h1>
-      <p class="muted">Masukkan PIN dari laptop. Ada di DropBridge laptop › Pengaturan › PIN.</p>
+      <p class="muted">Masukkan PIN dari komputer. Ada di DropBridge komputer › Pengaturan › PIN.</p>
       <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" aria-label="PIN" required>
       <button class="btn primary" type="submit">Masuk</button>
       <p id="loginError" class="error" role="alert"></p>
       <div class="addr" data-addr hidden></div>
     </form>
     <section id="waitBox" class="card login-card wait-card" hidden aria-live="polite">
-      <h1 class="wait-h">Menunggu izin dari PC</h1>
-      <p class="muted">PIN benar. Minta pemilik PC menekan <b>Izinkan</b> di layar DropBridge.</p>
+      <h1 class="wait-h">Menunggu izin dari komputer</h1>
+      <p class="muted">PIN benar. Minta pemilik komputer menekan <b>Izinkan</b> di layar DropBridge.</p>
       <p class="muted small">Otomatis dibatalkan dalam <span id="waitLeft">2:00</span></p>
       <button id="waitCancel" class="btn" type="button">Batal</button>
     </section>
@@ -34,7 +34,7 @@
     <header class="top">
       <a class="logo" href="#/" aria-label="DropBridge, ke halaman Kirim"></a>
       <div class="ttl">
-        <h1 id="pageTitle">Kirim ke PC</h1>
+        <h1 id="pageTitle">Kirim ke komputer</h1>
         <a id="devBtn" class="status" href="#/ekosistem" title="Perangkat yang terhubung"><span id="dot" class="dot"></span><span id="statusText">Menghubungkan...</span></a>
       </div>
       <nav class="mainnav" aria-label="Menu utama">
@@ -75,7 +75,7 @@
         <section class="card dest-card">
           <div id="routeRow" class="route-row" hidden>
             <span id="routeIc" class="route-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg><span id="routeDot" class="route-dot"></span></span>
-            <span class="route-tx"><span id="routeCap" class="cap">KE PC</span><span class="route-name"><b id="routeName">PC</b><span id="routeOs" class="muted"></span></span><small id="routeSub" class="muted" hidden></small></span>
+            <span class="route-tx"><span id="routeCap" class="cap">KE KOMPUTER</span><span class="route-name"><b id="routeName">KOMPUTER</b><span id="routeOs" class="muted"></span></span><small id="routeSub" class="muted" hidden></small></span>
             <button id="routeBtn" class="btn small" type="button" hidden>Ganti</button>
           </div>
           <div id="folderBlock" class="folder-block">
@@ -129,7 +129,7 @@
     <main id="pageRecv" class="page recv-page" hidden>
       <section class="recv-me">
         <div id="recvRing" class="recv-ring"><span class="recv-logo" aria-hidden="true"></span></div>
-        <h2 class="recv-name"><span id="recvName"></span><button id="recvRename" class="iconbtn plain" type="button" aria-label="Ganti nama laptop ini" title="Ganti nama"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></h2>
+        <h2 class="recv-name"><span id="recvName"></span><button id="recvRename" class="iconbtn plain" type="button" aria-label="Ganti nama komputer ini" title="Ganti nama"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></h2>
         <p id="recvState" class="recv-state"></p>
         <p id="recvAddr" class="recv-addr muted small"></p>
         <span class="cap">KIRIMAN DARI YANG BELUM DIKENAL</span>
@@ -138,13 +138,13 @@
           <button type="button" data-unk="1" aria-pressed="true">Tanya dulu</button>
         </div>
         <p class="muted small">Tepercaya selalu langsung masuk.</p>
-        <p class="recv-hint small">Dari HP/laptop beraplikasi: pengirim cukup buka Kirim lalu pilih <b id="recvHintName">laptop ini</b>. Tidak perlu apa-apa di sini.</p>
+        <p class="recv-hint small">Dari HP/komputer beraplikasi: pengirim cukup buka Kirim lalu pilih <b id="recvHintName">komputer ini</b>. Tidak perlu apa-apa di sini.</p>
         <!-- 4.3.3: "Bagikan ke sekitar" pindah ke Kirim -->
       </section>
       <section class="recv-side">
         <div id="recvAsks" class="recv-asks"></div>
         <section id="shareMine" class="card share-mine" hidden>
-          <div class="dev-head"><h2>Sedang dibagikan dari laptop ini</h2><span id="shareLeft" class="share-left"></span></div>
+          <div class="dev-head"><h2>Sedang dibagikan dari komputer ini</h2><span id="shareLeft" class="share-left"></span></div>
           <p id="shareSub" class="muted small"></p>
           <div id="shareItems" class="share-items"></div>
           <div class="share-acts">
@@ -172,9 +172,9 @@
         <section class="card recv-noapp">
           <span class="cap">TERIMA DARI HP TANPA APLIKASI</span>
           <div class="addr" data-addr hidden></div>
-          <p id="qrOff" class="muted" hidden>Alamat laptop belum terdeteksi.</p>
+          <p id="qrOff" class="muted" hidden>Alamat komputer belum terdeteksi.</p>
           <div class="pin-row" id="pinRow" hidden>
-            <div class="pin-box"><span class="cap">PIN LAPTOP INI</span><b id="pinHub" class="code"></b><small class="muted">Untuk HP masuk</small></div>
+            <div class="pin-box"><span class="cap">PIN KOMPUTER INI</span><b id="pinHub" class="code"></b><small class="muted">Untuk HP masuk</small></div>
           </div>
           <p class="muted small">HP lewat browser bisa kirim dan melihat folder. Daftarnya di Perangkat › Kelola perangkat.</p>
         </section>
@@ -197,7 +197,7 @@
       <button id="kGo" class="btn primary lg" type="button" hidden></button>
       <div class="dev-head"><span class="cap">KIRIM KE</span><span class="k-scan"><span id="kScanTx" class="muted small"></span><button id="kScan" class="iconbtn sm" type="button" title="Cari ulang perangkat" aria-label="Cari ulang perangkat">↻</button><button id="kShare" class="linkbtn" type="button">Bagikan ke sekitar…</button></span></div>
       <div id="kDevs" class="ktiles"></div>
-      <p class="muted small">Ketuk kotak = jadi tujuan (belum mengirim). Tarik file ke kotak = langsung kirim ke sana. Kiriman ke HP masuk Download › DropBridge (foto ke Galeri). Simpan ke folder laptop ini sendiri: tab File.</p>
+      <p class="muted small">Ketuk kotak = jadi tujuan (belum mengirim). Tarik file ke kotak = langsung kirim ke sana. Kiriman ke HP masuk Download › DropBridge (foto ke Galeri). Simpan ke folder komputer ini sendiri: tab File.</p>
       <div id="kUpSlot"></div>
     </main>
 
@@ -269,7 +269,7 @@
         </section>
         <section class="card wel-card">
           <div class="wel-step"><span class="wel-n" aria-hidden="true">3</span><div><h3>Sambungkan HP</h3><p class="muted small">Sekali saja, lalu kiriman langsung diterima</p></div></div>
-          <p class="small">Di aplikasi HP: tab <b>Perangkat</b> › laptop ini › <b>Sambung</b>. Cocokkan kode 4 angka yang tampil di dua layar, lalu tekan <b>Sambung</b> di sini.</p>
+          <p class="small">Di aplikasi HP: tab <b>Perangkat</b> › komputer ini › <b>Sambung</b>. Cocokkan kode 4 angka yang tampil di dua layar, lalu tekan <b>Sambung</b> di sini.</p>
           <div class="wel-code" aria-hidden="true"><span>4</span><span>8</span><span>1</span><span>7</span></div>
           <p class="muted small">Contoh kode. Kode asli muncul saat HP meminta sambung.</p>
         </section>
@@ -294,9 +294,9 @@
               <h2 id="peerTitle">Di sekitar</h2>
               <span class="dev-acts"><a id="kelolaBack" class="btn ghost small" href="#/perangkat" hidden>‹ Kembali</a></span>
             </div>
-            <p id="peerHint" class="muted small">Hanya perangkat yang terjangkau sekarang. Nama laptop ini dan "Dari yang belum dikenal" diatur di halaman Terima.</p>
+            <p id="peerHint" class="muted small">Hanya perangkat yang terjangkau sekarang. Nama komputer ini dan "Dari yang belum dikenal" diatur di halaman Terima.</p>
             <p id="kelolaHint" class="muted small" hidden>Semua perangkat tepercaya, terjangkau atau tidak. HP lewat browser (PIN) keluar sendiri setelah 8 jam tidak aktif.</p>
-            <p id="devNote" class="muted small" hidden>Mengatur perangkat hanya bisa dari laptop.</p>
+            <p id="devNote" class="muted small" hidden>Mengatur perangkat hanya bisa dari komputer.</p>
             <h3 class="cap" id="trustedCap">TEPERCAYA</h3>
             <div id="peerTrusted" class="dev-list"></div>
             <div id="nearPart">
@@ -321,7 +321,7 @@
               <button type="button" data-tab="apk" id="tabApk" aria-pressed="false" hidden>Pasang aplikasi</button>
             </div>
             <div data-pane="hp" class="add-app">
-              <p class="recv-hint small">Laptop atau HP dengan DropBridge di Wi-Fi yang sama muncul sendiri di <b>Di sekitar</b>. Tekan <b>Sambung</b>, lalu cocokkan kode 4 angka di dua layar.</p>
+              <p class="recv-hint small">Komputer atau HP dengan DropBridge di Wi-Fi yang sama muncul sendiri di <b>Di sekitar</b>. Tekan <b>Sambung</b>, lalu cocokkan kode 4 angka di dua layar.</p>
               <p class="muted small">Tidak muncul? Isi alamatnya di bawah daftar, atau pakai tab Dari luar jaringan (Tailscale).</p>
               <p class="muted small">HP <b>tanpa</b> aplikasi (browser + PIN): ada di halaman <a href="#/terima">Terima</a>.</p>
             </div>
@@ -331,20 +331,20 @@
           <div id="remoteOn" hidden>
             <div class="addr-wrap">
               <div class="addr-qrbox">
-                <img id="remoteQr" class="addr-qr" width="168" height="168" alt="Kode QR alamat Tailscale PC ini">
+                <img id="remoteQr" class="addr-qr" width="168" height="168" alt="Kode QR alamat Tailscale komputer ini">
                 <div class="addr-qrcap">Untuk HP-mu yang memasang Tailscale. Bisa dipakai dari gudang lewat data seluler.</div>
               </div>
               <div class="addr-side">
                 <div class="addr-title">Alamat lewat internet (ketuk untuk menyalin):</div>
                 <div id="remoteList" class="addr-list remote-list"></div>
-                <p class="muted small">Aplikasi DropBridge pindah ke jalur ini sendiri saat Wi-Fi PC tidak terjangkau. Pakai kuota data.</p>
+                <p class="muted small">Aplikasi DropBridge pindah ke jalur ini sendiri saat Wi-Fi komputer tidak terjangkau. Pakai kuota data.</p>
               </div>
             </div>
           </div>
           <div id="remoteOff" hidden>
-            <p class="muted small">Kirim dari HP-mu walau tidak satu Wi-Fi dengan PC, misalnya dari gudang. Gratis, terenkripsi, tidak terbuka untuk umum.</p>
+            <p class="muted small">Kirim dari HP-mu walau tidak satu Wi-Fi dengan komputer, misalnya dari gudang. Gratis, terenkripsi, tidak terbuka untuk umum.</p>
             <ol class="steps">
-              <li>Pasang Tailscale di PC ini dan di HP-mu: <a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a></li>
+              <li>Pasang Tailscale di komputer ini dan di HP-mu: <a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a></li>
               <li>Login di keduanya dengan akun yang sama.</li>
               <li>Muat ulang halaman ini. QR "dari luar jaringan" akan muncul di sini.</li>
             </ol>
@@ -382,7 +382,7 @@
         <textarea id="clipText" rows="3" placeholder="Tulis atau tempel teks…" aria-label="Teks yang akan dikirim"></textarea>
         <div class="clip-btns">
           <button id="clipPaste" class="btn" type="button" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/></svg>Tempel</button>
-          <button id="clipSend" class="btn primary" type="submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg><span id="clipSendLabel">Kirim ke laptop</span></button>
+          <button id="clipSend" class="btn primary" type="submit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg><span id="clipSendLabel">Kirim ke komputer</span></button>
         </div>
       </form>
       <div id="clipHead" class="clip-head"><span id="clipCount" class="cap"></span><span class="cap muted">terbaru di atas</span></div>
@@ -394,11 +394,11 @@
   <dialog id="tgtDlg" class="small-dlg tgt-dlg" aria-labelledby="tgtTitle">
     <div class="dlg-body">
       <div class="sheet-head"><h3 id="tgtTitle">Kirim ke mana?</h3><button id="tgtClose" class="linkbtn" type="button">Tutup</button></div>
-      <h4 class="cap">LAPTOP</h4>
+      <h4 class="cap">KOMPUTER</h4>
       <ul id="tgtLaps" class="tgt-list"></ul>
       <h4 class="cap" id="tgtPhonesCap">HP</h4>
       <ul id="tgtPhones" class="tgt-list"></ul>
-      <p class="muted small">Laptop DropBridge di Wi-Fi yang sama muncul otomatis. HP yang pernah tersambung ke laptop ini juga muncul; file menunggu di laptop sampai diambil HP.</p>
+      <p class="muted small">Komputer DropBridge di Wi-Fi yang sama muncul otomatis. HP yang pernah tersambung ke komputer ini juga muncul; file menunggu di komputer sampai diambil HP.</p>
     </div>
   </dialog>
 
@@ -424,17 +424,26 @@
     </form>
   </dialog>
 
-  <dialog id="gView" class="sheet planet-dlg" aria-labelledby="gViewTitle">
-    <div class="dlg-body"><div class="sheet-head"><h3 id="gViewTitle">Isi host</h3><button id="gViewClose" class="linkbtn" type="button">Tutup</button></div>
+  <dialog id="gView" class="sheet planet-dlg gv-wide" aria-labelledby="gViewTitle">
+    <div class="dlg-body"><div class="sheet-head"><div><h3 id="gViewTitle">Isi host</h3><p id="gViewSub" class="muted small"></p></div><button id="gViewClose" class="linkbtn" type="button">Tutup</button></div>
+      <nav id="gViewCrumbs" class="crumbs gv-crumbs" aria-label="Jalur folder"></nav>
+      <div class="gv-tools">
+        <input id="gViewSearch" type="search" placeholder="Cari di folder ini" aria-label="Cari di folder ini">
+        <select id="gViewSort" aria-label="Urutkan"></select>
+        <span class="seg-view"><button id="gViewAsList" type="button" aria-label="Tampilan daftar">☰</button><button id="gViewAsGrid" type="button" aria-label="Tampilan kotak">▦</button></span>
+      </div>
       <p id="gViewMsg" class="muted small" hidden></p>
-      <div id="gViewList" class="g-list"></div>
+      <div id="gViewFolderCap" class="gv-cap" hidden><span id="gViewFolderN"></span></div>
+      <ul id="gViewFolders" class="flist"></ul>
+      <div id="gViewFileCap" class="gv-cap" hidden><span id="gViewFileN"></span><a id="gViewZip" class="linkbtn" hidden>Unduh semua (ZIP)</a></div>
+      <div id="gViewList" class="grid"></div>
     </div>
   </dialog>
 
   <dialog id="nameDlg" class="small-dlg">
     <form class="dlg-body" id="nameForm" method="dialog">
       <h3>Beri nama perangkat ini</h3>
-      <p class="muted">Nama ini tampil di daftar perangkat di PC, supaya jelas siapa yang terhubung.</p>
+      <p class="muted">Nama ini tampil di daftar perangkat di komputer, supaya jelas siapa yang terhubung.</p>
       <input id="nameInput" type="text" maxlength="40" placeholder="Mis. HP Budi" autocomplete="off" required>
       <div class="dlg-actions"><button class="btn primary" type="submit">Simpan</button></div>
     </form>
@@ -449,7 +458,7 @@
       <section class="sset">
         <h4 class="cap">PERANGKAT INI</h4>
         <div class="card sgroup">
-          <button id="renameBtn" class="srow sbtn" type="button"><span class="stx"><b id="nameLabel">Nama perangkat</b><small id="nameSub">Terlihat di laptop saat minta izin</small></span><span id="myName" class="sval"></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button id="renameBtn" class="srow sbtn" type="button"><span class="stx"><b id="nameLabel">Nama perangkat</b><small id="nameSub">Terlihat di komputer saat minta izin</small></span><span id="myName" class="sval"></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <div class="srow theme-row"><b>Tampilan</b>
             <div class="seg seg-text" role="group" aria-label="Tampilan">
               <button type="button" data-theme-set="system" id="themeSys">Ikuti perangkat</button>
@@ -473,10 +482,10 @@
         </div>
       </section>
       <section class="sset" id="pcSet" hidden>
-        <h4 class="cap">LAPTOP INI</h4>
+        <h4 class="cap">KOMPUTER INI</h4>
         <div class="card sgroup">
           <label class="srow" id="notifyRow"><span class="stx"><b>Notifikasi saat file masuk</b></span><input id="notifyChk" class="switch" type="checkbox" role="switch"></label>
-          <label class="srow" id="approveRow"><span class="stx"><b>Minta izin untuk HP baru</b><small>HP baru harus disetujui di laptop</small></span><input id="approveChk" class="switch" type="checkbox" role="switch" checked></label>
+          <label class="srow" id="approveRow"><span class="stx"><b>Minta izin untuk HP baru</b><small>HP baru harus disetujui di komputer</small></span><input id="approveChk" class="switch" type="checkbox" role="switch" checked></label>
           <div class="srow"><span class="stx"><b>PIN</b><small id="pinNow" class="code"></small></span><button id="pinBtn" class="btn small" type="button">Ganti PIN</button></div>
           <div class="srow"><span class="stx"><b>Lokasi simpan</b><small id="storeNow" class="code"></small></span><button class="btn small store-change" type="button">Ganti</button></div>
         </div>
@@ -490,7 +499,7 @@
       <section class="sset">
         <h4 class="cap">TENTANG</h4>
         <div class="card sgroup">
-          <div class="srow"><span class="sic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></span><span class="stx"><b id="verName">DropBridge PC</b><small id="verSub"></small></span><span id="verNum" class="ver code"></span></div>
+          <div class="srow"><span class="sic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg></span><span class="stx"><b id="verName">DropBridge komputer</b><small id="verSub"></small></span><span id="verNum" class="ver code"></span></div>
           <div class="srow" id="updRow" hidden><span class="stx"><b>Pembaruan</b><small id="updSub" class="muted"></small></span><button id="updCheck" class="btn small" type="button">Cek sekarang</button></div>
           <div class="upd" id="updCard" hidden>
             <div class="upd-head"><b id="updTitle"></b><span id="updMeta" class="small"></span></div>
@@ -606,7 +615,7 @@
       <div id="shareSetup">
         <h4 class="cap">SIAPA YANG BOLEH MENGAMBIL</h4>
         <div class="share-modes" role="radiogroup" aria-label="Siapa yang boleh mengambil">
-          <label class="share-mode"><input type="radio" name="shareMode" value="trusted" checked><span><b>Perangkat tepercaya saja</b><small>Yang sudah tersambung dengan laptop ini (bawaan, paling aman)</small></span></label>
+          <label class="share-mode"><input type="radio" name="shareMode" value="trusted" checked><span><b>Perangkat tepercaya saja</b><small>Yang sudah tersambung dengan komputer ini (bawaan, paling aman)</small></span></label>
           <label class="share-mode"><input type="radio" name="shareMode" value="all"><span><b>Semua yang ada di Wi-Fi ini</b><small>Siapa pun dengan DropBridge atau browser di jaringan ini</small><small class="warn">Di Wi-Fi kantor/umum, orang lain ikut melihat</small></span></label>
           <label class="share-mode"><input type="radio" name="shareMode" value="code"><span><b>Dengan kode</b><small>Hanya yang memasukkan kode 4 angka · umumkan lisan, mis. di rapat</small></span></label>
         </div>
@@ -617,7 +626,7 @@
           <button type="button" data-min="60" aria-pressed="false">1 jam</button>
           <button type="button" data-min="0" aria-pressed="false">Sampai dihentikan</button>
         </div>
-        <p class="muted small">File tetap di laptop ini, tidak dikirim ke siapa pun. Orang lain mengambil sendiri bila mau. Waktu habis = berhenti dibagikan; file asli tidak dihapus.</p>
+        <p class="muted small">File tetap di komputer ini, tidak dikirim ke siapa pun. Orang lain mengambil sendiri bila mau. Waktu habis = berhenti dibagikan; file asli tidak dihapus.</p>
         <button id="shareGo" class="btn primary share-go" type="button">Mulai bagikan</button>
       </div>
       <input id="sharePicker" type="file" multiple hidden>

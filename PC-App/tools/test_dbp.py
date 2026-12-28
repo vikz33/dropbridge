@@ -147,6 +147,8 @@ try:
     check("A melihat isi folder B", [f["name"] for f in fl["files"]] == ["foto.jpg"])
     st, raw = call(A, "GET", f"/api/peers/download?id={ib['id']}&folder=TCKU%206177329&name=foto.jpg", token=ta)
     check("A mengunduh file dari B", st == 200 and raw == b"J" * 70000)
+    st, z = call(A, "GET", f"/api/peers/zip?id={ib['id']}&folder=TCKU%206177329", token=ta)
+    check("4.3.9: Lihat isi · Unduh semua (ZIP) dari B", st == 200 and z[:2] == b"PK")
     st, d = call(A, "POST", "/api/peers/mkdir", {"id": ib["id"], "path": "Baru dari A"}, token=ta)
     check("A membuat folder di B", st == 200 and (B_dir / "Baru dari A").is_dir())
 
@@ -258,6 +260,11 @@ try:
     st2, back = call(A, "POST", f"/dbp/1/clips/{cid}/restore", {}, headers=h2)
     st3, _ = call(A, "DELETE", "/dbp/1/clips/tidak-ada", headers=h2)
     check("4.2.9: hapus + kembalikan Teks lewat sambungan kode", st == 200 and st2 == 200 and back.get("id") == cid and st3 == 404)
+    st, wt = call(A, "GET", "/dbp/1/waiting", headers=h2)
+    st2, _ = call(A, "POST", "/dbp/1/waiting/kick", {}, headers=h2)
+    st3 = call(A, "GET", "/dbp/1/waiting")[0]
+    check("4.3.8: HP melihat antrean komputer untuknya (Antrean · Menunggu untuk HP ini)",
+          st == 200 and isinstance(wt.get("items"), list) and wt.get("from") and st2 == 200 and st3 == 401)
     import hmac
     n = _s.token_hex(16)
     inf = call(A, "GET", f"/dbp/1/info?nonce={n}", headers={"X-DBP-From": hp2["id"]})[1]

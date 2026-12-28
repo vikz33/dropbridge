@@ -105,11 +105,11 @@ object FolderPicker {
         ok.setOnClickListener { if (pickPath.isNotEmpty()) choose(pickPath) }
         newBtn.setOnClickListener { askNew(act, pickPath) { made -> choose(made) } }
 
-        list.addView(Ui.text(c, L.t("Memuat folder dari PC..."), 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
+        list.addView(Ui.text(c, L.t("Memuat folder dari komputer..."), 14f, false, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, Ui.dp(c, 20), 0, 0) }, Ui.lp(c))
         ok.visibility = View.GONE
         Thread {
             try {
-                val base = Net.ensureServer() ?: throw java.io.IOException(L.t("PC tidak terjangkau"))
+                val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Komputer tidak terjangkau"))
                 val token = Net.ensureToken(base)
                 val t = Net.folderTree(base, token)
                 val rc = try { Net.getJson(base, token, "/api/folders").optJSONObject("root")?.optInt("count") ?: 0 } catch (e: Exception) { 0 }
@@ -124,7 +124,7 @@ object FolderPicker {
             } catch (e: Exception) {
                 act.runOnUiThread {
                     list.removeAllViews()
-                    list.addView(Ui.text(c, L.t("PC tidak terjangkau. Ketik saja nama folder, mis. TRHU-4134291/30-1. Folder dibuat saat file terkirim."), 14f, false, Ui.MUTED).apply {
+                    list.addView(Ui.text(c, L.t("Komputer tidak terjangkau. Ketik saja nama folder, mis. TRHU-4134291/30-1. Folder dibuat saat file terkirim."), 14f, false, Ui.MUTED).apply {
                         setPadding(Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 6), 0)
                     }, Ui.lp(c))
                     newBtn.visibility = View.GONE
@@ -158,7 +158,7 @@ object FolderPicker {
                 val full = if (parent.isEmpty()) nm else "$parent/$nm"
                 Thread {
                     try {
-                        val base = Net.ensureServer() ?: throw java.io.IOException(L.t("PC tidak terjangkau"))
+                        val base = Net.ensureServer() ?: throw java.io.IOException(L.t("Komputer tidak terjangkau"))
                         val made = Net.createFolder(base, Net.ensureToken(base), full)
                         act.runOnUiThread {
                             dlg.dismiss()

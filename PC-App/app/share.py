@@ -306,6 +306,6 @@ def item(s: dict, iid: str) -> dict:
     for it in s["items"]:
         if it["id"] == iid and it["kind"] == "file":
             if not os.path.isfile(it["path"]):
-                raise Denied(410, "gone", "File ini sudah tidak ada di laptop pembagi.")
+                raise Denied(410, "gone", "File ini sudah tidak ada di komputer pembagi.")
             return it
     raise Denied(404, "not_found", "Tidak ditemukan.")

@@ -57,7 +57,7 @@ object Uploader {
         Thread {
             Net.forgetRoute()
             val b = Net.ensureServer()
-            Status.line = if (b == null) "PC belum ditemukan. Antrean aman, dicoba lagi nanti."
+            Status.line = if (b == null) "Komputer belum ditemukan. Antrean aman, dicoba lagi nanti."
                 else if (Net.viaRemote) "Jalur: Tailscale (lewat internet)." else "Jalur: jaringan lokal."
             if (b != null && !Prefs.paused && Queue.all().isNotEmpty()) try { UploadService.start(app) } catch (e: Exception) { /* abaikan */ }
         }.start()
@@ -105,10 +105,10 @@ object Uploader {
 
                 val base = Net.ensureServer()
                 if (base == null) {
-                    Status.line = "PC belum ditemukan. ${items.size} file menunggu. Mencoba lagi..."
+                    Status.line = "Komputer belum ditemukan. ${items.size} file menunggu. Mencoba lagi..."
                     report(Status.line, -1)
                     if (waited >= giveUpSeconds) {
-                        Status.line = "PC tidak ditemukan. ${items.size} file menunggu di antrean."
+                        Status.line = "Komputer tidak ditemukan. ${items.size} file menunggu di antrean."
                         return false
                     }
                     nap(8000)
@@ -154,7 +154,7 @@ object Uploader {
                     Xfer.fileDone(cur.size)
                     Queue.remove(cur.id)
                     if (real.folder.isNotEmpty()) { Prefs.lastFolder = real.folder; Prefs.rememberTarget(real.folder) }
-                    Status.line = if (real.duplicate) "Sudah ada di PC: ${real.name} → $dest (tidak dikirim ulang)"
+                    Status.line = if (real.duplicate) "Sudah ada di komputer: ${real.name} → $dest (tidak dikirim ulang)"
                         else "Terkirim: ${real.name} → $dest"
                 } catch (e: NetError) {
                     if (e.code == 401) {
@@ -162,7 +162,7 @@ object Uploader {
                     } else if (e.code in 400..499 && e.code != 408 && e.code != 429) {
                         // Ditolak PC (mis. kebesaran): jangan diulang terus.
                         Queue.remove(cur.id)
-                        Status.line = "Ditolak PC: ${Queue.shown(cur)} (${e.message})"
+                        Status.line = "Ditolak komputer: ${Queue.shown(cur)} (${e.message})"
                     } else {
                         Net.markBad()
                         nap(5000)

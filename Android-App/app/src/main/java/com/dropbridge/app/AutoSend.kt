@@ -80,7 +80,7 @@ object Notify {
 
     fun done(c: Context, text: String) {
         val b = builder(c, CH_DONE, L.t("Hasil pengiriman"))
-            .setContentText(L.f("Terkirim ke PC: {}", L.t(text)))
+            .setContentText(L.f("Terkirim ke komputer: {}", L.t(text)))
             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
             .setAutoCancel(true)
         nm(c).notify(ID_DONE, b.build())

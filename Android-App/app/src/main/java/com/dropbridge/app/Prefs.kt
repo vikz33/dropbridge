@@ -211,7 +211,7 @@ object Diag {
         val lines = arrayListOf(
             L.f("DropBridge Android {} · Android {} · {}", Ui.appVersion(c), android.os.Build.VERSION.RELEASE, android.os.Build.MODEL),
             L.f("HP: {} · menerima: {}", Net.deviceName(), Recv.mode),
-            L.f("Laptop: {} {} · {}", pc, Prefs.pcVersion, link),
+            L.f("Komputer: {} {} · {}", pc, Prefs.pcVersion, link),
             L.f("HP tepercaya: {} · antrean kirim: {}", Recv.mates().size, Queue.all().size),
             L.f("Status: {}", Status.line.ifEmpty { "-" }),
             L.t("Kejadian terakhir:"),

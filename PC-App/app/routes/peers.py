@@ -102,7 +102,7 @@ def pair(body: PairIn):
     if not d:
         raise HTTPException(status_code=502, detail="Perangkat itu tidak terjangkau atau bukan DropBridge 4.")
     if d["id"] == settings.device_id:
-        raise HTTPException(status_code=400, detail="Itu laptop ini sendiri.")
+        raise HTTPException(status_code=400, detail="Itu komputer ini sendiri.")
     me = core.me()
     nonce = secrets.token_hex(16)
     try:
@@ -260,10 +260,19 @@ def mkdir(body: MkdirIn):
     return _relay(body.id, "POST", "/dbp/1/folders", {"path": body.path})
 
 
+@router.get("/zip")
+def zip_folder(id: str, folder: str):
+    """4.3.9: Unduh semua (ZIP) satu folder di perangkat Tepercaya (lembar Lihat isi)."""
+    return download(id, (folder.rsplit("/", 1)[-1] or "folder") + ".zip", folder, 0, zip_=True)
+
+
 @router.get("/download")
-def download(id: str, name: str, folder: str = "", thumb: int = 0):
+def download(id: str, name: str, folder: str = "", thumb: int = 0, zip_: bool = False):
     t, addr = _peer_addr(id)
-    path = ("/dbp/1/thumb" if thumb else "/dbp/1/download") + f"?folder={client.q(folder)}&name={client.q(name)}"
+    if zip_:
+        path = f"/dbp/1/zip?folder={client.q(folder)}"
+    else:
+        path = ("/dbp/1/thumb" if thumb else "/dbp/1/download") + f"?folder={client.q(folder)}&name={client.q(name)}"
     try:
         conn, r = client.open_stream(addr, path, t)
     except client.Unreachable:

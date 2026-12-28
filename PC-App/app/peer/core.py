@@ -221,6 +221,43 @@ def note_hello(msg: dict, ip: str) -> None:
         seen(pid)
 
 
+def probe_missing(stale: float = 35) -> int:
+    """4.3.9: perangkat Tepercaya yang siarannya tidak terdengar ditanya langsung ke alamat terakhirnya.
+
+    Siaran UDP mudah hilang (router 5 GHz/mesh, HP layar mati), sehingga perangkat tampak
+    muncul-hilang di Sekitar. GET /dbp/1/info (unicast HTTP, 2 detik) jauh lebih andal; jawaban
+    yang id-nya cocok dicatat seperti "hello". Mengembalikan jumlah perangkat yang ditanya.
+    """
+    import json as _json
+    import urllib.request
+    now = time.time()
+    with _lock:
+        fresh = {pid for pid, v in _nearby.items() if now - v["ts"] < stale}
+        todo = [(pid, list(t.get("addrs") or [])[:2]) for pid, t in _trusted.items() if pid not in fresh and t.get("addrs")]
+
+    def ask(pid: str, addrs: list[str]) -> None:
+        for addr in addrs:
+            if ":" not in addr:
+                continue
+            try:
+                req = urllib.request.Request(f"http://{addr}/dbp/1/info", headers={"User-Agent": "DropBridge", "X-DBP-From": settings.device_id})
+                with urllib.request.urlopen(req, timeout=2) as r:
+                    info = _json.loads(r.read(64 * 1024).decode("utf-8", "replace"))
+            except Exception:  # noqa: BLE001 - tidak terjangkau = biarkan hilang
+                continue
+            if isinstance(info, dict) and info.get("id") == pid:
+                host, _, port = addr.rpartition(":")
+                note_hello({**info, "port": port}, host)  # alamat yang benar-benar menjawab
+                return
+
+    threads = [threading.Thread(target=ask, args=(pid, addrs), daemon=True) for pid, addrs in todo]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join(timeout=5)
+    return len(todo)
+
+
 def nearby() -> list[dict]:
     now = time.time()
     with _lock:

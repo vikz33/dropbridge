@@ -54,12 +54,12 @@ object Beat {
                         try { Conn.applyInfo(Net.getJson(base!!, Net.ensureToken(base), "/api/info")) } catch (e: Exception) { /* coba lagi nanti */ }
                     }
                     val l = Status.line
-                    if (wasLost || l.startsWith("PC tidak") || l.startsWith("Gagal terhubung") || l.startsWith("Mencari")) {
-                        Status.line = "Tersambung ke PC ($base)." + if (Net.viaRemote) " Lewat internet (Tailscale)." else ""
+                    if (wasLost || l.startsWith("Komputer tidak") || l.startsWith("Gagal terhubung") || l.startsWith("Mencari")) {
+                        Status.line = "Tersambung ke komputer ($base)." + if (Net.viaRemote) " Lewat internet (Tailscale)." else ""
                     }
                 } else {
                     fails++
-                    if (fails >= 2 && Status.line.startsWith("Tersambung")) Status.line = "PC tidak terjangkau."
+                    if (fails >= 2 && Status.line.startsWith("Tersambung")) Status.line = "Komputer tidak terjangkau."
                 }
             } catch (e: Exception) {
                 fails++

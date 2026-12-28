@@ -2,9 +2,9 @@
 
 > Dokumen serah-terima teknis (untuk tim penerus dan Claude di sesi lain). Baca seluruhnya sebelum mengerjakan apa pun.
 > Ringkasan non-teknis untuk tim: `PANDUAN_TIM.md`. Pekerjaan yang ditunda + rancangan rinci: `PEKERJAAN_TERTUNDA.md`.
-> Kondisi per **27 Desember 2026**, versi terakhir **PC 4.3.7 · Android 4.3.7** (4.0–4.3.7 selesai di kode; exe, deb, APK 4.3.7 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
-> 4.2.5–4.3.7 belum diuji di perangkat sungguhan (daftar cek di bagian 9).
-> **Arah 4 "Semua perangkat setara" berjalan sampai 4.3.7 (Bagikan ke sekitar tahap 1–3 selesai; 4.3.3 kotak perangkat + Kotak masuk; 4.3.4 ✓ sudah diunduh + Bersihkan; 4.3.5–4.3.7 lembar kirim baru + perbaikan foto banyak dari Galeri). Tertunda (sengaja): TLS 4.4 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
+> Kondisi per **28 Desember 2026**, versi terakhir **PC 4.3.9 · Android 4.3.9** (4.0–4.3.9 selesai di kode; exe, deb, APK 4.3.9 sudah dibangun di `Rilis`; diuji di emulator, belum di HP sungguhan; bagian 9f–9j).
+> 4.2.5–4.3.9 belum diuji di perangkat sungguhan (daftar cek di bagian 9).
+> **Arah 4 "Semua perangkat setara" berjalan sampai 4.3.9 (Bagikan ke sekitar tahap 1–3 selesai; 4.3.3 kotak perangkat + Kotak masuk; 4.3.4 ✓ sudah diunduh + Bersihkan; 4.3.5–4.3.7 lembar kirim baru + perbaikan foto banyak dari Galeri). Tertunda (sengaja): TLS 4.4 dan perapian dua file besar — `PEKERJAAN_TERTUNDA.md`.**
 
 ---
 
@@ -51,7 +51,7 @@ DropBridge/
 │  ├─ tools/          build_deb.py (.deb dari Windows), make_icon.py, uji otomatis:
 │  │                  test_dbp.py (57 butir, dua server sungguhan), test_share.py (32), test_security.py (26), test_updater.py
 │  └─ app/
-│     ├─ version.py   VERSION = "4.3.7"
+│     ├─ version.py   VERSION = "4.3.9"
 │     ├─ main.py      app FastAPI, memasang semua router; middleware `guard` (hanya LAN, batas ukuran + ruang disk, header keamanan)
 │     ├─ auth.py      PIN, sesi, izin perangkat (trusted.json, rahasia per perangkat), hak send/view/get/full, known_phones()
 │     ├─ config.py    settings (data_dir di AppData / ~/.local/share/DropBridge, config.json)
@@ -168,6 +168,8 @@ Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kiri
 | **4.2.13** | Lembar Kirim › Ganti: ★ Favorit & tepercaya (favorit tetap tampil walau tidak terjangkau → antrean/titip; tepercaya lain hanya bila terjangkau), Di sekitar (belum tepercaya: HP ditanya dulu, laptop sambung), HP tanpa aplikasi; ★ favorit lewat Perangkat › ⋮ atau tahan baris — papan 56 |
 | **4.2.14** | Laptop: tab di dock tengah bawah (pilihan Letak tab Atas/Bawah); Bahasa Ikuti sistem/Indonesia/English untuk web laptop, pesan server, tray, notifikasi, installer. Android hanya naik nomor |
 | **4.2.15** | HP: Bahasa Ikuti HP/Indonesia/English (semua layar, notifikasi, pesan dari laptop); nama otomatis Foto 01/Photo 01; halaman tamu dan halaman unduh APK ikut bahasa browser teman. Laptop hanya naik nomor |
+| **4.3.9** | Web Lihat isi = pola tab File (kotak folder/file, gambar kecil, cari, urutkan, kotak/daftar, jalur, ZIP lewat `/api/peers/zip`); perangkat tepercaya yang siarannya hilang ditanya langsung ke alamat terakhir (komputer tiap 30 dtk, HP saat mencari) — papan 96–97 |
+| **4.3.8** | Istilah komputer/HP; Kirim: alat Antrean selalu tampil (ganti Semua folder); halaman Antrean + Titip ke HP + Menunggu untuk HP ini (`/dbp/1/waiting`, Terima sekarang); pola sama HP + web: status perangkat ini di bawah judul, ⓘ, tampilan kosong, toast ✓, satu ↻, teks ≥12 px, sakelar jelas, 44 px; web selebar 1040 px — papan 83–95 |
 | **4.3.7** | Foto dari Galeri disalin semua dulu baru dikecilkan (Galeri Xiaomi menghapus salinan sementara → 75 jadi 11); pesan jelas bila file sementara hilang; ketuk laptop di Perangkat tidak lagi mencentang HP |
 | **4.3.6** | File gagal disalin ke antrean tidak lagi dilewati diam-diam (coba ulang + "N dari M masuk antrean" + Coba lagi yang gagal, alasan di Salin info masalah); ketuk HP di Perangkat = Kirim dengan HP terpilih |
 | **4.3.5** | Lembar kirim baru (kemajuan, Sembunyikan, Selesai/Kirim lagi, Coba lagi/Titipkan); perbaikan foto banyak dari Galeri terbaca sebagian (gabung ClipData) dan Lainnya… → ketuk HP = jadi tujuan; ↻ cari ulang di Kirim ke; "Menyiapkan N/M"; keterangan Selalu di Terima — papan 78–82 |
@@ -189,7 +191,7 @@ Paket `com.dropbridge.app`, minSdk 21, tanpa AndroidX. Menu: **Perangkat · Kiri
 | **4.1.0** | HP ikut cara baru: naik kelas otomatis dari PIN, tab Perangkat di aplikasi, sambung kode dari HP, kirim sekali ke yang belum dikenal — bagian 9g |
 | **4.0.0** | Semua perangkat setara (PC): dbp/1, Tepercaya/Sekitar, kode 4 angka, Terima/Tolak, antrean laptop; mode tamu & relay dihapus — bagian 9f |
 
-Catatan: 4.2.5–4.3.7 lolos tes otomatis laptop + emulator, belum di perangkat sungguhan (bagian 9).
+Catatan: 4.2.5–4.3.9 lolos tes otomatis laptop + emulator, belum di perangkat sungguhan (bagian 9).
 
 ---
 
@@ -252,7 +254,7 @@ Catatan: 4.2.5–4.3.7 lolos tes otomatis laptop + emulator, belum di perangkat 
 - `git push` + `rilis_github.bat` untuk rilis yang belum diunggah; perbarui semua HP (dari laptop) dan laptop.
 - Cadangkan `Android-App/kunci/dropbridge.keystore` di luar laptop dan serahkan dengan aman bila proyek dioper.
 
-### Daftar cek uji di perangkat (4.2.5 → 4.3.7)
+### Daftar cek uji di perangkat (4.2.5 → 4.3.9)
 1. Buka aplikasi → tab **Perangkat**; hanya yang terjangkau; Kelola perangkat berisi semua Tepercaya (bahkan yang mati).
 2. HP yang dulu masuk dengan PIN → kartu oranye **Laptop perlu disambung ulang** → Sambung ulang → kode cocok di dua layar.
 3. Foto langsung ke folder dokumen; laptop dimatikan → masuk antrean → laptop nyala → terkirim sendiri.
@@ -275,7 +277,9 @@ Catatan: 4.2.5–4.3.7 lolos tes otomatis laptop + emulator, belum di perangkat 
 20. HP (4.3.5): Galeri → pilih 50+ foto → Bagikan → DropBridge → jumlah di atas sama dengan yang dipilih; tombol menunjukkan "Menyiapkan N/M". Kirim ke HP lain → lembar kemajuan → Sembunyikan → pesan "✓ N file terkirim". Matikan Wi-Fi HP tujuan di tengah → Coba lagi / Titipkan. Lainnya… → ketuk HP → jadi tujuan (tidak membuka pemilih file). Terima › Selalu → keterangan ikon notifikasi.
 21. HP (4.3.6): Galeri → 75 foto → Bagikan → DropBridge → kirim ke laptop → semua masuk antrean; bila tidak, pesan "N dari M" muncul → Coba lagi yang gagal → kirim isi Pengaturan › Salin info masalah ke pengembang. Perangkat → ketuk HP → tab Kirim dengan HP itu terpilih.
 22. HP Xiaomi (4.3.7): Galeri → 75 foto → Bagikan → DropBridge → laptop → tombol "Menyiapkan 75/75" lalu "Mengecilkan foto N/75" → 75 masuk antrean dan sampai di laptop. Ulangi ke HP lain. Perangkat → ketuk laptop → di Kirim laptop itu yang tercentang.
-23. Disk laptop hampir penuh (opsional) → pesan "Disk laptop penuh".
+23. HP + komputer (4.3.8): Kirim → alat Antrean selalu ada; antrekan file dari komputer ke HP saat HP mati Wi-Fi → nyalakan Wi-Fi → HP › Antrean › Menunggu untuk HP ini menampilkan file itu → Terima sekarang → file masuk. Cek juga: judul tiap tab "● Nama HP · siap menerima", tab File saat komputer mati → Coba lagi / Lihat Perangkat, Pengaturan › nama HP ✎, tema gelap.
+24. Komputer (4.3.9): Perangkat › komputer lain › Lihat isi → kotak folder, buka folder → gambar kecil foto, Unduh, Unduh semua (ZIP), cari, kotak/daftar. Biarkan 4 perangkat menyala 10 menit → tidak ada yang muncul-hilang di Di sekitar (HP: mode Terima Selalu).
+25. Disk laptop hampir penuh (opsional) → pesan "Disk laptop penuh".
 
 ## Arsip catatan per versi (9b–9j)
 
@@ -357,6 +361,8 @@ Catatan: 4.2.5–4.3.7 lolos tes otomatis laptop + emulator, belum di perangkat 
 - **4.2.14** (papan 57–59): dock = CSS `html:not([data-nav="top"]) .mainnav` di layar ≥700px (localStorage `db_nav`). Bahasa web: `Web/i18n.js` — teks sumber Indonesia di kode jadi kunci; `t('...')` dan `` T`...${x}...` `` (pola `{}`) mencari di kamus `EN`; `translateDom` menerjemahkan HTML statis saat dimuat; pesan `detail` dari server diterjemahkan di `api()`. Pilihan di localStorage `db_lang`; di laptop sendiri juga disimpan ke server (`POST /api/settings/lang`, config `lang`: ""/id/en) untuk tray dan notifikasi (`PC-App/app/i18n.py`, `tr()`). Installer: `[Languages]` en + `installer/Indonesian.isl`, `LanguageDetectionMethod=uilanguage`.
 - **4.2.15** (papan 60): `L.kt` — `L.t("teks")` / `L.f("... {} ...", x)`; kamus `assets/i18n_en.tsv` (kunci = teks Indonesia dengan escape Kotlin; sudah termasuk pesan server dari `Web/i18n.js`). `L.t` juga mengenali pola `{}` dan menerjemahkan isiannya, dipakai untuk teks yang baru diterjemahkan saat tampil: `Status.line` (dibandingkan di `Beat`, `Conn`, `MainActivity`, jadi tetap Indonesia di kode; `Conn.kt`, `Beat.kt`, `Uploader.kt` sengaja tidak dibungkus) dan `e.message` dari laptop (`L.tn`). Pesan yang dikirim ke perangkat lain (`Recv.fail`, `detail` di `HostServer`) tidak diterjemahkan pengirim. Ganti bahasa = Prefs `lang` + layar dibuat ulang lewat `Ui.themeStale`. `FolderPicker.isRoot` menerima "Tanpa folder" dan "No folder". Halaman tamu: kamus `EN_T` di `host.html` (ikut `navigator.language`); halaman APK: `AppShare.page(en)` dari `Accept-Language`.
 - **4.3.0** (papan 61–65): `PC-App/app/share.py` (satu pembagian aktif: draf → aktif → berakhir; mode, kode, batas waktu, pencatat yang mengambil; salinan unggahan di `data/share/<id>`, file dari pemilih jendela tidak disalin), `routes/share.py` (pemilik `/api/share/*` hanya dari laptop ini, penerima `/api/share/nearby|peer`, aplikasi `/dbp/1/share`, browser `/bagi` + `/api/bagi`). Ringkasan ikut `core.me()` → siaran `hello`; `note_hello` menyimpan `share` di daftar Sekitar. Web: kartu di `pageRecv`, dialog `shareDlg`/`shareView`, halaman `Web/bagi.html` (kamus EN sendiri). Uji: `tools/test_share.py` (32). Protokol: `design/protocol.md` 5.6.
+- **4.3.9** (papan 96–97): `Web/app.js openPeerView` ditulis ulang (state `gv`, `renderGv`, `renderGvCrumbs`; memakai kelas `.flist.grid-view` dan `.grid` tab File; lembar `dialog.gv-wide`; satu pilihan kotak/daftar `pref.fileView`). `routes/peers.py` `/zip` meneruskan `/dbp/1/zip`. `peer/core.probe_missing()` dipanggil dari `discovery._announce` tiap 30 dtk: Tepercaya tanpa kabar 35 dtk → GET `/dbp/1/info` ke `addrs[:2]` paralel, id cocok → `note_hello` (port = alamat yang menjawab). Android `DevTiles.scan` menanyai `Recv.mates()` lewat `addr` lalu `ts` (paralel, ≤5 dtk). Tes: test_dbp 59.
+- **4.3.8** (papan 83–95): Android `Ui.meLine()` (status HP ini untuk semua kepala layar), `Ui.info/hintRow` (ⓘ + lembar), `Ui.empty` (pola kosong), `Ui.done` (toast ✓), `Ui.askName` (dipakai Terima + Pengaturan); `Ui.switch` jalur FILL/abu + bulatan putih; `Tokens.TEXT_MUTED` terang #3E4F4B (juga `Web/tokens.css`, `design/tokens.json`). `Waiting.kt` menanyai komputer tepercaya yang terjangkau `GET /dbp/1/waiting` (paling sering 20 dtk; dari `MainActivity.refresh` dan `QueueActivity`); `POST /dbp/1/waiting/kick` = `sendq.kick()`. Badge Antrean = `Queue` + `Titip.all()` + `Waiting.count()`. Istilah diganti lewat skrip (literal string saja, bukan nama variabel/kunci Prefs). Tes: test_dbp 58.
 - **4.3.7** (log pengguna: `FileNotFoundException ×64`, nama `1798383735245.jpg`): Galeri Xiaomi (2306EPN60G, Android 13) membagikan salinan sementara yang dihapusnya cepat. `SendActivity` kini `Queue.add(shrink=false)` untuk semua, lalu `Queue.shrinkItem()`; FileNotFound tidak dicoba ulang dan lembar gagal tanpa Coba lagi. `PeerSendActivity` sama (salin semua → kecilkan). `HostActivity.pickLaptop` mengosongkan `DevTiles.peer`.
 - **4.3.6** (laporan pengguna: 75 foto, 43 masuk antrean): `Queue.add(..., why)` menangkap Throwable dan memberi alasan; `SendActivity.queueAndFinish(folder, only, already)` mencoba ulang yang gagal sekali (jeda 0,6 dtk), lalu `showFailed` (lembar, Coba lagi yang gagal) + `Diag.note` ringkasan jenis galat. `PeerSendActivity` menyalin dengan 2 percobaan + Toast jumlah gagal. `HostActivity.sendPhone()` = `DevTiles.peer` + tab Kirim. Penyebab pasti di HP Honor belum diketahui; tunggu isi Salin info masalah.
 - **4.3.5** (papan 78–82): `PeerSendActivity` tidak lagi memakai AlertDialog; lembar `Ui.sheet` dengan keadaan jalan/selesai/gagal (`busy`/`hidden`: tutup lembar saat jalan = lanjut di latar, selesai = Toast, gagal di latar ke HP tepercaya = sisa otomatis dititipkan). `Peer.sendEach` dapat `onBytes(i, bytes)`. `SendActivity.streamsOf` menggabung EXTRA_STREAM + ClipData (Galeri dengan banyak foto bisa mengirim daftar tak lengkap). `PcPicker.open(onPeer=…)`: dari kotak Lainnya…, ketuk HP = `DevTiles.peer`. `DevTiles.header()` = KIRIM KE + ↻ + "Mencari perangkat…"; web `#kScan`. `ReceiveActivity.modeHint` per mode.

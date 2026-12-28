@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.3.7 · Android 4.3.7**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.3.9 · Android 4.3.9**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -54,6 +54,20 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Lihat isi seperti tab File + perangkat tidak muncul-hilang (PC 4.3.9 · Android 4.3.9)
+
+- Web: lembar **Lihat isi** komputer lain dibuat lebar dengan pola tab File: kotak folder, kotak file (gambar kecil untuk foto), cari, urutkan, kotak/daftar, jalur kembali (Nama › Folder), Unduh per file dan **Unduh semua (ZIP)** (`GET /api/peers/zip`).
+- Perangkat tepercaya yang siarannya tidak terdengar 35 detik ditanya langsung ke alamat terakhirnya (`GET /dbp/1/info`, 2 detik) — di komputer tiap 30 detik (`core.probe_missing`), di HP saat mencari perangkat (`DevTiles.scan`). Siaran UDP sering hilang di router 5 GHz/mesh atau saat HP layar mati, jadi dulu perangkat tampak muncul-hilang. HP dengan Terima "Saat dibuka" tetap hanya terjangkau selama aplikasinya terbuka.
+
+## Tampilan rapi + Antrean terlihat dari HP (PC 4.3.8 · Android 4.3.8)
+
+- Istilah seragam: **komputer** (laptop atau PC) dan **HP** (HP atau tablet), di HP, web, tray, notifikasi.
+- Kirim: alat **Antrean** selalu tampil (angka = semua yang menunggu), menggantikan "Semua folder" (sama dengan tab File).
+- Halaman Antrean di HP punya tiga bagian: dari HP ini ke komputer, titipan ke HP lain, dan **Menunggu untuk HP ini** (file yang antre di komputer untuk HP ini, dengan tombol Terima sekarang). Jalur baru di komputer: `GET /dbp/1/waiting`, `POST /dbp/1/waiting/kick`.
+- Pola tampilan sama di HP dan web: baris di bawah judul = status perangkat ini ("● Nama · siap menerima"), petunjuk 1 baris + ⓘ, tampilan kosong (ikon, judul, satu kalimat, tombol), pesan berhasil "✓ N file terkirim", satu ikon ↻, teks terkecil 12 px dan lebih gelap, sakelar jelas, sasaran ketuk 44 px.
+- HP: tab File langsung "Mencari komputer…" lalu kosong dengan Coba lagi / Lihat Perangkat; Pengaturan diawali nama HP (✎); "Versi beda" di Kirim cukup tanda kecil "● perlu diperbarui"; nama kotak panjang patah di tanda - atau _ (maks 2 baris).
+- Web: semua tab selebar 1040 px; baris "Belum ada perangkat terjangkau" yang mengambang dihapus; "DropBridge 4" → "DropBridge".
 
 ## Foto banyak dari Galeri Xiaomi terkirim semua (PC 4.3.7 · Android 4.3.7)
 

@@ -481,6 +481,97 @@ object Ui {
         android.widget.Toast.makeText(c, L.f("Diperbarui {}", t), android.widget.Toast.LENGTH_SHORT).show()
     }
 
+    /** 4.3.8 (papan 89): baris di bawah judul = status perangkat ini, sama di semua tab. */
+    fun meLine(): CharSequence {
+        val ready = Recv.server != null
+        val lan = Net.lanIps().isNotEmpty()
+        val (st, ok) = when {
+            ready && !lan && Net.tailscaleIp() != null -> L.t("siap menerima · lewat Tailscale") to true
+            ready && !lan -> L.t("belum ada Wi-Fi") to false
+            ready && Recv.timed -> L.f("menerima sampai {}", java.text.SimpleDateFormat("HH.mm", L.locale()).format(java.util.Date(Recv.until))) to true
+            ready -> L.t("siap menerima") to true
+            else -> L.t("menyalakan…") to false
+        }
+        val sp = android.text.SpannableString("● " + Net.deviceName() + " · " + st)
+        sp.setSpan(android.text.style.ForegroundColorSpan(if (ok) OK else PENDING), 0, 1, 0)
+        return sp
+    }
+
+    /** Ganti nama HP ini (tab Terima dan Pengaturan). Ikut dikirim ke komputer dan HP lain lewat siaran berikutnya. */
+    fun askName(a: Activity, done: () -> Unit) {
+        val c: Context = a
+        val box = input(c, L.t("Mis. HP Gudang"), android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS, Net.deviceName())
+        val wrap = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(c, 20), dp(c, 4), dp(c, 20), 0)
+            addView(box, LinearLayout.LayoutParams(MATCH, WRAP))
+        }
+        android.app.AlertDialog.Builder(a).setTitle(L.t("Nama HP ini")).setMessage(L.t("Nama ini yang terlihat di komputer dan HP lain.")).setView(wrap)
+            .setPositiveButton(L.t("Simpan")) { _, _ ->
+                Prefs.devName = box.text.toString().trim().take(40)
+                done()
+            }.setNegativeButton(L.t("Batal"), null).show()
+    }
+
+    /** 4.3.8 (papan 89): tombol ⓘ kecil 44 px; ketuk = lembar penjelasan. */
+    fun info(a: Activity, title: String, body: String): View {
+        val c: Context = a
+        return FrameLayout(c).apply {
+            isClickable = true
+            isFocusable = true
+            contentDescription = L.t("Penjelasan")
+            background = ripple(c, Color.TRANSPARENT, 22)
+            addView(text(c, "i", 14f, true, MUTED).apply {
+                gravity = Gravity.CENTER
+                typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                background = rounded(c, Color.TRANSPARENT, 999, HINT)
+            }, FrameLayout.LayoutParams(dp(c, 28), dp(c, 28), Gravity.CENTER))
+            setOnClickListener {
+                val (d, box) = sheet(a, title)
+                box.addView(text(c, body, 15f, false, INK).apply { setLineSpacing(0f, 1.25f) }, lp(c, t = 8))
+                box.addView(button(c, L.t("Mengerti"), Kind.PRIMARY, 52) { d.dismiss() }, lp(c, t = 16))
+                d.show()
+            }
+        }
+    }
+
+    /** 4.3.8 (papan 89): petunjuk 1 baris + ⓘ. */
+    fun hintRow(a: Activity, hint: String, title: String, body: String): LinearLayout {
+        val c: Context = a
+        return LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(text(c, hint, 13f, false, MUTED), LinearLayout.LayoutParams(0, WRAP, 1f))
+            addView(info(a, title, body), LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)))
+        }
+    }
+
+    /** 4.3.8 (papan 89): pesan berhasil satu pola: toast pendek. */
+    fun done(c: Context, msg: String) {
+        android.widget.Toast.makeText(c.applicationContext, "✓ $msg", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    /** 4.3.8 (papan 83/85): tampilan kosong satu pola: ikon, judul, satu kalimat, tombol. */
+    fun empty(c: Context, icon: Int, title: String, body: String, warn: Boolean = false, actions: List<Pair<String, () -> Unit>> = emptyList()): LinearLayout {
+        val box = card(c).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(c, 18), dp(c, 22), dp(c, 18), dp(c, 22)) }
+        val ic = FrameLayout(c).apply {
+            background = rounded(c, if (warn) WARN_BG else FIELD, 16)
+            addView(IconView(c, icon, if (warn) WARN_TX else ACCENT, 26, 2f), FrameLayout.LayoutParams(dp(c, 26), dp(c, 26), Gravity.CENTER))
+        }
+        box.addView(ic, LinearLayout.LayoutParams(dp(c, 56), dp(c, 56)))
+        box.addView(text(c, title, 16f, true).apply { gravity = Gravity.CENTER }, lp(c, t = 10))
+        if (body.isNotEmpty()) box.addView(text(c, body, 13f, false, MUTED).apply { gravity = Gravity.CENTER }, lp(c, t = 4))
+        if (actions.isNotEmpty()) {
+            val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+            actions.forEachIndexed { i, (label, go) ->
+                row.addView(button(c, label, if (i == actions.lastIndex) Kind.PRIMARY else Kind.OUTLINE, 44) { go() },
+                    LinearLayout.LayoutParams(WRAP, dp(c, 44)).apply { if (i > 0) leftMargin = dp(c, 8) })
+            }
+            box.addView(row, lp(c, t = 12))
+        }
+        return box
+    }
+
     fun dp(c: Context, v: Int): Int = (v * c.resources.displayMetrics.density + 0.5f).toInt()
 
     fun lp(c: Context, w: Int = MATCH, h: Int = WRAP, l: Int = 0, t: Int = 0, r: Int = 0, b: Int = 0, weight: Float = 0f): LinearLayout.LayoutParams =
@@ -815,7 +906,7 @@ object Ui {
                 minWidth = dp(c, 20)
             }, FrameLayout.LayoutParams(WRAP, dp(c, 20), Gravity.TOP or Gravity.END))
             col.addView(box, LinearLayout.LayoutParams(dp(c, 56), dp(c, 46)))
-            col.addView(text(c, t.label, 11f, true, MUTED).apply { gravity = Gravity.CENTER; maxLines = 2 }, lp(c, MATCH, WRAP, t = 6))
+            col.addView(text(c, t.label, 12f, true, INK).apply { gravity = Gravity.CENTER; maxLines = 2 }, lp(c, MATCH, WRAP, t = 6))
             row.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
         }
         return row
@@ -897,8 +988,10 @@ object Ui {
             contentDescription = label
             if (Build.VERSION.SDK_INT >= 23) {
                 val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-                thumbTintList = ColorStateList(states, intArrayOf(ACCENT, CARD))
-                trackTintList = ColorStateList(states, intArrayOf(SOFT, LINE2))
+                // 4.3.8 (papan 83): jalur penuh teal = nyala, abu-abu = mati; bulatan selalu putih
+                thumbTintList = ColorStateList(states, intArrayOf(WHITE, WHITE))
+                trackTintList = ColorStateList(states, intArrayOf(FILL, if (dark) Color.parseColor("#3A4D48") else Color.parseColor("#C9D4D1")))
+                trackTintMode = android.graphics.PorterDuff.Mode.SRC
             }
             setOnCheckedChangeListener { _, v -> change(v) }
         }

@@ -47,6 +47,8 @@ class ReceiveActivity : Activity() {
     private var recentSig = ""
     private lateinit var modeBox: LinearLayout
     private lateinit var modeHint: android.widget.TextView
+    private lateinit var modeInfo: FrameLayout
+    private var scrRef: Screen? = null
     private lateinit var timedBox: LinearLayout
     private var modeSig = ""
     private var timedLeft: TextView? = null
@@ -69,6 +71,7 @@ class ReceiveActivity : Activity() {
             me0?.root?.postDelayed({ refresh(); me0?.spin(false); Ui.updated(this) }, 1200)
         })
         me0 = scr
+        scrRef = scr
         builtDark = Ui.dark
         val col = scr.content
 
@@ -88,16 +91,18 @@ class ReceiveActivity : Activity() {
             setOnClickListener { askName() }
         }
         tc.addView(meName)
-        meState = Ui.text(c, "", 13f, true, Ui.OK)
+        meState = Ui.text(c, "", 13f, true, Ui.OK).apply { visibility = View.GONE }  // 4.3.8: status pindah ke bawah judul
         tc.addView(meState)
         top.addView(tc, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         me.addView(top)
         // 4.2.7: "ada yang mau kirim ke saya" → di sini jawabannya (papan 39)
-        meHint = Ui.text(c, "", 13f, false, Ui.DEEP).apply {
-            background = Ui.rounded(c, Ui.SOFT, 10)
-            setPadding(Ui.dp(c, 11), Ui.dp(c, 9), Ui.dp(c, 11), Ui.dp(c, 9))
-        }
-        me.addView(meHint, Ui.lp(c, t = 10))
+        // 4.3.8 (papan 91): petunjuk 1 baris + ⓘ
+        meHint = Ui.text(c, "", 13f, false, Ui.MUTED)
+        val mhRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        mhRow.addView(meHint, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        mhRow.addView(Ui.info(this, L.t("Cara dikirimi"), L.t("Dari HP/komputer beraplikasi: pengirim cukup buka Kirim lalu ketuk kotak HP ini. Tidak perlu apa-apa di sini.\n\nDari HP tanpa aplikasi: pakai Terima dari HP tanpa aplikasi (QR) di bawah.")),
+            LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)))
+        me.addView(mhRow, Ui.lp(c, t = 6))
         val uRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         uRow.addView(Ui.text(c, L.t("Dari yang belum dikenal"), 13f, false, Ui.MUTED), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
         segBox = LinearLayout(c).apply {
@@ -113,8 +118,12 @@ class ReceiveActivity : Activity() {
             setPadding(Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3), Ui.dp(c, 3))
         }
         me.addView(modeBox, Ui.lp(c, t = 6))
-        modeHint = Ui.text(c, "", 12f, false, Ui.MUTED)
-        me.addView(modeHint, Ui.lp(c, t = 6))
+        modeHint = Ui.text(c, "", 13f, false, Ui.MUTED)
+        val mdRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        mdRow.addView(modeHint, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        modeInfo = FrameLayout(c)
+        mdRow.addView(modeInfo, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)))
+        me.addView(mdRow, Ui.lp(c, t = 4))
         col.addView(me, Ui.lp(c, b = 10))
         timedBox = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         col.addView(timedBox)
@@ -170,15 +179,18 @@ class ReceiveActivity : Activity() {
                 }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
             }
             // 4.3.5 (papan 82): jelaskan ikon di notifikasi
+            // 4.3.8 (papan 91): 1 baris; penjelasan panjang di ⓘ
             modeHint.text = when (m) {
-                "always" -> L.t("Selalu = ada ikon kecil DropBridge di notifikasi. Itu wajib dari Android supaya HP tetap bisa dikirimi saat aplikasi ditutup; tidak berbunyi. Ingin ikonnya hilang? Tahan notifikasi → matikan \"Siap menerima\". Penerimaan tetap jalan.")
-                "timed" -> L.t("10 menit cocok saat menunggu kiriman sebentar. Ikon di notifikasi hanya selama 10 menit itu.")
-                else -> L.t("Saat dibuka = tanpa ikon di notifikasi, tapi HP hanya bisa dikirimi selama aplikasi terbuka.")
+                "always" -> L.t("Ada ikon kecil di notifikasi, tanpa bunyi.")
+                "timed" -> L.t("Ikon di notifikasi hanya selama 10 menit.")
+                else -> L.t("Tanpa ikon; hanya menerima selama aplikasi dibuka.")
             }
-            modeHint.setTextColor(if (m == "always") Ui.INK else Ui.MUTED)
-            modeHint.background = if (m == "always") Ui.rounded(c, Ui.SOFT, 12) else null
-            val hp = if (m == "always") Ui.dp(c, 12) else 0
-            modeHint.setPadding(hp, hp * 3 / 4, hp, hp * 3 / 4)
+            modeInfo.removeAllViews()
+            modeInfo.addView(Ui.info(this, if (m == "always") L.t("Kenapa ada ikon di notifikasi?") else L.t("Terima walau aplikasi ditutup"), when (m) {
+                "always" -> L.t("Android mewajibkannya supaya HP tetap bisa dikirimi saat aplikasi ditutup. Tidak berbunyi.\n\nIngin ikonnya hilang? Tahan notifikasi → matikan \"Siap menerima\". Penerimaan tetap jalan.")
+                "timed" -> L.t("10 menit cocok saat menunggu kiriman sebentar. Ikon di notifikasi hanya selama 10 menit itu; tambah waktu atau hentikan dari notifikasinya.")
+                else -> L.t("Saat dibuka = tanpa ikon di notifikasi, tapi HP hanya bisa dikirimi selama aplikasi terbuka.")
+            }), FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
             timedBox.removeAllViews(); timedLeft = null
             if (m == "timed") {
                 val b = LinearLayout(c).apply {
@@ -333,25 +345,14 @@ class ReceiveActivity : Activity() {
         catch (e: Exception) { Toast.makeText(this, L.t("Buka aplikasi File, folder Download › DropBridge"), Toast.LENGTH_LONG).show() }
     }
 
-    /** Ganti nama HP ini: satu-satunya tempat (4.2.3). Ikut dikirim ke laptop. */
-    private fun askName() {
-        val c: Context = this
-        val box = Ui.input(c, L.t("Mis. HP Gudang"), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, Net.deviceName())
-        val wrap = LinearLayout(c).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(Ui.dp(c, 20), Ui.dp(c, 4), Ui.dp(c, 20), 0)
-            addView(box, LinearLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
-        }
-        AlertDialog.Builder(this).setTitle(L.t("Nama HP ini")).setMessage(L.t("Nama ini yang terlihat di laptop dan HP lain.")).setView(wrap)
-            .setPositiveButton(L.t("Simpan")) { _, _ ->
-                Prefs.devName = box.text.toString().trim().take(40)
-                refresh()  // laptop/HP lain membaca nama baru dari siaran DropBridge berikutnya
-            }.setNegativeButton(L.t("Batal"), null).show()
-    }
+    /** Ganti nama HP ini (4.3.8: juga dari Pengaturan, lewat Ui.askName). */
+    private fun askName() = Ui.askName(this) { refresh() }
 
     private fun refresh() {
         val nm = Net.deviceName() + "  ✎"
-        meHint.text = L.f("Mau dikirimi dari HP/laptop beraplikasi? Pengirim cukup buka Kirim lalu pilih {}. Tanpa aplikasi: pakai QR di bawah.", Net.deviceName())
+        meHint.text = L.f("Pengirim cukup memilih {} di Kirim.", Net.deviceName())
+        val ml = Ui.meLine()
+        if (scrRef?.subtitle?.text?.toString() != ml.toString()) scrRef?.subtitle?.let { it.text = ml; it.visibility = View.VISIBLE }
         if (meName.text.toString() != nm) { meName.text = nm; meName.contentDescription = L.f("Nama HP ini: {}. Ketuk untuk mengganti", Net.deviceName()) }
         val ready = Recv.server != null
         val lan = Net.lanIps().isNotEmpty()

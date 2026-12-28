@@ -375,7 +375,7 @@ class LocalStorage:
         src = self._folder_dir(name)
         new = self._clean_part(new_raw)
         if not new or "/" in (new_raw or "").strip("/") or "\\" in (new_raw or ""):
-            raise StorageError("Nama baru tidak boleh berisi / . Untuk memindah folder, pakai File Explorer di PC.")
+            raise StorageError("Nama baru tidak boleh berisi / . Untuk memindah folder, pakai File Explorer di komputer.")
         parent = name.rsplit("/", 1)[0] if "/" in name else ""
         old = name.rsplit("/", 1)[-1]
         if new == old:

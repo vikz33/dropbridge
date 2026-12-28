@@ -148,7 +148,7 @@ object Downloaded {
                     setColor(if (st == State.OK) Ui.OK else Tokens.WARNING)
                     setStroke(Ui.dp(c, 2), Ui.CARD)
                 }
-                contentDescription = if (st == State.OK) L.t("Sudah di HP") else L.t("Ada versi baru di laptop")
+                contentDescription = if (st == State.OK) L.t("Sudah di HP") else L.t("Ada versi baru di komputer")
                 addView(IconView(c, if (st == State.OK) Icon.CHECK else Icon.DOWN, Ui.WHITE, 12, 2.8f), FrameLayout.LayoutParams(Ui.dp(c, 12), Ui.dp(c, 12), Gravity.CENTER))
                 minimumWidth = px
             }

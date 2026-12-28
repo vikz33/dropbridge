@@ -204,7 +204,8 @@
     renderRouteRow();
   }
 
-  const pcLabel = () => (isOnPc ? t('PC ini') : (pcName || 'PC'));
+  let myName = '';  // nama perangkat browser ini (dari /api/session)
+  const pcLabel = () => (isOnPc ? t('Komputer ini') : (pcName || t('Komputer')));
 
   // Baris status di bawah judul: koneksi + jumlah perangkat
   function renderStatus() {
@@ -212,11 +213,12 @@
     if (!online) { st.textContent = t('Terputus dari ') + pcLabel() + t(' · cek Wi-Fi'); return; }
     const n = devInfo.phones != null ? devInfo.phones : (devInfo.online || 0);
     // Jalur sambungan: Wi-Fi/hotspot yang sama (tanpa internet) atau Tailscale (lewat internet)
-    st.textContent = isOnPc ? (n ? T`${n} HP terhubung` : t('Siap menerima di Wi-Fi ini')) : T`Terhubung ke ${pcLabel()}` + (via === 'tailscale' ? t(' · lewat internet (Tailscale)') : t(' · Wi-Fi lokal, tanpa internet'));
+    // 4.3.8 (papan 89): di komputer ini = status perangkat ini ("Nama · siap menerima"), sama dengan HP
+    st.textContent = isOnPc ? (pcName ? pcName + ' · ' : '') + t('siap menerima') + (n ? ' · ' + T`${n} HP terhubung` : '') : T`Terhubung ke ${pcLabel()}` + (via === 'tailscale' ? t(' · lewat internet (Tailscale)') : t(' · Wi-Fi lokal, tanpa internet'));
   }
 
   function setTitle() {
-    const where = isOnPc ? t('PC ini') : pcLabel();
+    const where = isOnPc ? t('Komputer ini') : pcLabel();
     const page = route.type === 'recv' ? t('Terima') : route.type === 'kirim' ? t('Kirim') : route.type === 'send' ? t('Kirim ke ') + where : route.type === 'more' ? (route.name === 'kelola' ? t('Kelola perangkat') : t('Perangkat')) : route.type === 'welcome' ? t('Selamat datang') : t('File di ') + where;
     $('#pageTitle').textContent = page;
     document.title = page + ' · DropBridge';
@@ -259,7 +261,7 @@
         src: '/api/qr?pin=1&i=' + qrIdx + '&t=' + Date.now(),
       });
       const qrBox = el('div', { class: 'addr-qrbox' }, img,
-        el('div', { class: 'addr-qrcap', text: isOnPc ? t('Scan dengan kamera HP: langsung terbuka dan masuk, tanpa mengetik PIN.') : t('Teman scan QR ini, lalu masukkan PIN dari layar PC.') }));
+        el('div', { class: 'addr-qrcap', text: isOnPc ? t('Scan dengan kamera HP: langsung terbuka dan masuk, tanpa mengetik PIN.') : t('Teman scan QR ini, lalu masukkan PIN dari layar komputer.') }));
       img.addEventListener('error', () => { qrBox.hidden = true; });
       box.append(
         el('div', { class: 'addr-wrap' },
@@ -843,7 +845,7 @@
   }
 
   async function removeFile(f) {
-    if (!confirm(T`Hapus "${f.name}" dari PC?\n\nFile dipindah ke Recycle Bin / Tempat Sampah di PC, jadi masih bisa dikembalikan dari sana.`)) return;
+    if (!confirm(T`Hapus "${f.name}" dari komputer?\n\nFile dipindah ke Recycle Bin / Tempat Sampah di komputer, jadi masih bisa dikembalikan dari sana.`)) return;
     try {
       const r = await api('/api/files/' + enc(f.name) + '?folder=' + enc(curFolder()), { method: 'DELETE' });
       toast('File dipindah ke ' + (r.trash || t('Tempat Sampah')));
@@ -881,7 +883,7 @@
     if (childrenOf(name).length) { toast('Folder ini berisi subfolder. Hapus subfoldernya dulu.', 'err'); return; }
     let count = files.length;
     for (let attempt = 0; attempt < 3; attempt++) {
-      const ok = confirm(T`Hapus folder "${pathLabel(name)}" beserta ${count} file di dalamnya dari PC?\n\nFolder dipindah ke Recycle Bin / Tempat Sampah di PC, jadi masih bisa dikembalikan dari sana.`);
+      const ok = confirm(T`Hapus folder "${pathLabel(name)}" beserta ${count} file di dalamnya dari komputer?\n\nFolder dipindah ke Recycle Bin / Tempat Sampah di komputer, jadi masih bisa dikembalikan dari sana.`);
       if (!ok) return;
       try {
         const r = await api('/api/folders/' + encPath(name) + '?expect=' + count, { method: 'DELETE' });
@@ -1115,6 +1117,7 @@
       batch.folder = job.folder;
       renderSum();
       const r = await uploadOne(job);
+      if (r === 'ok') batch.ok = (batch.ok || 0) + 1;
       if (r === 'ok' || r === 'fail') { batch.done++; renderSum(); }
       if (r === 'auth') {
         // Sesi habis: simpan sisa antrean, minta login, lalu lanjut sendiri setelah masuk.
@@ -1131,6 +1134,8 @@
     uploading = false;
     $('#upNote').hidden = true;
     renderSum();
+    // 4.3.8 (papan 89): berhasil = toast pendek satu pola, sama dengan HP
+    if (batch.ok) { toast('✓ ' + T`${batch.ok} file terkirim`, 'ok'); batch.ok = 0; }
     if (!queue.length) { batch.total = batch.done = 0; }
     if (loggedIn) refresh();
   }
@@ -1187,7 +1192,7 @@
       xhr.setRequestHeader('Content-Type', 'application/octet-stream');
       const t0 = performance.now();
       let tSent = 0, lastT = 0, lastB = 0, speed = 0;
-      xhr.upload.onload = () => { tSent = performance.now(); state.textContent = to.t === 'peer' ? T`Mengirim ke ${to.name}...` : t('Terkirim, menunggu PC menyimpan...'); };
+      xhr.upload.onload = () => { tSent = performance.now(); state.textContent = to.t === 'peer' ? T`Mengirim ke ${to.name}...` : t('Terkirim, menunggu komputer menyimpan...'); };
       xhr.upload.onprogress = (e) => {
         if (!e.lengthComputable || tSent) return;
         const pct = Math.round((e.loaded / e.total) * 100);
@@ -1314,7 +1319,7 @@
       enqueue(e.dataTransfer.files, route.type === 'folder' ? route.name : route.type === 'root' ? '' : undefined);
       return;
     }
-    if (route.type === 'recv') { toast('Untuk mengirim, buka tab Kirim. Untuk menyimpan di laptop ini, buka tab File.'); return; }
+    if (route.type === 'recv') { toast('Untuk mengirim, buka tab Kirim. Untuk menyimpan di komputer ini, buka tab File.'); return; }
     enqueue(e.dataTransfer.files);
   });
 
@@ -1412,7 +1417,7 @@
     $('#clipHead').hidden = !full;
     $('#clipList').hidden = !full;
     $('#clipLocked').hidden = full;
-    $('#clipSendLabel').textContent = textStage ? t('Pilih tujuan') : isOnPc ? t('Kirim') : t('Kirim ke laptop');
+    $('#clipSendLabel').textContent = textStage ? t('Pilih tujuan') : isOnPc ? t('Kirim') : t('Kirim ke komputer');
     $('#clipPaste').hidden = !(navigator.clipboard && navigator.clipboard.readText && window.isSecureContext);
     $('#textDlg').showModal();
     if (full) loadClips().catch(() => {});
@@ -1439,7 +1444,7 @@
     try {
       await api('/api/clips', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ text, source: deviceKind }) });
       ta.value = '';
-      toast(isOnPc ? t('Teks tersimpan, bisa disalin dari HP') : t('Teks terkirim ke laptop'));
+      toast(isOnPc ? t('Teks tersimpan, bisa disalin dari HP') : t('Teks terkirim ke komputer'));
       if (myRole === 'full') await loadClips();
     } catch (err) { toast(err.message, 'err'); }
   });
@@ -1669,7 +1674,7 @@
     for (const box of $$('[data-apk]')) {
       box.replaceChildren();
       if (!android.available) {
-        box.append(el('p', { class: 'muted small', text: t('APK belum ada di PC ini. Bangun dengan build_apk.bat, atau pakai DropBridge lewat browser HP.') }));
+        box.append(el('p', { class: 'muted small', text: t('APK belum ada di komputer ini. Bangun dengan build_apk.bat, atau pakai DropBridge lewat browser HP.') }));
         continue;
       }
       const name = `DropBridge-${android.version}.apk`;
@@ -1677,13 +1682,13 @@
       if (isOnPc && urls.length) {
         const img = el('img', { class: 'addr-qr', width: 168, height: 168, alt: t('Kode QR untuk mengunduh aplikasi Android'), src: '/api/qr?apk=1&i=' + qrIdx + '&t=' + Date.now() });
         box.append(el('div', { class: 'addr-wrap' },
-          el('div', { class: 'addr-qrbox' }, img, el('div', { class: 'addr-qrcap', text: t('Scan dengan kamera HP untuk mengunduh APK dari laptop ini, tanpa Play Store.') })),
+          el('div', { class: 'addr-qrbox' }, img, el('div', { class: 'addr-qrcap', text: t('Scan dengan kamera HP untuk mengunduh APK dari komputer ini, tanpa Play Store.') })),
           el('div', { class: 'addr-side' },
             el('b', { text: T`DropBridge ${android.version} untuk Android` }),
-            el('p', { class: 'muted small', text: t('Versinya selalu cocok dengan DropBridge di laptop ini. Di HP, izinkan "Instal aplikasi tak dikenal" untuk browser, sekali saja.') }),
+            el('p', { class: 'muted small', text: t('Versinya selalu cocok dengan DropBridge di komputer ini. Di HP, izinkan "Instal aplikasi tak dikenal" untuk browser, sekali saja.') }),
             dl)));
       } else {
-        box.append(el('p', { class: 'muted small', text: t('Untuk Foto langsung, antrean saat PC tak terjangkau, dan kirim di latar belakang.') }), dl);
+        box.append(el('p', { class: 'muted small', text: t('Untuk Foto langsung, antrean saat komputer tak terjangkau, dan kirim di latar belakang.') }), dl);
       }
     }
   }
@@ -1730,15 +1735,15 @@
   // Urutan sama di semua tempat: Perangkat ini, Laptop ini + Bagikan (hanya di laptop), Tentang, Keluar (tidak di laptop).
   function renderSettings() {
     const onPc = isOnPc;
-    $('#setSub').textContent = onPc ? (pcInfo.name || t('Laptop ini')) : (myName || (deviceKind === 'hp' ? t('HP ini') : t('Perangkat ini')));
-    $('#nameLabel').textContent = onPc ? t('Nama laptop') : t('Nama perangkat');
-    $('#nameSub').textContent = onPc ? t('Terlihat di HP saat memilih tujuan') : t('Terlihat di laptop saat minta izin');
+    $('#setSub').textContent = onPc ? (pcInfo.name || t('Komputer ini')) : (myName || (deviceKind === 'hp' ? t('HP ini') : t('Perangkat ini')));
+    $('#nameLabel').textContent = onPc ? t('Nama komputer') : t('Nama perangkat');
+    $('#nameSub').textContent = onPc ? t('Terlihat di HP saat memilih tujuan') : t('Terlihat di komputer saat minta izin');
     $('#renameBtn').hidden = onPc; // nama laptop = nama komputer; diubah dari pengaturan sistem
     $('#myName').textContent = myName || t('Belum diberi nama');
     $('#themeSys').textContent = deviceKind === 'hp' ? t('Ikuti HP') : t('Ikuti sistem');
     $('#langSys').textContent = deviceKind === 'hp' ? t('Ikuti HP') : t('Ikuti sistem');
     $('#pcSet').hidden = !myLocal;
-    $('#verName').textContent = onPc ? 'DropBridge PC' : t('Laptop · ') + (pcInfo.name || pcLabel());
+    $('#verName').textContent = onPc ? 'DropBridge komputer' : t('Komputer · ') + (pcInfo.name || pcLabel());
     const addr = pcInfo.url ? pcInfo.url.replace(/^https?:\/\//, '') : '';
     $('#verSub').textContent = [pcInfo.os, addr].filter(Boolean).join(' · ');
     $('#verNum').textContent = pcInfo.version;
@@ -1751,7 +1756,7 @@
     renderUpdate();
     if (myLocal) loadUpdate(false);
     $('#logout').hidden = onPc;
-    $('#logout').textContent = t('Keluar dari ') + (pcInfo.name || t('laptop'));
+    $('#logout').textContent = t('Keluar dari ') + (pcInfo.name || t('komputer'));
   }
   $('#setBtn').addEventListener('click', () => { renderSettings(); $('#setDlg').showModal(); if (myLocal && !updBusy()) loadUpdate('quiet'); });
   $('#setClose').addEventListener('click', () => $('#setDlg').close());
@@ -1767,7 +1772,7 @@
     catch (err) { toast(err.message, 'err'); }
   });
   $('#dataBtn').addEventListener('click', async () => {
-    try { await api('/api/storage/open-data', { method: 'POST' }); toast('Folder data dibuka di laptop'); }
+    try { await api('/api/storage/open-data', { method: 'POST' }); toast('Folder data dibuka di komputer'); }
     catch (err) { toast(err.message, 'err'); }
   });
 
@@ -1831,7 +1836,7 @@
     else if (upd.state === 'verifying') msg = t('Memeriksa keutuhan file (SHA-256)…');
     else if (upd.state === 'waiting') msg = t('Menunggu kiriman yang sedang berjalan selesai. Pembaruan mulai sendiri setelahnya.');
     else if (upd.state === 'installing') msg = upd.platform === 'linux'
-      ? t('Memasang… masukkan kata sandi laptop bila diminta. DropBridge akan tertutup lalu terbuka lagi.')
+      ? t('Memasang… masukkan kata sandi komputer bila diminta. DropBridge akan tertutup lalu terbuka lagi.')
       : t('Memasang… izinkan administrator bila diminta. DropBridge akan tertutup lalu terbuka lagi.');
     $('#updMsg').textContent = msg;
     $('#updMsg').hidden = !msg;
@@ -1907,7 +1912,7 @@
       else if (route.type === 'recv') { recvSig = ''; await loadRecv(); renderRecvMe(); }       // Terima: Baru masuk
       else if (route.type === 'send') { foldersSig = ''; await refresh(); await loadInfo(); }  // Kirim (HP browser): sambungan + folder
       else { foldersSig = filesSig = ''; await refresh(); }                                     // File
-      toast(route.type === 'send' && !online ? t('Laptop tidak terjangkau') : t('Diperbarui ') + now(), route.type === 'send' && !online ? 'err' : '');
+      toast(route.type === 'send' && !online ? t('Komputer tidak terjangkau') : t('Diperbarui ') + now(), route.type === 'send' && !online ? 'err' : '');
     } catch (err) { toast(err.message, 'err'); }
     finally { setTimeout(() => b.classList.remove('spin'), 400); }
   });
@@ -1938,8 +1943,8 @@
     $('#routeRow').hidden = false;
     $('#routeBtn').hidden = !lap;
     const phone = lap && tgt.t === 'phone';
-    $('#routeCap').textContent = !lap ? t('KE PC') : phone ? t('KE HP') : t('KE');
-    $('#routeName').textContent = !lap ? (pcInfo.name || pcLabel()) : tgt.t === 'self' ? t('Laptop ini') : tgt.name;
+    $('#routeCap').textContent = !lap ? t('KE KOMPUTER') : phone ? t('KE HP') : t('KE');
+    $('#routeName').textContent = !lap ? (pcInfo.name || pcLabel()) : tgt.t === 'self' ? t('Komputer ini') : tgt.name;
     $('#routeOs').textContent = !lap ? (pcInfo.os ? ' · ' + pcInfo.os : '') : tgt.t === 'self' ? (pcInfo.os ? ' · ' + pcInfo.os : '') : tgt.t === 'peer' ? (tgt.os ? ' · ' + osName(tgt.os) : '') : (tgt.app ? t(' · aplikasi') : t(' · browser'));
     $('#routeSub').textContent = !lap ? '' : tgt.t === 'self' ? shortPath(storageDir || '') : tgt.t === 'peer' ? t('File disimpan di ') + tgt.name : (tgt.app ? t('Tersimpan di Download/DropBridge di HP') : t('Muncul kartu Unduh di browser HP itu'));
     $('#routeSub').hidden = !lap;
@@ -1991,7 +1996,7 @@
   }
 
   function renderTargets() {
-    const laps = [tgtRow({ icon: LAP_IC, title: t('Laptop ini') + (pcInfo.os ? ' · ' + pcInfo.os : ''), sub: t('Simpan di ') + (shortPath(storageDir || '') || 'Documents › DropBridge'), sel: tgt.t === 'self', onclick: () => { setTgt({ t: 'self' }); $('#tgtDlg').close(); } })];
+    const laps = [tgtRow({ icon: LAP_IC, title: t('Komputer ini') + (pcInfo.os ? ' · ' + pcInfo.os : ''), sub: t('Simpan di ') + (shortPath(storageDir || '') || 'Documents › DropBridge'), sel: tgt.t === 'self', onclick: () => { setTgt({ t: 'self' }); $('#tgtDlg').close(); } })];
     for (const p of hubPeers.filter((x) => x.kind !== 'phone')) {
       const name = p.name;
       const sel = tgt.t === 'peer' && tgt.id === p.id;
@@ -2001,7 +2006,7 @@
       laps.push(tgtRow({ icon: p.kind === 'phone' ? HP_IC : LAP_IC, phone: p.kind === 'phone', app: true, title: name + (p.os ? ' · ' + osName(p.os) : ''), sub, warn: !p.paired, sel, onclick: go,
         action: p.paired ? '' : el('button', { type: 'button', class: 'btn small', text: t('Sambungkan'), onclick: () => startPair(p) }) }));
     }
-    if (!hubPeers.some((x) => x.kind !== 'phone')) laps.push(el('li', { class: 'muted small tgt-empty', text: t('Belum ada laptop lain dengan DropBridge 4 di Wi-Fi ini.') }));
+    if (!hubPeers.some((x) => x.kind !== 'phone')) laps.push(el('li', { class: 'muted small tgt-empty', text: t('Belum ada komputer lain dengan DropBridge di Wi-Fi ini.') }));
     $('#tgtLaps').replaceChildren(...laps);
     const phones = tgtPhones.map((h) => tgtRow({
       icon: HP_IC, phone: true, app: !!h.app, title: h.name,
@@ -2102,7 +2107,7 @@
     obSig = sig;
     $('#obCard').hidden = !items.length;
     if (!items.length) return;
-    $('#obTitle').textContent = T`Ada ${items.length} file dari ${items[0].from || 'laptop'}`;
+    $('#obTitle').textContent = T`Ada ${items.length} file dari ${items[0].from || 'komputer'}`;
     $('#obList').replaceChildren(...items.map((i) => el('li', {},
       el('span', { class: 'sent-name' }, i.name, el('span', { class: 'muted', text: ' · ' + fmtSize(i.size) })),
       el('a', { class: 'btn soft small', href: '/api/outbox/' + i.id + '/file?mark=1', download: i.name, text: t('Unduh'), onclick: () => setTimeout(() => { obSig = ''; loadOutbox(); }, 4000) }))));
@@ -2128,7 +2133,6 @@
   $('#inClose').addEventListener('click', () => { $('#inBanner').hidden = true; });
 
   // ---------- Identitas perangkat ----------
-  let myName = '';
   let myLocal = false;
   let myRole = 'full';
 
@@ -2206,7 +2210,7 @@
     catch (err) { toast(err.message, 'err'); }
   }
   // Laptop tamu: tiga tingkat hak dalam satu pilihan
-  const rolePicker = (v, done) => el('div', { class: 'seg seg-text role-pick', role: 'group', 'aria-label': t('Hak laptop tamu') },
+  const rolePicker = (v, done) => el('div', { class: 'seg seg-text role-pick', role: 'group', 'aria-label': t('Hak komputer tamu') },
     ...GUEST_ROLES.map((r) => el('button', { type: 'button', text: roleName(r), 'aria-pressed': String(v.role === r), onclick: () => { if (v.role !== r) setRole(v, r, done); } })));
 
   // 4.2.4: satu daftar Perangkat (Tepercaya lewat aplikasi + HP/browser lewat PIN). Ambil data lalu gambar ulang.
@@ -2246,10 +2250,12 @@
   function renderHub() {
     const act = hubDevs.filter((v) => !v.local && !v.pending && v.online).length + hubPeers.filter((p) => p.paired && p.here).length;
     const pend = hubDevs.filter((v) => v.pending).length;
+    // 4.3.8 (papan 88): tanpa baris "Belum ada perangkat terjangkau" yang mengambang; kosong = pola kosong di daftar
     $('#hubSum').textContent = [
-      act ? T`${act} perangkat terjangkau` : t('Belum ada perangkat terjangkau'),
+      act ? T`${act} perangkat terjangkau` : '',
       pend ? T`${pend} menunggu izin` : '',
     ].filter(Boolean).join(' · ');
+    $('#hubSum').hidden = !$('#hubSum').textContent;
     renderPendingCards();
   }
 
@@ -2360,7 +2366,7 @@
     const g = list.find((x) => x.name === inSel);
     if (!list.length) {
       $('#recvList').replaceChildren(el('div', { class: 'inbox-empty' }, el('b', { text: t('Belum ada kiriman') }),
-        el('p', { class: 'muted small', text: T`Yang dikirim ke laptop ini dan yang dibagikan di sekitar akan muncul di sini. Pengirim cukup buka Kirim lalu ketuk ${pcInfo.name || t('laptop ini')}.` })));
+        el('p', { class: 'muted small', text: T`Yang dikirim ke komputer ini dan yang dibagikan di sekitar akan muncul di sini. Pengirim cukup buka Kirim lalu ketuk ${pcInfo.name || t('komputer ini')}.` })));
       return;
     }
     if (!g) { $('#recvList').replaceChildren(el('p', { class: 'muted small', text: t('Ketuk kotak = lihat kiriman dari perangkat itu. ● = baru.') })); return; }
@@ -2403,7 +2409,7 @@
     if (lapMode()) { try { tgtPhones = (await api('/api/outbox/phones')).phones || []; } catch { /* tanpa HP PIN */ } }
   }
   function renderRecvMe() {
-    $('#recvName').textContent = (peerData.me && peerData.me.name) || pcInfo.name || t('Laptop ini');
+    $('#recvName').textContent = (peerData.me && peerData.me.name) || pcInfo.name || t('Komputer ini');
     $('#recvHintName').textContent = $('#recvName').textContent;
     $('#recvAddr').textContent = [pcInfo.os, pcInfo.url ? pcInfo.url.replace(/^https?:\/\//, '') : ''].filter(Boolean).join(' · ');
     $('#recvDir').textContent = storageDir ? shortPath(storageDir) : 'Documents › DropBridge';
@@ -2711,10 +2717,10 @@
     // Kartu tujuan: hanya yang dipilih
     const tIc = el('span', { class: 'tgt-ic' + (sel && sel.phone ? ' phone' : '') }); tIc.innerHTML = sel && sel.phone ? HP_IC : LAP_IC;
     $('#kTgt').replaceChildren(sel
-      ? el('div', { class: 'k-tgt-row' }, tIc, el('span', { class: 'hd-tx' }, el('span', { class: 'cap', text: sel.phone ? t('KE HP') : t('KE LAPTOP') }),
+      ? el('div', { class: 'k-tgt-row' }, tIc, el('span', { class: 'hd-tx' }, el('span', { class: 'cap', text: sel.phone ? t('KE HP') : t('KE KOMPUTER') }),
           el('b', { text: sel.name }), el('small', { class: 'muted', text: sel.sub })),
           el('span', { class: 'kchip ' + (sel.paired ? 'ok' : 'warn'), text: sel.paired ? t('Tepercaya') : t('Ditanya dulu') }))
-      : el('p', { class: 'muted small', text: t('Tidak ada perangkat DropBridge lain di Wi-Fi ini. Tekan Cari lagi, atau sambungkan lewat tab Perangkat.') }));
+      : el('p', { class: 'muted small', text: t('Tidak ada perangkat DropBridge lain di Wi-Fi ini. Tekan ↻, atau sambungkan lewat tab Perangkat.') }));
     $('#kFolder').hidden = !!(sel && sel.phone);
     if (sel && sel.phone) $('#kTgt').append(el('p', { class: 'muted small', text: t('Masuk Galeri (foto) dan Download › DropBridge di HP itu.') }));
     $('#kGo').hidden = !staged.length || !sel;
@@ -2830,7 +2836,7 @@
       el('span', { class: 'hd-tx' }, el('b', { text: p.name }), el('small', { class: 'muted', text: sub })), acts);
     if (!p.paired || !openGrants.has(p.id)) return row;
     const box = el('div', { class: 'peer-grants' },
-      el('p', { class: 'muted small', text: T`Yang boleh dilakukan ${p.name} di laptop ini:` }),
+      el('p', { class: 'muted small', text: T`Yang boleh dilakukan ${p.name} di komputer ini:` }),
       ...GRANT_LABEL.map(([k, label]) => el('label', {}, el('input', { type: 'checkbox', checked: !!p.grants[k], onchange: (e) => setGrant(p, k, e.target.checked) }), ' ' + label)));
     return el('div', { class: 'peer-wrap' }, row, box);
   }
@@ -2839,10 +2845,10 @@
   function pinRow(v) {
     const ic = el('span', { class: 'tgt-ic' + (v.pc ? '' : ' phone') });
     ic.innerHTML = v.pc ? LAP_IC : HP_IC;
-    const sub = [devStatus(v.online, v.last_seen, v.tailscale), v.app ? t('Aplikasi ') + v.app + t(' · lewat PIN') : v.pc ? t('Laptop tamu') : t('Browser · lewat PIN')].join(' · ');
+    const sub = [devStatus(v.online, v.last_seen, v.tailscale), v.app ? t('Aplikasi ') + v.app + t(' · lewat PIN') : v.pc ? t('Komputer tamu') : t('Browser · lewat PIN')].join(' · ');
     const acts = el('span', { class: 'peer-acts' }, roleChip(v),
       myLocal && !v.current ? el('button', { class: 'btn small danger', type: 'button', text: t('Putus'), onclick: async () => {
-        if (!confirm(T`Putuskan ${v.name}? Untuk terhubung lagi, HP itu perlu PIN dan izin dari laptop ini.`)) return;
+        if (!confirm(T`Putuskan ${v.name}? Untuk terhubung lagi, HP itu perlu PIN dan izin dari komputer ini.`)) return;
         await dropPin(v); renderDevices();
       } }) : '');
     return el('div', { class: 'dev-row peer-row' + (v.online ? '' : ' far') + (appOld(v.app) ? ' dev-old' : '') }, ic,
@@ -2870,10 +2876,10 @@
     const shown = kelola ? items : items.filter((x) => x.here);
     $('#kelolaCount').textContent = T`Kelola perangkat (${items.length})`;
     $('#trustedCap').textContent = kelola ? T`TEPERCAYA · ${items.length}` : t('TEPERCAYA');
-    const empty = kelola ? t('Belum ada. Sambungkan laptop atau HP di halaman Perangkat.')
-      : items.length ? t('Tidak ada perangkat tepercaya yang terjangkau sekarang. Semuanya ada di Kelola perangkat.') : t('Belum ada. Sambungkan laptop atau HP di bawah supaya kiriman langsung diterima.');
+    const empty = kelola ? t('Belum ada. Sambungkan komputer atau HP di halaman Perangkat.')
+      : items.length ? t('Tidak ada perangkat tepercaya yang terjangkau sekarang. Semuanya ada di Kelola perangkat.') : t('Belum ada. Sambungkan komputer atau HP di bawah supaya kiriman langsung diterima.');
     $('#peerTrusted').replaceChildren(...(shown.length ? shown.map((x) => x.node) : [el('p', { class: 'muted small', text: empty })]));
-    $('#peerNearby').replaceChildren(...(nb.length ? nb.map(peerRow) : [el('p', { class: 'muted small', text: isOnPc && myLocal ? t('Tidak ada DropBridge 4 lain di Wi-Fi ini. Tekan Cari lagi, atau isi alamatnya.') : t('Hanya terlihat di laptop itu sendiri.') })]));
+    $('#peerNearby').replaceChildren(...(nb.length ? nb.map(peerRow) : [el('p', { class: 'muted small', text: isOnPc && myLocal ? t('Tidak ada DropBridge lain di Wi-Fi ini. Tekan ↻, atau isi alamatnya.') : t('Hanya terlihat di komputer itu sendiri.') })]));
   }
 
   async function setGrant(p, k, on) {
@@ -2900,7 +2906,7 @@
 
   // 4.2.3: nama laptop hanya diganti di halaman Terima
   $('#recvRename').addEventListener('click', async () => {
-    const name = prompt('Nama laptop ini bagi perangkat lain:', peerData.me.name || '');
+    const name = prompt('Nama komputer ini bagi perangkat lain:', peerData.me.name || '');
     if (name == null) return;
     try { await api('/api/peers/me', { method: 'PATCH', headers: JSON_HEADERS, body: JSON.stringify({ name }) }); peerSig = ''; await loadPeers(false); renderRecvMe(); }
     catch (err) { toast(err.message, 'err'); }
@@ -2913,29 +2919,91 @@
   });
 
 
-  // Lihat isi perangkat Tepercaya
+  // Lihat isi perangkat Tepercaya. 4.3.9 (papan 96–97): pola tab File — kotak folder, kotak file, cari, urutkan, kotak/daftar
+  const gv = { p: null, folder: '', folders: [], files: [] };
+  const gvUrl = (f, thumb) => '/api/peers/download?id=' + enc(gv.p.id) + '&folder=' + enc(gv.folder) + '&name=' + enc(f.name) + (thumb ? '&thumb=1' : '');
   async function openPeerView(p, folder = '') {
-    $('#gViewTitle').textContent = t('Isi ') + p.name + (folder ? ' · ' + pathLabel(folder) : '');
+    if (gv.p && gv.p.id !== p.id) $('#gViewSearch').value = '';
+    gv.p = p; gv.folder = folder;
+    $('#gViewTitle').textContent = t('Isi ') + p.name;
+    $('#gViewSub').textContent = '';
     const msg = $('#gViewMsg');
     msg.hidden = true;
-    const list = $('#gViewList');
-    list.replaceChildren(el('p', { class: 'muted small', text: t('Memuat…') }));
+    $('#gViewFolders').replaceChildren();
+    $('#gViewList').replaceChildren(el('p', { class: 'muted small', text: t('Memuat…') }));
+    $('#gViewFolderCap').hidden = $('#gViewFileCap').hidden = true;
+    renderGvCrumbs();
     if (!$('#gView').open) $('#gView').showModal();
     try {
-      const rows = [];
-      if (folder) rows.push(el('button', { class: 'btn ghost g-found', type: 'button', text: t('← Kembali'), onclick: () => openPeerView(p, folder.includes('/') ? folder.slice(0, folder.lastIndexOf('/')) : '') }));
       const [fd, fs] = await Promise.all([api('/api/peers/folders?id=' + enc(p.id)), api('/api/peers/files?id=' + enc(p.id) + '&folder=' + enc(folder))]);
-      for (const f of (fd.folders || []).filter((x) => (x.parent || '') === folder)) {
-        rows.push(el('button', { class: 'btn ghost g-found', type: 'button', text: (f.label || f.name.split('/').pop()) + T` · ${f.count} file`, onclick: () => openPeerView(p, f.name) }));
-      }
-      for (const f of fs.files || []) {
-        rows.push(el('div', { class: 'g-row' }, el('span', { class: 'hd-tx' }, el('b', { text: f.name }), el('small', { class: 'muted', text: fmtSize(f.size) })),
-          el('a', { class: 'btn small', href: '/api/peers/download?id=' + enc(p.id) + '&folder=' + enc(folder) + '&name=' + enc(f.name), text: t('Unduh'), download: f.name })));
-      }
-      if (rows.length === (folder ? 1 : 0)) { msg.textContent = t('Folder ini kosong.'); msg.hidden = false; }
-      list.replaceChildren(...rows);
-    } catch (e) { msg.textContent = e.message; msg.hidden = false; }
+      if (gv.p !== p || gv.folder !== folder) return; // sudah pindah folder
+      gv.folders = fd.folders || []; gv.files = fs.files || [];
+      renderGv();
+    } catch (e) { $('#gViewList').replaceChildren(); msg.textContent = e.message; msg.hidden = false; }
   }
+  function renderGvCrumbs() {
+    const nav = $('#gViewCrumbs');
+    nav.replaceChildren(el('a', { href: '#', text: gv.p.name, onclick: (e) => { e.preventDefault(); openPeerView(gv.p, ''); } }));
+    if (!gv.folder) { nav.firstChild.className = 'here'; return; }
+    const parts = gv.folder.split('/');
+    parts.forEach((x, i) => {
+      nav.append(el('span', { 'aria-hidden': 'true', text: '›' }));
+      const path = parts.slice(0, i + 1).join('/');
+      nav.append(i === parts.length - 1 ? el('span', { class: 'here', text: x }) : el('a', { href: '#', text: x, onclick: (e) => { e.preventDefault(); openPeerView(gv.p, path); } }));
+    });
+  }
+  function renderGv() {
+    const q = $('#gViewSearch').value.trim().toLowerCase();
+    const subs = sortBy(gv.folders.filter((x) => (x.parent || '') === gv.folder && (!q || x.name.toLowerCase().includes(q))), pref.folderSort);
+    const files = sortBy(gv.files.filter((f) => !q || f.name.toLowerCase().includes(q)), pref.fileSort);
+    const total = gv.files.reduce((n, f) => n + (f.size || 0), 0);
+    $('#gViewSub').textContent = (subs.length ? T`${subs.length} folder · ` : '') + T`${gv.files.length} file · ${fmtSize(total)}`;
+    const fl = $('#gViewFolders');
+    fl.classList.toggle('grid-view', pref.fileView === 'grid');  // lembar ini: satu pilihan kotak/daftar untuk folder dan file
+    fl.replaceChildren(...subs.map((f) => {
+      const sub = (f.subs ? T`${f.subs} folder · ` : '') + T`${f.count} file · ${fmtSize(f.size)}` + (f.modified ? ' · ' + fmtTime(f.modified) : '');
+      return el('li', { class: 'frow' }, el('a', { class: 'frow-main', href: '#', onclick: (e) => { e.preventDefault(); openPeerView(gv.p, f.name); } },
+        el('span', { class: 'fic' }, svg(IC.folder)),
+        el('span', { class: 'meta' }, el('span', { class: 'name', text: f.label || labelOf(f.name) }), el('span', { class: 'sub', text: sub }))));
+    }));
+    fl.hidden = !subs.length;
+    $('#gViewFolderCap').hidden = !subs.length;
+    $('#gViewFolderN').textContent = T`FOLDER · ${subs.length}`;
+    $('#gViewFileCap').hidden = !files.length;
+    $('#gViewFileN').textContent = T`FILE · ${files.length}`;
+    const zip = $('#gViewZip');
+    zip.hidden = !gv.folder || !gv.files.length;
+    if (gv.folder) { zip.href = '/api/peers/zip?id=' + enc(gv.p.id) + '&folder=' + enc(gv.folder); zip.download = labelOf(gv.folder) + '.zip'; }
+    const grid = $('#gViewList');
+    const asList = pref.fileView === 'list';
+    grid.classList.toggle('list-view', asList);
+    grid.replaceChildren(...files.map((f) => {
+      const badge = () => el('span', { class: 'ext big', 'data-kind': f.kind, text: extOf(f.name) });
+      const pic = el('span', { class: 'pic' });
+      if (f.thumb) {
+        const img = el('img', { class: 'thumb', loading: 'lazy', alt: '', src: gvUrl(f, true) });
+        img.addEventListener('error', () => img.replaceWith(badge()), { once: true });
+        pic.append(img);
+      } else pic.append(badge());
+      const main = el('a', { class: 'tile-main', href: gvUrl(f), download: f.name, title: t('Unduh') + ' ' + f.name, 'aria-label': t('Unduh') + ' ' + f.name }, pic);
+      if (asList) main.append(el('span', { class: 'meta' }, el('span', { class: 'name', text: f.name }), el('span', { class: 'sub', text: fmtSize(f.size) + (f.modified ? ' · ' + fmtTime(f.modified) : '') })));
+      else main.append(el('span', { class: 'tile-name', text: f.name }));
+      const dl = el('a', { class: 'dots gv-dl', href: gvUrl(f), download: f.name, 'aria-label': t('Unduh') + ' ' + f.name, title: t('Unduh') }, svg(IC.down));
+      return el('div', { class: 'tile' + (f.thumb && !asList ? ' has-thumb' : '') }, main, dl);
+    }));
+    if (!subs.length && !files.length) {
+      grid.replaceChildren(el('div', { class: 'empty', text: q ? t('Tidak ada yang cocok.') : t('Folder ini kosong.') }));
+    }
+    $('#gViewAsList').setAttribute('aria-pressed', asList);
+    $('#gViewAsGrid').setAttribute('aria-pressed', !asList);
+  }
+  $('#gViewSort').replaceChildren(...SORTS.folder.map(([k, label]) => el('option', { value: k, text: label })));
+  $('#gViewSort').value = pref.fileSort;
+  $('#gViewSort').addEventListener('change', (e) => { pref.fileSort = pref.folderSort = e.target.value; store.set('db_gsort', pref.fileSort); store.set('db_fsort', pref.folderSort); renderGv(); });
+  $('#gViewSearch').addEventListener('input', () => gv.p && renderGv());
+  const gvView = (v) => { pref.fileView = pref.folderView = v; store.set('db_gview', v); store.set('db_allview', v); renderGv(); };
+  $('#gViewAsList').addEventListener('click', () => gvView('list'));
+  $('#gViewAsGrid').addEventListener('click', () => gvView('grid'));
   $('#gViewClose').addEventListener('click', () => $('#gView').close());
 
   // Permintaan dari perangkat lain: sambung (kode) atau kiriman dari yang belum dikenal (Terima/Tolak)
@@ -2966,7 +3034,7 @@
       ...(a.count > (a.files || []).length ? [el('li', { class: 'muted', text: T`+ ${a.count - a.files.length} file lain` })] : []),
       ...(a.text ? [el('li', { class: 'ask-text', text: a.text })] : [])]));
     $('#askGrants').hidden = !pair;
-    $('#askGrants').replaceChildren(...(pair ? [el('p', { class: 'muted small', text: T`Yang boleh dilakukan ${a.from.name} di laptop ini (bisa diubah nanti):` }),
+    $('#askGrants').replaceChildren(...(pair ? [el('p', { class: 'muted small', text: T`Yang boleh dilakukan ${a.from.name} di komputer ini (bisa diubah nanti):` }),
       ...GRANT_LABEL.map(([k, label]) => el('label', {}, el('input', { type: 'checkbox', 'data-g': k, checked: k !== 'manage' }), ' ' + label))] : []));
     $('#askYes').textContent = pair ? t('Sambung') : t('Terima');
     $('#askDlg').showModal();
@@ -3088,7 +3156,7 @@
 
   $('#renameBtn').addEventListener('click', openName);
   $('#devOthers').addEventListener('click', async () => {
-    if (!confirm(t('Putuskan semua HP? Untuk terhubung lagi, mereka perlu PIN dan izin dari laptop ini.'))) return;
+    if (!confirm(t('Putuskan semua HP? Untuk terhubung lagi, mereka perlu PIN dan izin dari komputer ini.'))) return;
     try { const r = await api('/api/devices/revoke-others', { method: 'POST' }); toast(r.revoked + t(' perangkat diputuskan')); loadHub().catch(() => {}); updateDevCount(); }
     catch (err) { toast(err.message, 'err'); }
   });
@@ -3181,7 +3249,7 @@
       if (r.ok) { const d = await r.json(); if (d.pending) waitApproval(); else showApp(); } else showLogin();
     } catch {
       showLogin();
-      $('#loginError').textContent = t('Tidak bisa terhubung ke PC. Cek Wi-Fi dan alamatnya.');
+      $('#loginError').textContent = t('Tidak bisa terhubung ke komputer. Cek Wi-Fi dan alamatnya.');
     }
   })();
 })();

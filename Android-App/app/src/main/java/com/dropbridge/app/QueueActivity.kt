@@ -39,6 +39,7 @@ class QueueActivity : Activity() {
 
     private val ticker = object : Runnable {
         override fun run() {
+            Waiting.refresh()  // paling sering tiap 20 detik; refresh() di bawah membaca hasilnya
             refresh()
             handler.postDelayed(this, 1000)
         }
@@ -54,6 +55,7 @@ class QueueActivity : Activity() {
         val col = scr.content
 
         val top = Ui.card(c)
+        topCard = top
         statusView = Ui.text(c, "", 14f, false, Ui.INK)
         top.addView(statusView)
         top.addView(Ui.button(c, L.t("Kirim sekarang"), Ui.Kind.PRIMARY, 48) {
@@ -97,6 +99,10 @@ class QueueActivity : Activity() {
             setPadding(0, Ui.dp(c, 24), 0, Ui.dp(c, 24))
         }
         col.addView(emptyView, Ui.lp(c))
+        // 4.3.8 (papan 95): titipan ke HP lain + yang menunggu untuk HP ini di komputer lain
+        others = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(others, Ui.lp(c))
+        Waiting.refresh(force = true) { runOnUiThread { othersSig = "-"; refresh() } }
 
         clearBtn = Ui.button(c, L.t("Kosongkan semua antrean"), Ui.Kind.DANGER, 48) {
             AlertDialog.Builder(this)
@@ -200,7 +206,74 @@ class QueueActivity : Activity() {
             setOnClickListener { onClick() }
         }
 
+    private var others: LinearLayout? = null
+    private var topCard: View? = null
+    private var othersSig = "-"
+
+    private fun fmtSize(n: Long): String = when {
+        n >= 1_048_576 -> String.format(L.locale(), "%.1f MB", n / 1_048_576.0)
+        n >= 1024 -> "${n / 1024} KB"
+        else -> "$n B"
+    }
+
+    /** 4.3.8: bagian "Titip ke HP" dan "Menunggu untuk HP ini". */
+    private fun renderOthers() {
+        val box = others ?: return
+        val titip = Titip.all().groupBy { it.peer }
+        val wait = Waiting.list
+        val sig = titip.entries.joinToString("|") { it.key + ":" + it.value.size } + "#" + wait.joinToString("|") { it.id + ":" + it.items.joinToString(",") { i -> i.name + i.status } }
+        if (sig == othersSig) return
+        othersSig = sig
+        box.removeAllViews()
+        val c: Context = this
+        if (titip.isNotEmpty()) {
+            box.addView(Ui.caption(c, L.t("DARI HP INI · TITIP KE HP")), Ui.lp(c, t = 16))
+            for ((peer, items) in titip) {
+                val name = DevTiles.peerName(peer)
+                val card = Ui.card(c)
+                card.addView(Ui.text(c, name, 15f, true))
+                card.addView(Ui.text(c, L.f("{} file menunggu · terkirim sendiri saat {} terjangkau", items.size, name), 13f, false, Ui.MUTED), Ui.lp(c, t = 2))
+                card.addView(Ui.button(c, L.t("Lihat titipan"), Ui.Kind.OUTLINE, 44) {
+                    Titip.sheet(this, peer, name) { othersSig = "-"; shown = "-"; refresh() }
+                }, Ui.lp(c, t = 10))
+                box.addView(card, Ui.lp(c, t = 6))
+            }
+        }
+        if (wait.isNotEmpty()) {
+            box.addView(Ui.caption(c, L.t("MENUNGGU UNTUK HP INI")), Ui.lp(c, t = 16))
+            for (f in wait) {
+                val card = Ui.card(c)
+                card.addView(Ui.text(c, L.f("Dari {}", f.name), 15f, true))
+                card.addView(Ui.text(c, L.f("{} file belum sampai ke HP ini", f.items.size), 13f, false, Ui.MUTED), Ui.lp(c, t = 2))
+                for (it in f.items.take(5)) {
+                    val st = when (it.status) {
+                        "sending" -> L.t("sedang dikirim")
+                        "asking" -> L.t("menunggu jawaban")
+                        "offline" -> L.t("HP tidak terjangkau")
+                        else -> L.t("menunggu")
+                    }
+                    card.addView(Ui.text(c, "• " + it.name + "  ·  " + fmtSize(it.size) + "  ·  " + st, 13f, false, Ui.INK).apply {
+                        maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                    }, Ui.lp(c, t = 4))
+                }
+                if (f.items.size > 5) card.addView(Ui.text(c, L.f("dan {} file lagi", f.items.size - 5), 13f, false, Ui.MUTED), Ui.lp(c, t = 4))
+                card.addView(Ui.button(c, L.t("Terima sekarang"), Ui.Kind.PRIMARY, 44) {
+                    RecvService.ensure(this)
+                    Waiting.kick(f) { ok ->
+                        runOnUiThread {
+                            Toast.makeText(this, if (ok) L.f("{} mulai mengirim ke HP ini.", f.name) else L.f("{} tidak bisa dihubungi.", f.name), Toast.LENGTH_SHORT).show()
+                        }
+                        Thread.sleep(3000)
+                        Waiting.refresh(force = true) { runOnUiThread { othersSig = "-"; refresh() } }
+                    }
+                }, Ui.lp(c, t = 10))
+                box.addView(card, Ui.lp(c, t = 6))
+            }
+        }
+    }
+
     private fun refresh() {
+        renderOthers()
         val groups = Queue.groups()
         val cur = Uploader.currentId
         val total = groups.sumOf { it.second.size }
@@ -214,13 +287,14 @@ class QueueActivity : Activity() {
             else -> L.t("\nJalur: jaringan lokal")
         }
         statusView.text = when {
-            total == 0 -> L.t("Tidak ada file yang menunggu.")
+            total == 0 -> L.t("Tidak ada file dari HP ini yang menunggu komputer.")
             Prefs.paused -> L.f("Dijeda. {} file menunggu. Ketuk Lanjut untuk mengirim.{}", total, route)
             UploadService.running || cur.isNotEmpty() -> L.f("{} file di antrean · {}{}", total, L.t(Status.line), route)
-            Prefs.autoSend -> L.f("{} file menunggu PC. Terkirim sendiri begitu PC terjangkau.", total)
-            else -> L.f("{} file menunggu PC. Ketuk Kirim sekarang saat PC terjangkau.", total)
+            Prefs.autoSend -> L.f("{} file menunggu komputer. Terkirim sendiri begitu komputer terjangkau.", total)
+            else -> L.f("{} file menunggu komputer. Ketuk Kirim sekarang saat komputer terjangkau.", total)
         }
-        emptyView.visibility = if (total == 0) View.VISIBLE else View.GONE
+        emptyView.visibility = if (total == 0 && Titip.all().isEmpty() && Waiting.list.isEmpty()) View.VISIBLE else View.GONE
+        topCard?.visibility = if (total == 0) View.GONE else View.VISIBLE  // 4.3.8: kosong = cukup satu kalimat, tanpa tombol
         clearBtn.visibility = if (total == 0) View.GONE else View.VISIBLE
 
         val folders = groups.map { it.first }

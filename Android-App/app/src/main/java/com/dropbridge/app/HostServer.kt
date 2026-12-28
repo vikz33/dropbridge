@@ -49,9 +49,9 @@ class Guest(val name: String) {
                 ua.contains("iPad") -> "iPad"
                 ua.contains("iPhone") || ua.contains("iPod") -> "iPhone"
                 ua.contains("Android") -> L.t("HP Android")
-                ua.contains("Windows") -> L.t("Laptop Windows")
+                ua.contains("Windows") -> L.t("Komputer Windows")
                 ua.contains("Macintosh") || ua.contains("Mac OS") -> "Mac"
-                ua.contains("Linux") || ua.contains("X11") -> L.t("Laptop Linux")
+                ua.contains("Linux") || ua.contains("X11") -> L.t("Komputer Linux")
                 else -> L.t("Perangkat")
             }
             val br = when {

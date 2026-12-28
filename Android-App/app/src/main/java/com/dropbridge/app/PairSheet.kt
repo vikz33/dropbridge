@@ -34,7 +34,7 @@ object PairSheet {
         val phone = f.kind == "phone"
         box.addView(Ui.text(c, if (phone) L.f("Setelah tersambung, kiriman antara HP ini dan {} langsung diterima tanpa ditanya. Bisa diputus kapan saja di tab Perangkat.", name)
             else L.f("Setelah tersambung, kiriman ke {} langsung diterima dan kamu bisa melihat isi foldernya ", name) +
-            L.t("(sesuai hak yang dipilih di laptop). Bisa diputus kapan saja di tab Perangkat."), 12f, false, Ui.MUTED), Ui.lp(c, b = 12))
+            L.t("(sesuai hak yang dipilih di komputer). Bisa diputus kapan saja di tab Perangkat."), 12f, false, Ui.MUTED), Ui.lp(c, b = 12))
         val btns = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         val ok = Ui.button(c, L.t("Kode cocok"), Ui.Kind.PRIMARY, 52) {}.apply { isEnabled = false; alpha = 0.5f }
         btns.addView(ok, Ui.lp(c, 0, Ui.WRAP, l = 5, weight = 1f))

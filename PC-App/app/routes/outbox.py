@@ -1,7 +1,7 @@
 """Kotak kiriman laptop → HP.
 
 Laptop menaruh file untuk HP tertentu (kunci perangkat tetap, bukan sesi). HP mengambilnya sendiri:
-aplikasi saat terbuka atau saat cek latar belakang, browser lewat kartu "Ada file dari laptop".
+aplikasi saat terbuka atau saat cek latar belakang, browser lewat kartu "Ada file dari komputer".
 File disimpan di data/outbox/<kunci>/ sampai diterima; yang tidak diambil 7 hari dibuang.
 """
 import json

@@ -254,7 +254,7 @@ def offer(body: OfferIn, request: Request):
     if t is None and body.sender.id and core.trusted(body.sender.id):
         err(401, "not_paired", "Sambungan dengan perangkat ini sudah diputus. Sambungkan lagi.")
     if t is None and not settings.accept_unknown:
-        err(403, "forbidden", "Laptop ini tidak menerima kiriman dari perangkat yang belum dikenal.")
+        err(403, "forbidden", "Komputer ini tidak menerima kiriman dari perangkat yang belum dikenal.")
     if not body.files and not (body.text or "").strip():
         err(400, "bad_request", "Tawaran kosong.")
     if len(body.files) > 500 or len({f.fid for f in body.files}) != len(body.files):
@@ -263,7 +263,7 @@ def offer(body: OfferIn, request: Request):
     if t is None and total > core.UNKNOWN_MAX_BYTES:
         err(413, "too_large", "Kiriman dari perangkat yang belum dikenal maksimal 2 GB.")
     if not storage.has_space(total):
-        err(507, "disk_full", "Disk laptop penuh. Kosongkan sebagian ruang di laptop, lalu kirim lagi.")
+        err(507, "disk_full", "Disk komputer penuh. Kosongkan sebagian ruang di komputer, lalu kirim lagi.")
     for f in body.files:
         if f.size < 0 or f.size > settings.max_upload_bytes:
             err(413, "too_large", f"{f.name}: melebihi batas {settings.max_upload_mb} MB.")
@@ -453,6 +453,30 @@ def _need(request: Request, grant: str) -> dict:
     if not t.get("grants", {}).get(grant):
         err(403, "forbidden", "Perangkat ini tidak punya hak untuk itu.")
     return t
+
+
+@router.get("/waiting")
+def waiting(request: Request):
+    """4.3.8: file yang antre di komputer ini untuk perangkat pemanggil (layar Antrean di HP: "Menunggu untuk HP ini")."""
+    t = core.caller(request)
+    if not t:
+        err(401, "not_paired", "Perangkat ini belum tersambung.")
+    from ..peer import sendq
+    live = ("waiting", "offline", "sending", "asking")
+    items = [{"qid": x["qid"], "name": x["name"], "size": x.get("size", 0), "status": x["status"], "note": x.get("note", ""),
+              "created": x.get("created", 0)} for x in sendq.items(t["id"]) if x["status"] in live]
+    return {"from": core.my_name(), "items": items}
+
+
+@router.post("/waiting/kick")
+def waiting_kick(request: Request):
+    """4.3.8: "Terima sekarang" dari HP: coba kirim antrean untuk perangkat itu saat ini juga."""
+    t = core.caller(request)
+    if not t:
+        err(401, "not_paired", "Perangkat ini belum tersambung.")
+    from ..peer import sendq
+    sendq.kick()
+    return {"ok": True}
 
 
 @router.get("/folders")

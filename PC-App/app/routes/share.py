@@ -224,7 +224,7 @@ def peer_fetch(pid: str, body: FetchIn):
         raise HTTPException(status_code=400, detail="Tidak ada file untuk diunduh.")
     total = sum(int(i.get("size") or 0) for i in items)
     if not storage.has_space(total):
-        raise HTTPException(status_code=507, detail="Disk laptop penuh. Kosongkan sebagian ruang di laptop, lalu kirim lagi.")
+        raise HTTPException(status_code=507, detail="Disk komputer penuh. Kosongkan sebagian ruang di komputer, lalu kirim lagi.")
     who = core.clean_name(str(d.get("name") or n.get("name") or "")) or tr("Perangkat")
     try:
         folder, _ = storage.ensure_folder(f"{tr('Dibagikan')}/{who}")
@@ -335,7 +335,7 @@ def dbp_item(iid: str, request: Request, code: str = "", thumb: int = 0):
 # ---------- Browser tamu: /bagi ----------
 def _who_guest(request: Request) -> tuple[bool, str, str]:
     if auth.is_this_pc(request):
-        return True, "pc", tr("Laptop ini")
+        return True, "pc", tr("Komputer ini")
     try:
         auth.require_auth(request)
         s = auth.sender(request)

@@ -44,7 +44,7 @@
   --border: #D6E0DD;
   --border-input: #7E918C;
   --text: #0E1A18;
-  --text-muted: #4D5E5A;
+  --text-muted: #3E4F4B;  /* 4.3.8: lebih gelap supaya teks kecil terbaca */
   --accent: #0F766E;
   --on-accent: #FFFFFF;
   --accent-soft: #DCEFEB;

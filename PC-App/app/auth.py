@@ -192,7 +192,7 @@ def _session_or_401(request: Request) -> dict:
             if gone and gone.get("status") == "pending":
                 _rejected[token] = now  # waktu tunggu habis = ditolak
         if token and token in _rejected:
-            raise HTTPException(status_code=401, detail="Ditolak oleh PC. Minta pemilik PC menekan Izinkan, lalu masukkan PIN lagi.")
+            raise HTTPException(status_code=401, detail="Ditolak oleh komputer. Minta pemilik komputer menekan Izinkan, lalu masukkan PIN lagi.")
         raise HTTPException(status_code=401, detail="Belum login.")
     return s
 
@@ -206,7 +206,7 @@ def require_auth(request: Request) -> None:
     s = _session_or_401(request)
     now = time.time()
     if s.get("status") == "pending":
-        raise HTTPException(status_code=403, detail="Menunggu izin dari PC.")
+        raise HTTPException(status_code=403, detail="Menunggu izin dari komputer.")
     s["last"] = now
     s["ip"] = _client_ip(request)
     ua = request.headers.get("user-agent", "")[:300]
@@ -246,7 +246,7 @@ def sender(request: Request) -> dict:
     if not s:
         return {"name": "", "dev": "hp"}
     local = bool(s.get("local"))
-    return {"name": s.get("name") or ("Laptop ini" if local else s.get("kind", "")), "dev": "pc" if local else "hp"}
+    return {"name": s.get("name") or ("Komputer ini" if local else s.get("kind", "")), "dev": "pc" if local else "hp"}
 
 
 def device_key(request: Request) -> str:
@@ -329,7 +329,7 @@ def login(body: LoginIn, request: Request, response: Response):
     ttl = int(settings.session_hours * 3600)
     kind = _kind_of(ua)
     trust = _trusted.get(dev) if dev else None
-    name = clean_name(body.name) or ("PC ini" if local else (trust or {}).get("name", ""))
+    name = clean_name(body.name) or ("Komputer ini" if local else (trust or {}).get("name", ""))
     proven = _proven(trust, dev, body.key)
     if local or not settings.approve_new:
         status, role = "ok", "full"
@@ -489,7 +489,7 @@ def pending_devices(request: Request):
 def _require_pc(request: Request) -> None:
     """Mengatur perangkat hanya boleh dari PC, supaya HP tidak bisa mengeluarkan PC atau HP lain."""
     if not _current(request)["local"]:
-        raise HTTPException(status_code=403, detail="Mengatur perangkat hanya bisa dari PC.")
+        raise HTTPException(status_code=403, detail="Mengatur perangkat hanya bisa dari komputer.")
 
 
 def _find(device_id: str) -> tuple[str, dict]:
@@ -544,7 +544,7 @@ def set_role(device_id: str, body: RoleIn, request: Request):
         raise HTTPException(status_code=400, detail="Hak tidak dikenal.")
     _, s = _find(device_id)
     if s["local"]:
-        raise HTTPException(status_code=400, detail="PC ini selalu berhak penuh.")
+        raise HTTPException(status_code=400, detail="Komputer ini selalu berhak penuh.")
     s["role"] = body.role
     if s.get("dev") in _trusted:
         _trusted[s["dev"]]["role"] = body.role

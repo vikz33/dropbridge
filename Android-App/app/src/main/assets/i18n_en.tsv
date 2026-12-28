@@ -1,14 +1,14 @@
 # Kamus English DropBridge Android (4.2.15). Kunci = teks Indonesia di kode. Dibuat dari kamus Android + Web/i18n.js.
-Masukkan PIN dari laptop. Ada di DropBridge laptop › Pengaturan › PIN.	Enter the PIN from the laptop. It is in DropBridge on the laptop › Settings › PIN.
+Masukkan PIN dari komputer. Ada di DropBridge komputer › Pengaturan › PIN.	Enter the PIN from the computer. It is in DropBridge on the computer › Settings › PIN.
 Masuk	Sign in
-Menunggu izin dari PC	Waiting for the PC to allow
-PIN benar. Minta pemilik PC menekan	PIN correct. Ask the PC owner to press
+Menunggu izin dari komputer	Waiting for the computer to allow
+PIN benar. Minta pemilik komputer menekan	PIN correct. Ask the computer owner to press
 Izinkan	Allow
 di layar DropBridge.	on the DropBridge screen.
 Otomatis dibatalkan dalam	Cancelled automatically in
 Batal	Cancel
 DropBridge, ke halaman Kirim	DropBridge, go to Send
-Kirim ke PC	Send to PC
+Kirim ke komputer	Send to computer
 Perangkat yang terhubung	Connected devices
 Menghubungkan...	Connecting...
 Menu utama	Main menu
@@ -23,7 +23,7 @@ Perbarui sekarang	Update now
 Buka folder	Open folder
 Tutup kabar	Dismiss
 Browser tidak bisa menyimpan sendiri, ketuk Unduh	The browser cannot save by itself, tap Download
-KE PC	TO PC
+KE KOMPUTER	TO COMPUTER
 Ganti	Change
 KE FOLDER	TO FOLDER
 Pilih folder	Choose folder
@@ -42,23 +42,23 @@ Teks	Text
 Foto kecil	Small photos
 Folder penyimpanan	Storage folder
 Tambah perangkat	Add device
-Ganti nama laptop ini	Rename this laptop
+Ganti nama komputer ini	Rename this computer
 Ganti nama	Rename
 KIRIMAN DARI YANG BELUM DIKENAL	TRANSFERS FROM UNKNOWN DEVICES
 Kiriman dari yang belum dikenal	Transfers from unknown devices
 Tolak	Decline
 Tanya dulu	Ask first
 Tepercaya selalu langsung masuk.	Trusted devices always go straight in.
-Dari HP/laptop beraplikasi: pengirim cukup buka Kirim lalu pilih	From a phone or laptop with the app: the sender opens Send and picks
-laptop ini	this laptop
+Dari HP/komputer beraplikasi: pengirim cukup buka Kirim lalu pilih	From a phone or computer with the app: the sender opens Send and picks
+komputer ini	this computer
 . Tidak perlu apa-apa di sini.	. Nothing to do here.
 Disimpan di	Saved in
 Buka	Open
 Baru masuk	Just received
 Semua di File	All in Files
 TERIMA DARI HP TANPA APLIKASI	RECEIVE FROM A PHONE WITHOUT THE APP
-Alamat laptop belum terdeteksi.	Laptop address not detected yet.
-PIN LAPTOP INI	THIS LAPTOP'S PIN
+Alamat komputer belum terdeteksi.	Computer address not detected yet.
+PIN KOMPUTER INI	THIS COMPUTER'S PIN
 Untuk HP masuk	For phones to sign in
 HP lewat browser bisa kirim dan melihat folder. Daftarnya di Perangkat › Kelola perangkat.	Phones using a browser can send and view folders. The list is in Devices › Manage devices.
 PILIH	CHOOSE
@@ -67,7 +67,7 @@ Folder tujuan (opsional)	Destination folder (optional)
 Folder tujuan di perangkat penerima	Destination folder on the receiving device
 Hapus pilihan	Clear selection
 PERANGKAT DI SEKITAR	NEARBY DEVICES
-Tarik file langsung ke baris perangkat untuk langsung mengirim ke sana. HP dengan aplikasi DropBridge 4.2 ikut tampil; kiriman ke HP masuk Download › DropBridge (foto ke Galeri). Simpan ke folder laptop ini sendiri: tab File.	Drag files onto a device row to send straight there. Phones with DropBridge 4.2 are listed too; files sent to a phone go to Download › DropBridge (photos to the Gallery). To save to a folder on this laptop: the Files tab.
+Tarik file langsung ke baris perangkat untuk langsung mengirim ke sana. HP dengan aplikasi DropBridge 4.2 ikut tampil; kiriman ke HP masuk Download › DropBridge (foto ke Galeri). Simpan ke folder komputer ini sendiri: tab File.	Drag files onto a device row to send straight there. Phones with DropBridge 4.2 are listed too; files sent to a phone go to Download › DropBridge (photos to the Gallery). To save to a folder on this computer: the Files tab.
 Cari folder	Search folders
 Terbaru diubah	Recently modified
 Folder baru	New folder
@@ -91,7 +91,7 @@ Disarankan: kirim, terima, antrean foto	Recommended: send, receive, photo queue
 Sambungkan HP	Connect a phone
 Sekali saja, lalu kiriman langsung diterima	Only once, then transfers go straight in
 Di aplikasi HP: tab	In the phone app: the
-› laptop ini ›	tab › this laptop ›
+› komputer ini ›	tab › this computer ›
 Sambung	Connect
 . Cocokkan kode 4 angka yang tampil di dua layar, lalu tekan	. Check that the 4-digit code matches on both screens, then press
 di sini.	here.
@@ -102,9 +102,9 @@ Tampilkan QR	Show QR
 DropBridge berjalan di ikon dekat jam. Menutup jendela tidak menghentikannya, jadi HP tetap bisa mengirim. Berhenti total: klik kanan ikonnya › Berhenti.	DropBridge runs from the icon near the clock. Closing the window does not stop it, so phones can still send. To quit completely: right-click the icon › Quit.
 Di sekitar	Nearby
 ‹ Kembali	‹ Back
-Hanya perangkat yang terjangkau sekarang. Nama laptop ini dan "Dari yang belum dikenal" diatur di halaman Terima.	Only devices that are reachable now. This laptop's name and "From unknown devices" are set on the Receive page.
+Hanya perangkat yang terjangkau sekarang. Nama komputer ini dan "Dari yang belum dikenal" diatur di halaman Terima.	Only devices that are reachable now. This computer's name and "From unknown devices" are set on the Receive page.
 Semua perangkat tepercaya, terjangkau atau tidak. HP lewat browser (PIN) keluar sendiri setelah 8 jam tidak aktif.	All trusted devices, reachable or not. Phones using a browser (PIN) are signed out after 8 hours of inactivity.
-Mengatur perangkat hanya bisa dari laptop.	Devices can only be managed from the laptop.
+Mengatur perangkat hanya bisa dari komputer.	Devices can only be managed from the computer.
 TEPERCAYA	TRUSTED
 DITANYA DULU · BELUM DIKENAL	ASK FIRST · UNKNOWN
 Kelola perangkat	Manage devices
@@ -118,19 +118,19 @@ Cara menambah perangkat	How to add a device
 Beraplikasi	With the app
 Dari luar jaringan	From outside the network
 Pasang aplikasi	Install the app
-Laptop atau HP dengan DropBridge di Wi-Fi yang sama muncul sendiri di	Laptops or phones with DropBridge on the same Wi-Fi appear by themselves in
+Komputer atau HP dengan DropBridge di Wi-Fi yang sama muncul sendiri di	Computers or phones with DropBridge on the same Wi-Fi appear by themselves in
 . Tekan	. Press
 , lalu cocokkan kode 4 angka di dua layar.	, then check that the 4-digit code matches on both screens.
 Tidak muncul? Isi alamatnya di bawah daftar, atau pakai tab Dari luar jaringan (Tailscale).	Not showing? Enter its address below the list, or use the From outside the network tab (Tailscale).
 HP	Phone
 tanpa	without
 aplikasi (browser + PIN): ada di halaman	the app (browser + PIN): see the page
-Kode QR alamat Tailscale PC ini	QR code of this PC's Tailscale address
+Kode QR alamat Tailscale komputer ini	QR code of this computer's Tailscale address
 Untuk HP-mu yang memasang Tailscale. Bisa dipakai dari gudang lewat data seluler.	For your phone with Tailscale installed. Works from the warehouse over mobile data.
 Alamat lewat internet (ketuk untuk menyalin):	Address over the internet (tap to copy):
-Aplikasi DropBridge pindah ke jalur ini sendiri saat Wi-Fi PC tidak terjangkau. Pakai kuota data.	The DropBridge app switches to this route by itself when the PC's Wi-Fi is out of reach. Uses mobile data.
-Kirim dari HP-mu walau tidak satu Wi-Fi dengan PC, misalnya dari gudang. Gratis, terenkripsi, tidak terbuka untuk umum.	Send from your phone even when it is not on the PC's Wi-Fi, e.g. from the warehouse. Free, encrypted, not open to the public.
-Pasang Tailscale di PC ini dan di HP-mu:	Install Tailscale on this PC and on your phone:
+Aplikasi DropBridge pindah ke jalur ini sendiri saat Wi-Fi komputer tidak terjangkau. Pakai kuota data.	The DropBridge app switches to this route by itself when the computer's Wi-Fi is out of reach. Uses mobile data.
+Kirim dari HP-mu walau tidak satu Wi-Fi dengan komputer, misalnya dari gudang. Gratis, terenkripsi, tidak terbuka untuk umum.	Send from your phone even when it is not on the computer's Wi-Fi, e.g. from the warehouse. Free, encrypted, not open to the public.
+Pasang Tailscale di komputer ini dan di HP-mu:	Install Tailscale on this computer and on your phone:
 Login di keduanya dengan akun yang sama.	Sign in on both with the same account.
 Muat ulang halaman ini. QR "dari luar jaringan" akan muncul di sini.	Reload this page. The "from outside the network" QR will appear here.
 Aplikasi Android	Android app
@@ -141,24 +141,23 @@ Unduh	Download
 Tutup	Close
 Tulis atau tempel teks…	Write or paste text…
 Teks yang akan dikirim	Text to send
-Kirim ke laptop	Send to laptop
 terbaru di atas	newest first
 HP ini berhak	This phone has
 Hanya kirim	Send only
 . Daftar teks hanya terlihat di HP berakses Penuh.	 access. The text list is only visible on phones with Full access.
 Kirim ke mana?	Send where?
-LAPTOP	LAPTOP
-Laptop DropBridge di Wi-Fi yang sama muncul otomatis. HP yang pernah tersambung ke laptop ini juga muncul; file menunggu di laptop sampai diambil HP.	DropBridge laptops on the same Wi-Fi appear automatically. Phones that have connected to this laptop appear too; files wait on the laptop until the phone picks them up.
+KOMPUTER	COMPUTER
+Komputer DropBridge di Wi-Fi yang sama muncul otomatis. HP yang pernah tersambung ke komputer ini juga muncul; file menunggu di komputer sampai diambil HP.	DropBridge computers on the same Wi-Fi appear automatically. Phones that have connected to this computer appear too; files wait on the computer until the phone picks them up.
 Sambungkan	Connect
 Kode cocok	Code matches
 Isi host	Enter host
 Beri nama perangkat ini	Name this device
-Nama ini tampil di daftar perangkat di PC, supaya jelas siapa yang terhubung.	This name appears in the device list on the PC, so it is clear who is connected.
+Nama ini tampil di daftar perangkat di komputer, supaya jelas siapa yang terhubung.	This name appears in the device list on the computer, so it is clear who is connected.
 Mis. HP Budi	E.g. Budi's phone
 Simpan	Save
 PERANGKAT INI	THIS DEVICE
 Nama perangkat	Device name
-Terlihat di laptop saat minta izin	Shown on the laptop when asking to connect
+Terlihat di komputer saat minta izin	Shown on the computer when asking to connect
 Ikuti perangkat	Follow device
 Terang	Light
 Gelap	Dark
@@ -167,10 +166,10 @@ Letak tab	Tab position
 Atas	Top
 Bawah (dock)	Bottom (dock)
 Bahasa	Language
-LAPTOP INI	THIS LAPTOP
+KOMPUTER INI	THIS COMPUTER
 Notifikasi saat file masuk	Notify when files arrive
 Minta izin untuk HP baru	Ask before allowing new phones
-HP baru harus disetujui di laptop	New phones must be approved on the laptop
+HP baru harus disetujui di komputer	New phones must be approved on the computer
 Ganti PIN	Change PIN
 Lokasi simpan	Save location
 BAGIKAN	SHARE
@@ -223,7 +222,7 @@ Ikuti HP	Follow phone
 Indonesia	Indonesian
 Sesi berakhir, masukkan PIN lagi.	Session ended, enter the PIN again.
 Terjadi kesalahan (	Something went wrong (
-PC ini	This PC
+Komputer ini	This computer
 Terputus dari 	Disconnected from 
  · cek Wi-Fi	 · check Wi-Fi
 {} HP terhubung	{} phone(s) connected
@@ -236,7 +235,7 @@ Selamat datang	Welcome
 File di 	Files on 
 Kode QR untuk membuka DropBridge dari HP	QR code to open DropBridge from a phone
 Scan dengan kamera HP: langsung terbuka dan masuk, tanpa mengetik PIN.	Scan with the phone camera: it opens and signs in, no PIN to type.
-Teman scan QR ini, lalu masukkan PIN dari layar PC.	Your friend scans this QR, then enters the PIN shown on the PC.
+Teman scan QR ini, lalu masukkan PIN dari layar komputer.	Your friend scans this QR, then enters the PIN shown on the computer.
 Atau ketik alamat ini di browser HP (ketuk untuk menyalin dan memilih QR):	Or type this address in the phone's browser (tap to copy and choose the QR):
 Alamat disalin	Address copied
 Gagal menyalin	Could not copy
@@ -272,7 +271,7 @@ Hapus	Delete
 HP ini tidak bisa membagikan file dari browser	This phone cannot share files from the browser
 Gagal membagikan	Could not share
 Folder ini kosong. Ketuk Kirim ke folder ini, atau buat subfolder dengan ikon folder+.	This folder is empty. Tap Send to this folder, or create a subfolder with the folder+ icon.
-Hapus "{}" dari PC?\n\nFile dipindah ke Recycle Bin / Tempat Sampah di PC, jadi masih bisa dikembalikan dari sana.	Delete "{}" from the PC?\n\nThe file is moved to the Recycle Bin / Trash on the PC, so it can still be restored from there.
+Hapus "{}" dari komputer?\n\nFile dipindah ke Recycle Bin / Tempat Sampah di komputer, jadi masih bisa dikembalikan dari sana.	Delete "{}" from the computer?\n\nThe file is moved to the Recycle Bin / Trash on the computer, so it can still be restored from there.
 File dipindah ke 	File moved to 
 Tempat Sampah	Trash
 Buka di File Explorer	Open in File Explorer
@@ -280,7 +279,7 @@ Hapus folder	Delete folder
 Nama baru untuk folder ini:	New name for this folder:
 Nama folder diganti	Folder renamed
 Folder ini berisi subfolder. Hapus subfoldernya dulu.	This folder has subfolders. Delete them first.
-Hapus folder "{}" beserta {} file di dalamnya dari PC?\n\nFolder dipindah ke Recycle Bin / Tempat Sampah di PC, jadi masih bisa dikembalikan dari sana.	Delete the folder "{}" and the {} files in it from the PC?\n\nThe folder is moved to the Recycle Bin / Trash on the PC, so it can still be restored from there.
+Hapus folder "{}" beserta {} file di dalamnya dari komputer?\n\nFolder dipindah ke Recycle Bin / Tempat Sampah di komputer, jadi masih bisa dikembalikan dari sana.	Delete the folder "{}" and the {} files in it from the computer?\n\nThe folder is moved to the Recycle Bin / Trash on the computer, so it can still be restored from there.
 Folder dipindah ke 	Folder moved to 
 Isi folder berubah, cek lagi jumlah filenya	The folder changed, check the number of files again
 Isi nama folder tujuan	Enter the destination folder name
@@ -299,7 +298,7 @@ Mengirim {} dari {}	Sending {} of {}
 Pengiriman	Sending
 Mengecilkan foto ({}) agar di bawah {} KB...	Shrinking photo ({}) to under {} KB...
 Mengirim ke {}...	Sending to {}...
-Terkirim, menunggu PC menyimpan...	Sent, waiting for the PC to save...
+Terkirim, menunggu komputer menyimpan...	Sent, waiting for the computer to save...
  · sisa {}	 · {} left
 Menunggu diambil {} · {}	Waiting for {} to pick up · {}
 Sudah ada di {} ({}), tidak disimpan ulang	Already in {} ({}), not saved again
@@ -311,7 +310,7 @@ Gagal (	Failed (
 Gagal terhubung (koneksi putus?)	Could not connect (connection lost?)
 Gagal membaca 	Could not read 
 Isi nama folder tujuan dulu	Enter the destination folder name first
-Untuk mengirim, buka tab Kirim. Untuk menyimpan di laptop ini, buka tab File.	To send, open the Send tab. To save on this laptop, open the Files tab.
+Untuk mengirim, buka tab Kirim. Untuk menyimpan di komputer ini, buka tab File.	To send, open the Send tab. To save on this computer, open the Files tab.
 Disalin. Tempel di aplikasi lain.	Copied. Paste it in another app.
 Gagal menyalin, tahan lalu pilih teksnya	Could not copy, press and hold to select the text
 SEMUA TEKS · 	ALL TEXT · 
@@ -324,7 +323,7 @@ Pilih tujuan	Choose destination
 Tidak bisa membaca papan klip	Cannot read the clipboard
 Ketuk perangkat tujuan	Tap the destination device
 Teks tersimpan, bisa disalin dari HP	Text saved, can be copied from the phone
-Teks terkirim ke laptop	Text sent to the laptop
+Teks terkirim ke komputer	Text sent to the computer
 File › 	Files › 
 File (tingkat atas)	Files (top level)
 Isi nama folder.	Enter a folder name.
@@ -347,25 +346,24 @@ Disimpan di 	Saved in
 Diperbarui ke 	Updated to 
 Yang baru	What's new
 Sembunyikan QR	Hide QR
-APK belum ada di PC ini. Bangun dengan build_apk.bat, atau pakai DropBridge lewat browser HP.	The APK is not on this PC yet. Build it with build_apk.bat, or use DropBridge in the phone's browser.
+APK belum ada di komputer ini. Bangun dengan build_apk.bat, atau pakai DropBridge lewat browser HP.	The APK is not on this computer yet. Build it with build_apk.bat, or use DropBridge in the phone's browser.
 Unduh 	Download 
 Pasang aplikasi Android 	Install the Android app 
 Kode QR untuk mengunduh aplikasi Android	QR code to download the Android app
-Scan dengan kamera HP untuk mengunduh APK dari laptop ini, tanpa Play Store.	Scan with the phone camera to download the APK from this laptop, no Play Store needed.
+Scan dengan kamera HP untuk mengunduh APK dari komputer ini, tanpa Play Store.	Scan with the phone camera to download the APK from this computer, no Play Store needed.
 DropBridge {} untuk Android	DropBridge {} for Android
-Versinya selalu cocok dengan DropBridge di laptop ini. Di HP, izinkan "Instal aplikasi tak dikenal" untuk browser, sekali saja.	Its version always matches DropBridge on this laptop. On the phone, allow "Install unknown apps" for the browser, just once.
-Untuk Foto langsung, antrean saat PC tak terjangkau, dan kirim di latar belakang.	For Take photo, queueing while the PC is out of reach, and sending in the background.
-Laptop ini	This laptop
+Versinya selalu cocok dengan DropBridge di komputer ini. Di HP, izinkan "Instal aplikasi tak dikenal" untuk browser, sekali saja.	Its version always matches DropBridge on this computer. On the phone, allow "Install unknown apps" for the browser, just once.
+Untuk Foto langsung, antrean saat komputer tak terjangkau, dan kirim di latar belakang.	For Take photo, queueing while the computer is out of reach, and sending in the background.
 HP ini	This phone
 Perangkat ini	This device
-Nama laptop	Laptop name
+Nama komputer	Computer name
 Terlihat di HP saat memilih tujuan	Shown on phones when choosing a destination
 Belum diberi nama	Not named yet
-Laptop · 	Laptop · 
+Komputer · 	Computer · 
 DropBridge {} · QR untuk dipasang di HP teman, tanpa internet	DropBridge {} · QR to install on a friend's phone, no internet needed
 Keluar dari 	Sign out of 
 Info masalah tersalin. Tempel di WhatsApp atau email.	Problem info copied. Paste it in WhatsApp or email.
-Folder data dibuka di laptop	Data folder opened on the laptop
+Folder data dibuka di komputer	Data folder opened on the computer
 Menunggu kiriman selesai	Waiting for transfers to finish
 Memperbarui ke 	Updating to 
 Pembaruan 	Update 
@@ -382,10 +380,10 @@ dari GitHub	from GitHub
 Mengunduh 	Downloading 
 Memeriksa keutuhan file (SHA-256)…	Checking file integrity (SHA-256)…
 Menunggu kiriman yang sedang berjalan selesai. Pembaruan mulai sendiri setelahnya.	Waiting for running transfers to finish. The update starts by itself afterwards.
-Memasang… masukkan kata sandi laptop bila diminta. DropBridge akan tertutup lalu terbuka lagi.	Installing… enter the laptop password if asked. DropBridge will close and reopen.
+Memasang… masukkan kata sandi komputer bila diminta. DropBridge akan tertutup lalu terbuka lagi.	Installing… enter the computer password if asked. DropBridge will close and reopen.
 Memasang… izinkan administrator bila diminta. DropBridge akan tertutup lalu terbuka lagi.	Installing… allow administrator access if asked. DropBridge will close and reopen.
 Muat ulang · diperbarui 	Reload · updated 
-Laptop tidak terjangkau	Laptop not reachable
+Komputer tidak terjangkau	Computer not reachable
 Diperbarui 	Updated 
 Foto dikecilkan ≤ {} KB. Ketuk untuk resolusi penuh.	Photos shrunk to ≤ {} KB. Tap for full resolution.
 Foto dikirim resolusi penuh. Ketuk untuk mengecilkan.	Photos sent at full resolution. Tap to shrink.
@@ -406,7 +404,7 @@ Tepercaya · 	Trusted ·
 Tidak terjangkau · masuk antrean	Not reachable · queued
  · {} antre	 · {} queued
 Belum dikenal · penerima ditanya Terima/Tolak	Unknown · the receiver is asked to Accept/Decline
-Belum ada laptop lain dengan DropBridge 4 di Wi-Fi ini.	No other laptop with DropBridge 4 on this Wi-Fi yet.
+Belum ada komputer lain dengan DropBridge 4 di Wi-Fi ini.	No other computer with DropBridge 4 on this Wi-Fi yet.
 Aplikasi	App
 Browser	Browser
 langsung tersimpan di HP	saved straight to the phone
@@ -429,7 +427,7 @@ Ada {} file dari {}	{} file(s) from {}
  · baru saja	 · just now
 Lihat dan unduh	View and download
 Hak diubah: 	Access changed: 
-Hak laptop tamu	Guest laptop access
+Hak komputer tamu	Guest computer access
 Lewat internet (Tailscale)	Over the internet (Tailscale)
 Wi-Fi ini	This Wi-Fi
  · siap	 · ready
@@ -482,25 +480,25 @@ Aplikasi HP	Phone app
 Lihat isi	Browse
 Hak	Access
 Putus	Disconnect
-Yang boleh dilakukan {} di laptop ini:	What {} may do on this laptop:
+Yang boleh dilakukan {} di komputer ini:	What {} may do on this computer:
  · lewat PIN	 · via PIN
-Laptop tamu	Guest laptop
+Komputer tamu	Guest computer
 Browser · lewat PIN	Browser · via PIN
-Putuskan {}? Untuk terhubung lagi, HP itu perlu PIN dan izin dari laptop ini.	Disconnect {}? To connect again, that phone needs the PIN and approval from this laptop.
+Putuskan {}? Untuk terhubung lagi, HP itu perlu PIN dan izin dari komputer ini.	Disconnect {}? To connect again, that phone needs the PIN and approval from this computer.
  (perangkat ini)	 (this device)
 Versi lama. Perbarui ke {} lewat kartu Aplikasi Android.	Old version. Update to {} from the Android app card.
 Kelola perangkat ({})	Manage devices ({})
 TEPERCAYA · {}	TRUSTED · {}
-Belum ada. Sambungkan laptop atau HP di halaman Perangkat.	None yet. Connect a laptop or phone on the Devices page.
+Belum ada. Sambungkan komputer atau HP di halaman Perangkat.	None yet. Connect a computer or phone on the Devices page.
 Tidak ada perangkat tepercaya yang terjangkau sekarang. Semuanya ada di Kelola perangkat.	No trusted devices are reachable right now. All of them are in Manage devices.
-Belum ada. Sambungkan laptop atau HP di bawah supaya kiriman langsung diterima.	None yet. Connect a laptop or phone below so transfers go straight in.
+Belum ada. Sambungkan komputer atau HP di bawah supaya kiriman langsung diterima.	None yet. Connect a computer or phone below so transfers go straight in.
 Tidak ada DropBridge 4 lain di Wi-Fi ini. Tekan Cari lagi, atau isi alamatnya.	No other DropBridge 4 on this Wi-Fi. Press Search again, or enter its address.
-Hanya terlihat di laptop itu sendiri.	Only visible on that laptop itself.
+Hanya terlihat di komputer itu sendiri.	Only visible on that computer itself.
 Hak 	Access 
 Putus dengan {}? Antrean ke sana dibatalkan. Untuk tersambung lagi perlu kode sambung baru.	Disconnect from {}? Its queue is cancelled. To connect again you need a new connection code.
 Diputus di kedua sisi	Disconnected on both sides
 Diputus di sini. {} sedang tidak terjangkau.	Disconnected here. {} is not reachable right now.
-Nama laptop ini bagi perangkat lain:	This laptop's name for other devices:
+Nama komputer ini bagi perangkat lain:	This computer's name for other devices:
 Isi 	Contents of 
 Memuat…	Loading…
 ← Kembali	← Back
@@ -509,7 +507,7 @@ Cocokkan kode ini dengan yang tampil di {}.	Check this code against the one show
  · belum dikenal	 · unknown
 {} file · {} · belum dikenal · disimpan ke {}	{} file(s) · {} · unknown · saved to {}
 + {} file lain	+ {} more files
-Yang boleh dilakukan {} di laptop ini (bisa diubah nanti):	What {} may do on this laptop (can be changed later):
+Yang boleh dilakukan {} di komputer ini (bisa diubah nanti):	What {} may do on this computer (can be changed later):
 Diterima	Accepted
 Ditolak	Declined
 Tujuan: 	Destination: 
@@ -521,11 +519,11 @@ PIN benar	PIN correct
 {} ditolak	{} declined
 Ganti PIN dengan angka acak baru?\n\nHP yang sudah terhubung tetap terhubung. HP baru memakai PIN baru.	Replace the PIN with a new random number?\n\nPhones already connected stay connected. New phones use the new PIN.
 PIN baru: 	New PIN: 
-Putuskan semua HP? Untuk terhubung lagi, mereka perlu PIN dan izin dari laptop ini.	Disconnect all phones? To connect again, they need the PIN and approval from this laptop.
+Putuskan semua HP? Untuk terhubung lagi, mereka perlu PIN dan izin dari komputer ini.	Disconnect all phones? To connect again, they need the PIN and approval from this computer.
  perangkat diputuskan	 device(s) disconnected
 Belum login.	Not signed in.
 Waktu tunggu habis. Masukkan PIN lagi.	Timed out. Enter the PIN again.
-Tidak bisa terhubung ke PC. Cek Wi-Fi dan alamatnya.	Cannot connect to the PC. Check the Wi-Fi and the address.
+Tidak bisa terhubung ke komputer. Cek Wi-Fi dan alamatnya.	Cannot connect to the computer. Check the Wi-Fi and the address.
 baru saja	just now
  mnt lalu	 min ago
  jam lalu	 h ago
@@ -535,18 +533,17 @@ baru saja	just now
 dari 	from 
 . Ketuk untuk mengubah.	. Tap to change.
  antre	 queued
-laptop	laptop
+komputer	computer
 perangkat	device
-Ditolak oleh PC. Minta pemilik PC menekan Izinkan, lalu masukkan PIN lagi.	Declined by the PC. Ask the PC owner to press Allow, then enter the PIN again.
-Menunggu izin dari PC.	Waiting for the PC to allow.
+Ditolak oleh komputer. Minta pemilik komputer menekan Izinkan, lalu masukkan PIN lagi.	Declined by the computer. Ask the computer owner to press Allow, then enter the PIN again.
+Menunggu izin dari komputer.	Waiting for the computer to allow.
 Perangkat ini hanya boleh mengirim file.	This device may only send files.
 Terlalu banyak percobaan. Coba lagi {} detik.	Too many attempts. Try again in {} seconds.
 PIN salah.	Wrong PIN.
 Nama perangkat tidak boleh kosong.	The device name cannot be empty.
-Mengatur perangkat hanya bisa dari PC.	Devices can only be managed from the PC.
 Perangkat tidak ditemukan (mungkin waktu tunggunya habis).	Device not found (it may have timed out).
 Hak tidak dikenal.	Unknown access level.
-PC ini selalu berhak penuh.	This PC always has full access.
+Komputer ini selalu berhak penuh.	This computer always has full access.
 PIN harus 4 sampai 10 angka.	The PIN must be 4 to 10 digits.
 Gagal memperbarui: {}	Update failed: {}
 Teks kosong.	The text is empty.
@@ -561,7 +558,7 @@ HP tujuan tidak dikenal.	Unknown destination phone.
 File sudah tidak ada.	The file no longer exists.
 Perangkat tidak terlihat di Wi-Fi ini. Isi alamatnya.	The device is not visible on this Wi-Fi. Enter its address.
 Perangkat itu tidak terjangkau atau bukan DropBridge 4.	That device is not reachable or is not DropBridge 4.
-Itu laptop ini sendiri.	That is this laptop itself.
+Itu komputer ini sendiri.	That is this computer itself.
 Perangkat itu tidak terjangkau.	That device is not reachable.
 Permintaan sambung sudah habis waktunya.	The connection request has timed out.
 Perangkat tidak tersambung.	The device is not connected.
@@ -569,14 +566,14 @@ Perangkat tujuan tidak terlihat. Muat ulang daftar perangkat.	The destination de
 File melebihi {} MB.	The file exceeds {} MB.
 {} tidak terjangkau sekarang.	{} is not reachable right now.
 Tidak bisa diambil dari perangkat itu.	Cannot be fetched from that device.
-Hanya bisa dari PC tempat DropBridge berjalan.	Only possible from the PC where DropBridge runs.
+Hanya bisa dari komputer tempat DropBridge berjalan.	Only possible from the computer where DropBridge runs.
 File pilihan sudah kedaluwarsa. Pilih lagi.	The selected files have expired. Choose them again.
-APK belum ada di PC ini.	The APK is not on this PC yet.
-Hanya dari PC ini.	Only from this PC.
-Alamat PC tidak terdeteksi.	PC address not detected.
+APK belum ada di komputer ini.	The APK is not on this computer yet.
+Hanya dari komputer ini.	Only from this computer.
+Alamat komputer tidak terdeteksi.	Computer address not detected.
 Hanya bisa diakses dari jaringan lokal.	Only accessible from the local network.
 File terlalu besar (maks {} MB).	File too large (max {} MB).
-Disk laptop penuh. Kosongkan sebagian ruang di laptop, lalu kirim lagi.	The laptop disk is full. Free up some space on the laptop, then send again.
+Disk komputer penuh. Kosongkan sebagian ruang di komputer, lalu kirim lagi.	The computer disk is full. Free up some space on the computer, then send again.
 Paket segno belum terpasang.	The segno package is not installed.
 Alamat unduhan tidak dipercaya.	Untrusted download address.
 Balasan terlalu besar.	Response too large.
@@ -603,7 +600,7 @@ Nama folder terlalu panjang.	Folder name too long.
 Folder tidak ditemukan.	Folder not found.
 Folder tidak bisa dibuat. Coba nama lain.	The folder could not be created. Try another name.
 Folder awal tidak bisa diganti namanya.	The top folder cannot be renamed.
-Nama baru tidak boleh berisi / . Untuk memindah folder, pakai File Explorer di PC.	The new name cannot contain / . To move a folder, use File Explorer on the PC.
+Nama baru tidak boleh berisi / . Untuk memindah folder, pakai File Explorer di komputer.	The new name cannot contain / . To move a folder, use File Explorer on the computer.
 Sudah ada folder dengan nama itu.	A folder with that name already exists.
 Folder tidak bisa diganti namanya. Mungkin sedang dibuka di program lain.	The folder could not be renamed. It may be open in another program.
 Folder awal tidak bisa dihapus.	The top folder cannot be deleted.
@@ -617,13 +614,13 @@ Pilih folder yang tidak berada di dalam (atau berisi) folder penyimpanan sekaran
 Jalur folder terlalu panjang. Pilih folder yang lebih dekat ke akar drive atau OneDrive.	The folder path is too long. Choose a folder closer to the drive or OneDrive root.
 Folder tidak bisa dipakai: {}	The folder cannot be used: {}
 Pengelola file tidak bisa dibuka.	The file manager could not be opened.
-Disk laptop penuh	The laptop disk is full
+Disk komputer penuh	The computer disk is full
 Tidak ada	None
 Perbarui	Update
 Versi baru {} tersedia	New version {} available
 Dari {}	From {}
 tanpa internet	no internet
-Aplikasi sudah versi terbaru dari laptop ini	The app is already the latest version from this laptop
+Aplikasi sudah versi terbaru dari komputer ini	The app is already the latest version from this computer
 Satu izin dulu	One permission first
 Supaya bisa memperbarui diri, DropBridge perlu izin \"Instal aplikasi tak dikenal\". Nyalakan sekali, lalu tekan Kembali dan ketuk Perbarui lagi.	To update itself, DropBridge needs the \"Install unknown apps\" permission. Turn it on once, then press Back and tap Update again.
 Buka pengaturan	Open settings
@@ -631,8 +628,8 @@ Buka Setelan › Aplikasi › DropBridge › Instal aplikasi tak dikenal	Open Se
 Perbarui DropBridge	Update DropBridge
 Mengunduh dari {}…	Downloading from {}…
 Antrean foto tetap aman. Setelah dipasang, aplikasi lanjut mengirim sendiri.	The photo queue stays safe. After installing, the app continues sending by itself.
-laptop tidak terjangkau	laptop not reachable
-laptop belum punya APK ({})	the laptop has no APK yet ({})
+komputer tidak terjangkau	computer not reachable
+komputer belum punya APK ({})	the computer has no APK yet ({})
 gagal	failed
 Gagal mengunduh: {}	Download failed: {}
 Tidak bisa membuka pemasang: {}	Could not open the installer: {}
@@ -640,21 +637,21 @@ unduhan terputus	download interrupted
 Cari jalur terbaik	Find best route
 Kirim otomatis	Auto send
 Dijeda · {} file menunggu di antrean	Paused · {} files waiting in the queue
-Terkirim ke PC: {}	Sent to PC: {}
+Terkirim ke komputer: {}	Sent to computer: {}
 Lanjut	Resume
 Jeda	Pause
 Hasil pengiriman	Send results
 Berhenti: {}	Stopped: {}
-Tersambung ke PC ({}).	Connected to PC ({}).
+Tersambung ke komputer ({}).	Connected to computer ({}).
  Lewat internet (Tailscale).	 Over the internet (Tailscale).
-PC tidak terjangkau.	PC not reachable.
+Komputer tidak terjangkau.	Computer not reachable.
  · terakhir 	 · last 
 {} mnt lalu	{} min ago
 {} jam lalu	{} h ago
-File di PC	Files on PC
-Menyambung ke PC...	Connecting to PC...
-PC tidak ditemukan	PC not found
-PC tidak ditemukan. Pastikan DropBridge jalan di PC dan satu jaringan dengan HP.	PC not found. Make sure DropBridge is running on the PC and on the same network as the phone.
+File di komputer	Files on computer
+Menyambung ke komputer...	Connecting to computer...
+Komputer tidak ditemukan	Computer not found
+Komputer tidak ditemukan. Pastikan DropBridge jalan di komputer dan satu jaringan dengan HP.	Computer not found. Make sure DropBridge is running on the computer and on the same network as the phone.
 Gagal: {}	Failed: {}
 Gagal memuat: {}	Failed to load: {}
 Nama folder, mis. 30-4	Folder name, e.g. 30-4
@@ -663,7 +660,7 @@ Isi nama folder	Enter a folder name
 Nama tidak boleh berisi / atau \\	The name cannot contain / or \\
 Folder dibuat: {}	Folder created: {}
 Gagal membuat folder	Could not create the folder
-Belum ada folder di PC	No folders on the PC yet
+Belum ada folder di komputer	No folders on the computer yet
 {} folder	{} folders
 Belum ada folder. Kirim file ke sebuah nama folder dan folder itu dibuat otomatis.	No folders yet. Send files to a folder name and the folder is created automatically.
 Pilihan untuk {}	Options for {}
@@ -675,8 +672,8 @@ Buka lokasi file	Open file location
 Unduh ulang	Download again
 Ada versi baru	Newer version available
 Sudah di HP	Already on phone
-Ada versi baru di laptop	Newer version on the laptop
-Di HP {} · di laptop {} ({})	On phone {} · on laptop {} ({})
+Ada versi baru di komputer	Newer version on the computer
+Di HP {} · di komputer {} ({})	On phone {} · on computer {} ({})
  · sudah di HP	 · already on phone
 Unduh versi baru	Download new version
 Pasang yang di HP	Install the one on the phone
@@ -701,17 +698,17 @@ Masih diunduh...	Still downloading...
 Galeri (Pictures)	Gallery (Pictures)
 Galeri (Movies)	Gallery (Movies)
 Mengunduh {}...	Downloading {}...
-PC menjawab HTTP {}	PC answered HTTP {}
+Komputer menjawab HTTP {}	Computer answered HTTP {}
 Mengunduh {}:{} · {}	Downloading {}:{} · {}
 Tersimpan: {}	Saved: {}
 Menyiapkan {}...	Preparing {}...
-PC tidak ditemukan. {} tidak terjangkau. {} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana.	PC not found. {} is not reachable. {} is on this Wi-Fi: tap its tile under Send to to send there.
-PC tidak ditemukan. {} tidak terjangkau. Di luar jaringan? Nyalakan Tailscale di HP.	PC not found. {} is not reachable. Outside the network? Turn on Tailscale on the phone.
-PC tidak ditemukan. Pastikan DropBridge jalan di {} dan HP satu Wi-Fi (atau hotspot) dengannya.	PC not found. Make sure DropBridge is running on {} and the phone is on the same Wi-Fi (or hotspot).
+Komputer tidak ditemukan. {} tidak terjangkau. {} ada di Wi-Fi ini: ketuk kotaknya di Kirim ke untuk mengirim ke sana.	Computer not found. {} is not reachable. {} is on this Wi-Fi: tap its tile under Send to to send there.
+Komputer tidak ditemukan. {} tidak terjangkau. Di luar jaringan? Nyalakan Tailscale di HP.	Computer not found. {} is not reachable. Outside the network? Turn on Tailscale on the phone.
+Komputer tidak ditemukan. Pastikan DropBridge jalan di {} dan HP satu Wi-Fi (atau hotspot) dengannya.	Computer not found. Make sure DropBridge is running on {} and the phone is on the same Wi-Fi (or hotspot).
 Gagal masuk: {}	Sign-in failed: {}
 Gagal terhubung: {}	Could not connect: {}
-Mencari PC...	Searching for PC...
-Ditolak oleh PC.	Declined by the PC.
+Mencari komputer...	Searching for computer...
+Ditolak oleh komputer.	Declined by the computer.
 Tidak ada aplikasi di HP ini untuk membuka {}	No app on this phone can open {}
 Izinkan DropBridge memasang aplikasi, lalu kembali dan ketuk Pasang lagi	Allow DropBridge to install apps, then come back and tap Install again
 Sedang diunduh	Downloading
@@ -720,12 +717,11 @@ Gagal membuat file	Could not create the file
 Gagal menulis file	Could not write the file
 Koneksi terputus	Connection lost
 ‹ Semua folder › 	‹ All folders › 
-Memuat folder dari PC...	Loading folders from PC...
-PC tidak terjangkau	PC not reachable
-PC tidak terjangkau. Ketik saja nama folder, mis. TRHU-4134291/30-1. Folder dibuat saat file terkirim.	PC not reachable. Just type a folder name, e.g. TRHU-4134291/30-1. The folder is created when the files arrive.
+Memuat folder dari komputer...	Loading folders from computer...
+Komputer tidak terjangkau. Ketik saja nama folder, mis. TRHU-4134291/30-1. Folder dibuat saat file terkirim.	Computer not reachable. Just type a folder name, e.g. TRHU-4134291/30-1. The folder is created when the files arrive.
 Terakhir dipakai	Recently used
 Semua perangkat tepercaya	All trusted devices
-Laptop perlu disambung ulang	Laptop needs to be connected again
+Komputer perlu disambung ulang	Computer needs to be connected again
 HP ini masih masuk dengan PIN (cara lama, sudah tidak dipakai). Sambung sekali dengan kode 4 angka, lalu semua jalan seperti biasa.	This phone still signs in with a PIN (the old way, no longer used). Connect once with the 4-digit code, then everything works as usual.
 Sambung ulang	Reconnect
 Di sekitar · ditanya dulu	Nearby · asked first
@@ -743,9 +739,9 @@ DI SEKITAR · TEPERCAYA	NEARBY · TRUSTED
 Belum ada. Sambungkan perangkat di tab Perangkat lewat ⋮ › Sambung.	None yet. Connect devices on the Devices tab via ⋮ › Connect.
 Mencari di Wi-Fi ini…	Searching this Wi-Fi…
 Belum ada perangkat tepercaya. Sambungkan di bawah lewat ⋮ › Sambung.	No trusted devices yet. Connect below via ⋮ › Connect.
-Tidak ada perangkat tepercaya yang terjangkau. Kiriman ke laptop tetap bisa dari tab Kirim: masuk antrean, terkirim sendiri.	No trusted devices are reachable. You can still send to the laptop from the Send tab: it is queued and sent by itself.
+Tidak ada perangkat tepercaya yang terjangkau. Kiriman ke komputer tetap bisa dari tab Kirim: masuk antrean, terkirim sendiri.	No trusted devices are reachable. You can still send to the computer from the Send tab: it is queued and sent by itself.
 Tidak ada perangkat lain dengan DropBridge di Wi-Fi ini.	No other devices with DropBridge on this Wi-Fi.
-Laptop	Laptop
+Komputer	Computer
  · Wi-Fi ini	 · this Wi-Fi
 Kirim file	Send files
 ☆ Hapus dari favorit	☆ Remove from favorites
@@ -762,7 +758,7 @@ Tidak ada Wi-Fi? HP lain scan 1 QR, lalu saling terlihat	No Wi-Fi? The other pho
 Gabung ke Wi-Fi HP lain	Join another phone\'s Wi-Fi
 Scan QR \"Buat Wi-Fi\" dari HP lain	Scan the \"Create Wi-Fi\" QR from another phone
 Isi alamat manual	Enter address manually
-Alamat laptop (Wi-Fi atau Tailscale)	Laptop address (Wi-Fi or Tailscale)
+Alamat komputer (Wi-Fi atau Tailscale)	Computer address (Wi-Fi or Tailscale)
 Tanpa aplikasi? Terima lewat tab Terima, kirim lewat tab Kirim.	No app? Receive via the Receive tab, send via the Send tab.
 HP ini (Android lama) tidak bisa membuat Wi-Fi sendiri. Nyalakan hotspot biasa dari Pengaturan HP, lalu HP lain menyambung ke situ.	This phone (older Android) cannot create its own Wi-Fi. Turn on a normal hotspot in the phone settings, then the other phone connects to it.
 Oke	OK
@@ -775,11 +771,11 @@ Izin ditolak, jadi Wi-Fi tidak bisa dibuat.	Permission denied, so the Wi-Fi cann
 1. Di HP lain: Perangkat › Cara lain › Buat Wi-Fi.\n2. Scan QR-nya dengan kamera HP ini, lalu ketuk Sambungkan.\n3. Kembali ke sini: HP itu muncul di Sekitar.\n\nSelama tersambung ke Wi-Fi itu, HP ini tidak memakai internet. Setelah selesai, Wi-Fi biasa kembali sendiri.	1. On the other phone: Devices › Other ways › Create Wi-Fi.\n2. Scan its QR with this phone\'s camera, then tap Connect.\n3. Come back here: that phone appears under Nearby.\n\nWhile connected to that Wi-Fi, this phone does not use the internet. Afterwards, the normal Wi-Fi comes back by itself.
 Buka kamera	Open camera
 Buka aplikasi kamera, lalu arahkan ke QR	Open the camera app, then point it at the QR
-Alamat laptop	Laptop address
+Alamat komputer	Computer address
 mis. 192.168.1.19 atau 100.x.x.x	e.g. 192.168.1.19 or 100.x.x.x
-Dari luar jaringan: {} (Tailscale), dipakai sendiri bila Wi-Fi laptop tidak terjangkau.	From outside the network: {} (Tailscale), used automatically when the laptop\'s Wi-Fi is not reachable.
-Dari luar jaringan: pasang Tailscale di laptop dan HP (akun sama), lalu sambungkan sekali lewat Wi-Fi.	From outside the network: install Tailscale on the laptop and phone (same account), then connect once over Wi-Fi.
-Laptop di alamat itu tidak menjawab, atau masih DropBridge versi lama.	The laptop at that address does not answer, or still runs an old DropBridge version.
+Dari luar jaringan: {} (Tailscale), dipakai sendiri bila Wi-Fi komputer tidak terjangkau.	From outside the network: {} (Tailscale), used automatically when the computer\'s Wi-Fi is not reachable.
+Dari luar jaringan: pasang Tailscale di komputer dan HP (akun sama), lalu sambungkan sekali lewat Wi-Fi.	From outside the network: install Tailscale on the computer and phone (same account), then connect once over Wi-Fi.
+Komputer di alamat itu tidak menjawab, atau masih DropBridge versi lama.	The computer at that address does not answer, or still runs an old DropBridge version.
 Pilihan lain	More options
 Perlu disambung ulang · PIN lama	Needs reconnecting · old PIN
 Tujuan utama · 	Main destination · 
@@ -793,8 +789,8 @@ Menyambungkan...	Connecting...
 {} menit lalu	{} min ago
 {} hari lalu	{} days ago
 HP Android	Android phone
-Laptop Windows	Windows laptop
-Laptop Linux	Linux laptop
+Komputer Windows	Windows computer
+Komputer Linux	Linux computer
 Diambil sebagai ZIP ({} file)	Taken as ZIP ({} files)
 HP tanpa aplikasi	Phone without the app
 Diambil: {}	Taken: {}
@@ -813,9 +809,9 @@ Butuh izin lokasi / perangkat sekitar, dan lokasi (GPS) harus menyala.	Needs loc
 Wi-Fi dari HP ini tidak bisa dibuat: {}	Could not create Wi-Fi from this phone: {}
 Isi atau pilih folder tujuan dulu	Enter or choose a destination folder first
 Folder maksimal {} tingkat	Folders can be at most {} levels deep
-Ke laptop	To laptop
-Ganti PC tujuan	Change destination PC
-Belum tersambung ke laptop. Sambungkan di tab Perangkat.	Not connected to a laptop yet. Connect on the Devices tab.
+Ke komputer	To computer
+Ganti komputer tujuan	Change destination computer
+Belum tersambung ke komputer. Sambungkan di tab Perangkat.	Not connected to a computer yet. Connect on the Devices tab.
 Antrean	Queue
 Foto dikecilkan ≤ 512 KB	Photos reduced to ≤ 512 KB
 Aplikasi kamera tidak ditemukan	Camera app not found
@@ -825,25 +821,25 @@ Selesai: {} foto masuk antrean {}	Done: {} photos queued for {}
 Kamera tidak menyimpan foto. Coba aplikasi kamera lain.	The camera did not save a photo. Try another camera app.
  · lewat internet	 · over the internet
 Menunggu izin dari {}	Waiting for permission from {}
-Belum tersambung ke PC	Not connected to a PC yet
+Belum tersambung ke komputer	Not connected to a computer yet
 {} tidak terjangkau{}	{} not reachable{}
-{} file menunggu laptop. Terkirim sendiri begitu terjangkau.	{} files waiting for the laptop. Sent by itself once reachable.
+{} file menunggu komputer. Terkirim sendiri begitu terjangkau.	{} files waiting for the computer. Sent by itself once reachable.
  ke {}	 to {}
 {} dari {}	{} of {}
 {} tidak terjangkau	{} not reachable
 File masuk antrean dan terkirim sendiri saat {} muncul lagi.	The files are queued and sent by themselves when {} appears again.
 Masukkan antrean	Add to queue
 Mencari di Wi-Fi, lalu lewat internet...	Searching Wi-Fi, then the internet...
-Menunggu izin. Tekan Izinkan di laptop.	Waiting for permission. Press Allow on the laptop.
+Menunggu izin. Tekan Izinkan di komputer.	Waiting for permission. Press Allow on the computer.
 Lewat internet (Tailscale), pakai kuota	Over the internet (Tailscale), uses data
 Belum tersambung	Not connected yet
-Ketuk Ganti, lalu pilih laptop	Tap Change, then choose a laptop
+Ketuk Ganti, lalu pilih komputer	Tap Change, then choose a computer
 Tidak terjangkau{}. Foto tetap masuk antrean.	Not reachable{}. Photos are still queued.
-Ke PC {}. {}	To PC {}. {}
-Versi beda: aplikasi {}, laptop {}. Perbarui yang lebih lama.	Different versions: app {}, laptop {}. Update the older one.
+Ke komputer {}. {}	To computer {}. {}
+Versi beda: aplikasi {}, komputer {}. Perbarui yang lebih lama.	Different versions: app {}, computer {}. Update the older one.
 Berbagi aktif	Sharing on
 Tampilan {}	Appearance {}
-Antrean dikirim sendiri saat laptop kembali terjangkau	The queue is sent by itself when the laptop is reachable again
+Antrean dikirim sendiri saat komputer kembali terjangkau	The queue is sent by itself when the computer is reachable again
 Mati: hanya kirim lewat Wi-Fi	Off: send over Wi-Fi only
 Folder bawaan	Default folder
 Nama file bawaan	Default file name
@@ -853,11 +849,11 @@ File sementara	Temporary files
 Bagikan aplikasi	Share the app
 Teman scan QR, pasang tanpa internet	A friend scans a QR, installs without internet
 Versi beda	Different versions
-laptop: diketahui setelah tersambung	laptop: known after connecting
+komputer: diketahui setelah tersambung	computer: known after connecting
 \nPerbarui yang lebih lama.	\nUpdate the older one.
 \n*Beda perbaikan kecil. Sebaiknya samakan.	\n*Small fix difference. Best to match them.
 Versi	Version
-Perbarui aplikasi ke {} (dari laptop)	Update the app to {} (from the laptop)
+Perbarui aplikasi ke {} (dari komputer)	Update the app to {} (from the computer)
 Tentang	About
 Tanpa folder (bawaan)	No folder (default)
 Folder tertentu…	Specific folder…
@@ -885,10 +881,10 @@ Bersihkan	Clean
 Aplikasi {} · 	App {} · 
 Info masalah DropBridge	DropBridge problem info
 {} dibersihkan	{} cleaned
-Fitur ini belum ada di laptop versi ini.	This feature is not in this laptop version yet.
-Belum tersambung. Sambungkan laptop di tab Perangkat.	Not connected yet. Connect the laptop on the Devices tab.
-Laptop ini perlu disambung ulang dengan kode 4 angka (masuk dengan PIN sudah tidak dipakai). Buka tab Perangkat.	This laptop needs to be connected again with the 4-digit code (signing in with a PIN is no longer used). Open the Devices tab.
-Menunggu izin dari PC. Tekan Izinkan di layar DropBridge laptop.	Waiting for permission from the PC. Press Allow on the laptop\'s DropBridge screen.
+Fitur ini belum ada di komputer versi ini.	This feature is not in this computer version yet.
+Belum tersambung. Sambungkan komputer di tab Perangkat.	Not connected yet. Connect the computer on the Devices tab.
+Komputer ini perlu disambung ulang dengan kode 4 angka (masuk dengan PIN sudah tidak dipakai). Buka tab Perangkat.	This computer needs to be connected again with the 4-digit code (signing in with a PIN is no longer used). Open the Devices tab.
+Menunggu izin dari komputer. Tekan Izinkan di layar DropBridge komputer.	Waiting for permission from the computer. Press Allow on the computer\'s DropBridge screen.
 Sambungan diputus. Sambungkan lagi di tab Perangkat.	Disconnected. Connect again on the Devices tab.
 Gagal ({})	Failed ({})
 Gagal mengambil folder	Could not get folders
@@ -900,7 +896,7 @@ Sudah tidak bisa dikembalikan	Can no longer be restored
 Sambung ke {}	Connect to {}
 Setelah tersambung, kiriman antara HP ini dan {} langsung diterima tanpa ditanya. Bisa diputus kapan saja di tab Perangkat.	Once connected, transfers between this phone and {} are accepted without asking. You can disconnect any time on the Devices tab.
 Setelah tersambung, kiriman ke {} langsung diterima dan kamu bisa melihat isi foldernya 	Once connected, transfers to {} are accepted right away and you can browse its folders 
-(sesuai hak yang dipilih di laptop). Bisa diputus kapan saja di tab Perangkat.	(according to the access chosen on the laptop). You can disconnect any time on the Devices tab.
+(sesuai hak yang dipilih di komputer). Bisa diputus kapan saja di tab Perangkat.	(according to the access chosen on the computer). You can disconnect any time on the Devices tab.
 Tersambung dengan {}	Connected with {}
 Waktu sambung habis. Tutup lalu coba lagi.	Connect time ran out. Close and try again.
 Gagal menyambung.	Could not connect.
@@ -909,14 +905,14 @@ Kode sambung 	Connect code
 Gagal menghubungi {}.	Could not reach {}.
 {} tidak terjangkau. Pastikan satu Wi-Fi.	{} not reachable. Make sure you are on the same Wi-Fi.
 Menghubungi {}…	Contacting {}…
-Kirim ke PC mana?	Send to which PC?
-HP: penerima ditanya Terima/Tolak dulu. Laptop: sambung sekali dengan kode 4 angka.	Phone: the receiver is asked Accept/Decline first. Laptop: connect once with a 4-digit code.
+Kirim ke komputer mana?	Send to which computer?
+HP: penerima ditanya Terima/Tolak dulu. Komputer: sambung sekali dengan kode 4 angka.	Phone: the receiver is asked Accept/Decline first. Computer: connect once with a 4-digit code.
 ★ Favorit & tepercaya	★ Favorites & trusted
 HP lain tanpa aplikasi. Teman cukup scan QR dengan kamera	Another phone without the app. Your friend just scans a QR with the camera
 HP lain tanpa aplikasi	Another phone without the app
 Teman cukup scan QR dengan kamera. Tanpa internet, tanpa pasang apa pun. iPhone juga bisa.	Your friend just scans a QR with the camera. No internet, nothing to install. Works on iPhone too.
 Cari ulang	Search again
-Pilihan diingat. Kalau PC terpilih mati, file menunggu di antrean (tidak dikirim ke PC lain).	The choice is remembered. If the chosen PC is off, files wait in the queue (not sent to another PC).
+Pilihan diingat. Kalau komputer terpilih mati, file menunggu di antrean (tidak dikirim ke komputer lain).	The choice is remembered. If the chosen computer is off, files wait in the queue (not sent to another computer).
 Lupakan	Forget
 Tidak di Wi-Fi ini · bisa lewat Tailscale	Not on this Wi-Fi · reachable via Tailscale
 Tidak terjangkau · masuk antrean, terkirim saat terjangkau	Not reachable · queued, sent when reachable
@@ -926,21 +922,21 @@ Sambungannya dihapus dari HP ini. Untuk memakai lagi, sambungkan dengan kode 4 a
  · kirim langsung	 · send directly
 Tidak terjangkau · ⏳ {} file titip, terkirim saat terjangkau	Not reachable · ⏳ {} files held, sent when reachable
 Tidak ada perangkat tepercaya yang terjangkau. Tahan baris perangkat untuk menjadikannya ★ favorit.	No trusted devices are reachable. Long-press a device row to make it a ★ favorite.
-Belum ada PC. Pastikan DropBridge jalan di laptop dan HP satu Wi-Fi.	No PC yet. Make sure DropBridge is running on the laptop and the phone is on the same Wi-Fi.
+Belum ada komputer. Pastikan DropBridge jalan di komputer dan HP satu Wi-Fi.	No computer yet. Make sure DropBridge is running on the computer and the phone is on the same Wi-Fi.
  · belum tersambung	 · not connected
 {} perangkat tidak terjangkau · lihat di Perangkat	{} devices not reachable · see Devices
 Tahan baris perangkat tepercaya untuk ★ favorit.	Long-press a trusted device row for ★ favorite.
-Tahan lama sebuah PC untuk melupakannya.	Long-press a PC to forget it.
+Tahan lama sebuah komputer untuk melupakannya.	Long-press a computer to forget it.
 Isi manual	Enter manually
 . Dipilih	. Selected
  · dipilih	 · selected
 {} antre	{} queued
 +{} lainnya	+{} more
 Perangkat di alamat ini tidak bisa membuktikan dirinya. Kiriman ditahan dulu.	The device at this address could not prove its identity. The transfer is held for now.
-Sambungan diputus laptop. Sambungkan lagi di tab Perangkat.	The laptop disconnected. Connect again on the Devices tab.
-Laptop ini masih DropBridge versi lama. Perbarui dulu DropBridge di laptop.	This laptop still runs an old DropBridge version. Update DropBridge on the laptop first.
-Laptop menolak permintaan sambung ({}).	The laptop declined the connect request ({}).
-Fitur ini belum ada di laptop versi ini. Perbarui DropBridge di laptop.	This feature is not in this laptop version yet. Update DropBridge on the laptop.
+Sambungan diputus komputer. Sambungkan lagi di tab Perangkat.	The computer disconnected. Connect again on the Devices tab.
+Komputer ini masih DropBridge versi lama. Perbarui dulu DropBridge di komputer.	This computer still runs an old DropBridge version. Update DropBridge on the computer first.
+Komputer menolak permintaan sambung ({}).	The computer declined the connect request ({}).
+Fitur ini belum ada di komputer versi ini. Perbarui DropBridge di komputer.	This feature is not in this computer version yet. Update DropBridge on the computer.
 Tidak dijawab. Coba lagi.	No answer. Try again.
 Menunggu {} menekan Terima…	Waiting for {} to press Accept…
 Mengirim {} dari {}: {}	Sending {} of {}: {}
@@ -963,7 +959,7 @@ lewat internet (Tailscale) · siap	over the internet (Tailscale) · ready
 Wi-Fi · siap	Wi-Fi · ready
 tidak terjangkau	not reachable
 HP: {} · menerima: {}	Phone: {} · receiving: {}
-Laptop: {} {} · {}	Laptop: {} {} · {}
+Komputer: {} {} · {}	Computer: {} {} · {}
 HP tepercaya: {} · antrean kirim: {}	Trusted phones: {} · send queue: {}
  (belum ada)	 (none yet)
 DropBridge Android {} · Android {} · {}	DropBridge Android {} · Android {} · {}
@@ -978,7 +974,7 @@ Terima & salin	Accept & copy
 Dari perangkat Tepercaya, kiriman langsung diterima tanpa pertanyaan ini.	From Trusted devices, transfers are accepted without this question.
 Teks disalin	Text copied
 File yang masuk	Received files
-Dari laptop dan HP lain	From laptops and other phones
+Dari komputer dan HP lain	From computers and other phones
 Foto tersimpan di Galeri (Pictures › DropBridge), file lain di Download › DropBridge.	Photos are saved in the Gallery (Pictures › DropBridge), other files in Download › DropBridge.
 Belum ada kiriman yang masuk ke HP ini.	Nothing has been received on this phone yet.
 Dari {} · {}	From {} · {}
@@ -1003,8 +999,8 @@ Nama folder, kosongkan = Tanpa folder	Folder name, leave empty = No folder
 Tidak ada file yang menunggu.	No files waiting.
 Dijeda. {} file menunggu. Ketuk Lanjut untuk mengirim.{}	Paused. {} files waiting. Tap Resume to send.{}
 {} file di antrean · {}{}	{} files in the queue · {}{}
-{} file menunggu PC. Terkirim sendiri begitu PC terjangkau.	{} files waiting for the PC. Sent by itself once the PC is reachable.
-{} file menunggu PC. Ketuk Kirim sekarang saat PC terjangkau.	{} files waiting for the PC. Tap Send now when the PC is reachable.
+{} file menunggu komputer. Terkirim sendiri begitu komputer terjangkau.	{} files waiting for the computer. Sent by itself once the computer is reachable.
+{} file menunggu komputer. Ketuk Kirim sekarang saat komputer terjangkau.	{} files waiting for the computer. Tap Send now when the computer is reachable.
 {} FOLDER · {} FILE	{} FOLDERS · {} FILES
 Ciutkan semua	Collapse all
 {}, {} file, 	{}, {} files, 
@@ -1032,15 +1028,15 @@ belum dikenal	unknown device
 Sedang masuk	Incoming
 Menerima {} dari {} · {}	Receiving {} from {} · {}
 Semua	All
-Belum ada kiriman. Laptop dan HP lain bisa mengirim ke HP ini selama terlihat \"Siap menerima\".	Nothing received yet. Laptops and other phones can send to this phone while it shows \"Ready to receive\".
+Belum ada kiriman. Komputer dan HP lain bisa mengirim ke HP ini selama terlihat \"Siap menerima\".	Nothing received yet. Computers and other phones can send to this phone while it shows \"Ready to receive\".
 Teks dari {}	Text from {}
 {} {} dari {}	{} {} from {}
 \"{}\" · ketuk = salin	\"{}\" · tap = copy
 Buka aplikasi Galeri, album DropBridge	Open the Gallery app, album DropBridge
 Mis. HP Gudang	E.g. Warehouse phone
 Nama HP ini	This phone\'s name
-Nama ini yang terlihat di laptop dan HP lain.	This is the name laptops and other phones see.
-Mau dikirimi dari HP/laptop beraplikasi? Pengirim cukup buka Kirim lalu pilih {}. Tanpa aplikasi: pakai QR di bawah.	Want to receive from a phone/laptop with the app? The sender just opens Send and picks {}. Without the app: use the QR below.
+Nama ini yang terlihat di komputer dan HP lain.	This is the name computers and other phones see.
+Mau dikirimi dari HP/komputer beraplikasi? Pengirim cukup buka Kirim lalu pilih {}. Tanpa aplikasi: pakai QR di bawah.	Want to receive from a phone/computer with the app? The sender just opens Send and picks {}. Without the app: use the QR below.
 Nama HP ini: {}. Ketuk untuk mengganti	This phone\'s name: {}. Tap to change
 ● Siap menerima · lewat Tailscale	● Ready to receive · via Tailscale
 ● Belum ada Wi-Fi	● No Wi-Fi yet
@@ -1060,20 +1056,20 @@ Terakhir: {} dari {}	Last: {} from {}
 Tersimpan di {} › DropBridge	Saved in {} › DropBridge
 Kirim ke…	Send to…
 Ke HP lain (tanpa aplikasi)	To another phone (without the app)
-Atau kirim ke PC	Or send to a PC
-Folder tujuan di PC	Destination folder on the PC
+Atau kirim ke komputer	Or send to a computer
+Folder tujuan di komputer	Destination folder on the computer
 Kecilkan foto (maks 512 KB)	Reduce photos (max 512 KB)
 Matikan untuk kirim resolusi penuh, mis. foto liburan.	Turn off to send full resolution, e.g. holiday photos.
 Menyiapkan file untuk HP lain...	Preparing files for the other phone...
 File tidak bisa dibaca	The file cannot be read
 {} file dipilih	{} files selected
-Siap dikirim ke PC	Ready to send to the PC
+Siap dikirim ke komputer	Ready to send to the computer
 Kirim {} file	Send {} files
 Teks dibagikan	Shared text
-Kirim teks ke PC	Send text to the PC
+Kirim teks ke komputer	Send text to the computer
 Belum ada file	No files yet
 Pilih file dulu	Choose files first
-Sudah ada di PC	Already on the PC
+Sudah ada di komputer	Already on the computer
 Mirip dengan: {}. Salah ketik?	Similar to: {}. Typo?
 Nama file	File name
 Nama file {}	File name {}
@@ -1082,16 +1078,16 @@ Foto 01	Photo 01
 Tanggal 01	Date 01
 , aktif bila memilih folder	, active when a folder is chosen
 \"Nama folder 01\" aktif bila memilih folder.	\"Folder name 01\" is active when a folder is chosen.
-Nomor diberikan PC saat file sampai, dan lanjut dari nomor terakhir di folder.	Numbers are given by the PC when the files arrive, continuing from the last number in the folder.
+Nomor diberikan komputer saat file sampai, dan lanjut dari nomor terakhir di folder.	Numbers are given by the computer when the files arrive, continuing from the last number in the folder.
 Nama dasar	Base name
-Kosong = nama asli. Nomor diberikan PC saat file sampai.	Empty = original name. Numbers are given by the PC when the files arrive.
+Kosong = nama asli. Nomor diberikan komputer saat file sampai.	Empty = original name. Numbers are given by the computer when the files arrive.
 Nama tetap seperti di HP. Pilihan bawaan.	Names stay as on the phone. The default.
-Hasilnya di PC	Result on the PC
+Hasilnya di komputer	Result on the computer
 … dan {} file lain	… and {} more files
 Ubah nama satu per satu	Rename one by one
-PC tidak ditemukan.	PC not found.
-Teks terkirim ke PC.	Text sent to the PC.
-Kirim file ini ke \"Tanpa folder\" (langsung di folder penyimpanan PC), atau isi nama folder dulu?	Send these files to \"No folder\" (directly in the PC storage folder), or enter a folder name first?
+Komputer tidak ditemukan.	Computer not found.
+Teks terkirim ke komputer.	Text sent to the computer.
+Kirim file ini ke \"Tanpa folder\" (langsung di folder penyimpanan komputer), atau isi nama folder dulu?	Send these files to \"No folder\" (directly in the computer storage folder), or enter a folder name first?
 Menyalin file ke antrean...	Copying files to the queue...
 {} file masuk antrean, dikirim ke {}	{} files queued, sending to {}
 Terakhir:	Last:
@@ -1171,9 +1167,9 @@ Membuat Wi-Fi…	Creating Wi-Fi…
 Mengunduh…	Downloading…
 Semua teks	All texts
 HP ini berhak Hanya kirim. Daftar teks hanya terlihat di HP berakses Penuh.	This phone has Send only access. The text list is only visible on phones with Full access.
-Daftar teks tidak bisa dimuat. Cek sambungan ke laptop.	The text list could not be loaded. Check the connection to the laptop.
+Daftar teks tidak bisa dimuat. Cek sambungan ke komputer.	The text list could not be loaded. Check the connection to the computer.
 SEMUA TEKS · {}	ALL TEXTS · {}
-Memuat teks dari laptop...	Loading texts from the laptop...
+Memuat teks dari komputer...	Loading texts from the computer...
 Kemarin	Yesterday
 {} file titipan terkirim ke {}	{} held files sent to {}
 {} file dititipkan di HP ini dan terkirim sendiri saat {} tersambung lagi (satu Wi-Fi atau Tailscale).\n\nTetap jalan walau aplikasi ditutup. Bisa dibatalkan di Kelola perangkat.	{} files are held on this phone and sent by themselves when {} is connected again (same Wi-Fi or Tailscale).\n\nKeeps working even when the app is closed. Can be cancelled in Manage devices.
@@ -1197,21 +1193,21 @@ Dijeda. Ketuk Lanjut untuk mengirim.	Paused. Tap Resume to send.
 Pengiriman file	File sending
 Menyiapkan pengiriman...	Preparing to send...
 Dijeda. {} file menunggu.	Paused. {} files waiting.
-PC belum ditemukan. Antrean aman, dicoba lagi nanti.	PC not found yet. The queue is safe, retrying later.
+Komputer belum ditemukan. Antrean aman, dicoba lagi nanti.	Computer not found yet. The queue is safe, retrying later.
 Jalur: Tailscale (lewat internet).	Route: Tailscale (over the internet).
 Jalur: jaringan lokal.	Route: local network.
 Semua file sudah terkirim.	All files have been sent.
-PC belum ditemukan. {} file menunggu. Mencoba lagi...	PC not found yet. {} files waiting. Retrying...
-PC tidak ditemukan. {} file menunggu di antrean.	PC not found. {} files waiting in the queue.
+Komputer belum ditemukan. {} file menunggu. Mencoba lagi...	Computer not found yet. {} files waiting. Retrying...
+Komputer tidak ditemukan. {} file menunggu di antrean.	Computer not found. {} files waiting in the queue.
 Gagal masuk	Sign-in failed
 Mengirim {} dari {} ke {}: {}%{}{}	Sending {} of {} to {}: {}%{}{}
-Sudah ada di PC: {} → {} (tidak dikirim ulang)	Already on the PC: {} → {} (not sent again)
+Sudah ada di komputer: {} → {} (tidak dikirim ulang)	Already on the computer: {} → {} (not sent again)
 Koneksi terputus, mencoba lagi...	Connection lost, retrying...
 Melanjutkan...	Resuming...
 Mencari jalur terbaik...	Finding the best route...
 Dihentikan	Stopped
 Terkirim: {} → {}	Sent: {} → {}
-Ditolak PC: {} ({})	Declined by the PC: {} ({})
+Ditolak komputer: {} ({})	Declined by the computer: {} ({})
 Terakhir: {} file, {}, rata-rata {}	Last: {} files, {}, average {}
 {} file, {}, rata-rata {}	{} files, {}, average {}
 sisa 	left 
@@ -1301,9 +1297,6 @@ perlu kode	needs a code
 Kode	Code
 Tidak ada yang masuk sendiri: ketuk Lihat untuk memilih yang mau diambil.	Nothing comes in by itself: tap View to choose what to take.
 File atau teks untuk diambil sendiri oleh yang di sekitar	Files or text for people nearby to take themselves
-Menyiapkan file…	Preparing files…
-File tidak bisa dibaca.	The file can't be read.
-Tidak ditemukan.	Not found.
 Untuk semua di Wi-Fi ini	For everyone on this Wi-Fi
 Untuk perangkat tepercaya	For trusted devices
 Semua sudah di HP	All on this phone
@@ -1319,7 +1312,7 @@ Selalu	Always
 . {} baru	. {} new
 Belum ada kiriman	Nothing received yet
 Belum ada kiriman langsung dari perangkat ini.	Nothing sent directly from this device yet.
-Belum ada laptop	No laptop yet
+Belum ada komputer	No computer yet
 Belum dikenal	Not known yet
 Belum dikenal · ditanya dulu	Not known yet · asks first
 Belum dikenal · sambung dulu	Not known yet · connect first
@@ -1335,7 +1328,7 @@ Kirim {} file ke {}	Send {} files to {}
 Kotak masuk	Inbox
 Lainnya…	More…
 Masuk Galeri (foto) dan Download › DropBridge di HP itu.	Goes to Gallery (photos) and Download › DropBridge on that phone.
-Masuk Galeri (foto) dan Download › DropBridge di HP itu. Folder dan Nama file hanya untuk laptop.	Goes to Gallery (photos) and Download › DropBridge on that phone. Folder and File name are for laptops only.
+Masuk Galeri (foto) dan Download › DropBridge di HP itu. Folder dan Nama file hanya untuk komputer.	Goes to Gallery (photos) and Download › DropBridge on that phone. Folder and File name are for computers only.
 Membagikan	Sharing
 Perlu kode	Code needed
 Pilih tujuan di bawah	Choose a target below
@@ -1363,7 +1356,7 @@ Kotak ini hilang dari Kotak masuk. File tidak dihapus; riwayatnya di Semua. Tand
 {} kotak dibersihkan. File tetap ada.	{} tiles cleared. Files are kept.
 Ketuk kotak = lihat kiriman dari perangkat itu. ● = baru, pudar ✓ = sudah dilihat (hilang setelah 24 jam).	Tap a tile = see what that device sent. ● = new, faded ✓ = seen (disappears after 24 hours).
 Masuk Galeri dan Download › DropBridge di HP itu	Goes to Gallery and Download › DropBridge on that phone
-Masuk folder Masuk di laptop itu	Goes to the Inbox folder on that laptop
+Masuk folder Masuk di komputer itu	Goes to the Inbox folder on that computer
 Sembunyikan	Hide
 Terkirim	Sent
 {} file terkirim ke {}	{} files sent to {}
@@ -1408,3 +1401,39 @@ Galeri sudah menghapus file sementaranya sebelum sempat disalin. Bagikan lagi da
 Galeri sudah menghapus file sementaranya. Bagikan lagi dari Galeri.	The Gallery already deleted its temporary copies. Share again from the Gallery.
 lihat di Perangkat	see Devices
 Belum ada Wi-Fi	No Wi-Fi yet
+10 menit cocok saat menunggu kiriman sebentar. Ikon di notifikasi hanya selama 10 menit itu; tambah waktu atau hentikan dari notifikasinya.	10 minutes suits waiting for a quick delivery. The notification icon shows only during those 10 minutes; add time or stop it from the notification.
+Ada ikon kecil di notifikasi, tanpa bunyi.	A small icon in notifications, no sound.
+Android mewajibkannya supaya HP tetap bisa dikirimi saat aplikasi ditutup. Tidak berbunyi.\n\nIngin ikonnya hilang? Tahan notifikasi → matikan \"Siap menerima\". Penerimaan tetap jalan.	Android requires it so the phone can still receive while the app is closed. It makes no sound.\n\nWant the icon gone? Long-press the notification → turn off \"Ready to receive\". Receiving keeps working.
+Biasanya beberapa detik. Daftar folder muncul di sini.	Usually a few seconds. The folder list appears here.
+Cara dikirimi	How to receive
+DARI HP INI · TITIP KE HP	FROM THIS PHONE · HELD FOR PHONES
+Dari HP/komputer beraplikasi: pengirim cukup buka Kirim lalu ketuk kotak HP ini. Tidak perlu apa-apa di sini.\n\nDari HP tanpa aplikasi: pakai Terima dari HP tanpa aplikasi (QR) di bawah.	From a phone/computer with the app: the sender opens Send and taps this phone\'s tile. Nothing to do here.\n\nFrom a phone without the app: use Receive from a phone without the app (QR) below.
+HP tidak terjangkau	phone not reachable
+Ikon di notifikasi hanya selama 10 menit.	Notification icon only for 10 minutes.
+Kenapa ada ikon di notifikasi?	Why is there a notification icon?
+Ketuk kotak = jadi tujuan (belum mengirim). Tahan = ★ favorit, selalu tampil walau tidak terjangkau.\n\nLainnya… = semua perangkat, juga yang tidak terjangkau. Kiriman ke komputer yang tidak terjangkau masuk Antrean dan terkirim sendiri.	Tap a tile = make it the destination (nothing is sent yet). Hold = ★ favorite, always shown even when not reachable.\n\nMore… = all devices, including unreachable ones. Files for an unreachable computer go to the Queue and send themselves later.
+Ketuk kotak = jadi tujuan.	Tap a tile = destination.
+Lihat Perangkat	See Devices
+Lihat titipan	View held files
+MENUNGGU UNTUK HP INI	WAITING FOR THIS PHONE
+Mencari komputer…	Looking for the computer…
+Mengerti	Got it
+Nama yang dilihat perangkat lain · ketuk untuk ganti	Name other devices see · tap to change
+Pastikan DropBridge jalan di komputer dan HP satu Wi-Fi. Kiriman tetap bisa masuk antrean dari tab Kirim.	Make sure DropBridge runs on the computer and the phone is on the same Wi-Fi. You can still queue files from the Send tab.
+Pengirim cukup memilih {} di Kirim.	The sender just picks {} in Send.
+Penjelasan	Explanation
+Tanpa ikon; hanya menerima selama aplikasi dibuka.	No icon; receives only while the app is open.
+Terima sekarang	Receive now
+Tidak ada file dari HP ini yang menunggu komputer.	No files from this phone are waiting for a computer.
+belum ada Wi-Fi	no Wi-Fi yet
+menunggu	waiting
+menunggu jawaban	waiting for an answer
+menyalakan…	starting…
+sedang dikirim	sending
+siap menerima	ready to receive
+siap menerima · lewat Tailscale	ready to receive · via Tailscale
+{} file belum sampai ke HP ini	{} files not yet on this phone
+{} file menunggu · terkirim sendiri saat {} terjangkau	{} files waiting · sent automatically when {} is reachable
+{} mulai mengirim ke HP ini.	{} started sending to this phone.
+{} tidak bisa dihubungi.	{} could not be reached.
+● perlu diperbarui	● needs an update

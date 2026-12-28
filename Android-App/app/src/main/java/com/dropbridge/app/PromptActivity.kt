@@ -134,7 +134,7 @@ class ReceivedActivity : Activity() {
 
     private fun build() {
         val c: Context = this
-        val s = Ui.screen(this, L.t("File yang masuk"), L.t("Dari laptop dan HP lain"), back = true)
+        val s = Ui.screen(this, L.t("File yang masuk"), L.t("Dari komputer dan HP lain"), back = true)
         val col = s.content
         col.addView(Ui.text(c, L.t("Foto tersimpan di Galeri (Pictures › DropBridge), file lain di Download › DropBridge."), 14f, false, Ui.MUTED), Ui.lp(c, b = 12))
         val log = Recv.log()

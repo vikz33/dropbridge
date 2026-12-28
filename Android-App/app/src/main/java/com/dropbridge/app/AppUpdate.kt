@@ -99,7 +99,7 @@ object AppUpdate {
     /** Lembar Perbarui: izin (sekali), unduh dari laptop, lalu layar pasang Android. */
     fun open(a: Activity) {
         val v = available(a)
-        if (v.isEmpty()) { Toast.makeText(a, L.t("Aplikasi sudah versi terbaru dari laptop ini"), Toast.LENGTH_SHORT).show(); return }
+        if (v.isEmpty()) { Toast.makeText(a, L.t("Aplikasi sudah versi terbaru dari komputer ini"), Toast.LENGTH_SHORT).show(); return }
         val c: Context = a
         if (!canInstall(a)) {
             val (d, box) = Ui.sheet(a, L.t("Satu izin dulu"))
@@ -132,10 +132,10 @@ object AppUpdate {
         Thread {
             val out = File(CaptureProvider.dir(a.applicationContext), FILE)
             val err = try {
-                val base = Net.ensureServer() ?: throw Exception(L.t("laptop tidak terjangkau"))
+                val base = Net.ensureServer() ?: throw Exception(L.t("komputer tidak terjangkau"))
                 val conn = URL("$base/api/app/android").openConnection() as HttpURLConnection
                 conn.connectTimeout = 8000; conn.readTimeout = 30000
-                if (conn.responseCode != 200) throw Exception(L.f("laptop belum punya APK ({})", conn.responseCode))
+                if (conn.responseCode != 200) throw Exception(L.f("komputer belum punya APK ({})", conn.responseCode))
                 val total = conn.contentLengthLong
                 var done = 0L
                 conn.inputStream.use { inp ->

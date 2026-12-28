@@ -22,7 +22,7 @@ EN = {
     "Mulai otomatis saat {os} menyala": "Start automatically with {os}",
     "Notifikasi saat file masuk": "Notify when files arrive",
     "Berhenti": "Quit",
-    "laptop": "the laptop",
+    "komputer": "the computer",
     "Ya": "Yes",
     "Tidak": "No",
     "Batal": "Cancel",
@@ -58,7 +58,7 @@ EN = {
     # 4.3 Bagikan ke sekitar
     "Dibagikan": "Shared",
     "Perangkat": "Device",
-    "Laptop ini": "This laptop",
+    "Komputer ini": "This computer",
     "Browser": "Browser",
 }
 

@@ -113,10 +113,15 @@ def scan(wait: float = 0.8) -> None:
 
 
 def _announce() -> None:
+    from .peer import core
     while True:
         try:
             scan(0.5)
         except Exception:  # noqa: BLE001 - pengumuman tidak boleh menghentikan server
+            pass
+        try:
+            core.probe_missing()  # 4.3.9: yang siarannya hilang ditanya langsung (tidak muncul-hilang lagi)
+        except Exception:  # noqa: BLE001
             pass
         time.sleep(30)
 
