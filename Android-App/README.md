@@ -1,4 +1,4 @@
-# DropBridge Android (4.3.9)
+# DropBridge Android (4.3.10)
 
 Aplikasi Android DropBridge. Kotlin, **minSdk 21, tanpa AndroidX dan tanpa pustaka tambahan**, UI dibuat di kode
 (`Ui.kt`, warna dari `Tokens.kt` hasil `design/build_tokens.py`). Laptop: `../PC-App`, tampilan web: `../Web`.
@@ -10,7 +10,7 @@ Protokol antarperangkat: `../design/protocol.md` (`dbp/1`).
   kartu "Laptop perlu disambung ulang" bila HP masih memakai PIN lama; Kelola perangkat; Tambah perangkat
   (sambung kode 4 angka, Isi alamat manual / Tailscale, Buat/Gabung Wi-Fi); kartu pembaruan aplikasi.
 - **Kirim** (`MainActivity`): tujuan + folder, Foto langsung (kamera berulang, tidak masuk Galeri), Pilih file, Teks,
-  Antrean, Foto kecil (maks. 512 KB), HP tanpa aplikasi (QR).
+  Antrean, Kompres foto (Mati · 300 · 500 · 1 MB · 2 MB), HP tanpa aplikasi (QR).
 - **Terima** (`ReceiveActivity`): nama HP ✎, siap menerima, Tolak/Tanya dulu, "Terima juga saat aplikasi ditutup",
   Baru masuk, Terima dari HP tanpa aplikasi.
 - **File** (`BrowseActivity`): jelajah folder laptop sesuai hak: cari, urutkan, lihat foto, unduh, bagikan, buat folder.

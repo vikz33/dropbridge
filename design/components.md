@@ -123,3 +123,11 @@ Switch / Toggle
 Toast / Snackbar
   isi       teks small, maks. 2 baris, aksi opsional ("Urungkan" setelah hapus ke Tempat Sampah)
   posisi    di atas BottomNav; 4 detik
+
+## Letak tanda (mulai 4.3.10)
+
+- Titik kecil (keadaan: hijau terjangkau, abu tidak, oranye menunggu): kanan bawah ikon.
+- Angka merah (jumlah, mis. Antrean): kanan atas ikon.
+- Label kecil (nilai, mis. batas Kompres foto 500 / Mati): tengah bawah ikon.
+- ✓ dalam lingkaran (dipilih): kanan atas kotak, bukan ikon.
+- Titik pemberitahuan tanpa angka (mis. roda gigi "ada pembaruan"): kanan atas, sama dengan angka.

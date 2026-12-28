@@ -1437,3 +1437,19 @@ siap menerima · lewat Tailscale	ready to receive · via Tailscale
 {} mulai mengirim ke HP ini.	{} started sending to this phone.
 {} tidak bisa dihubungi.	{} could not be reached.
 ● perlu diperbarui	● needs an update
+Kompres foto	Compress photos
+Mati	Off
+Batas per foto. Foto yang lebih besar dikecilkan sebelum dikirim; yang sudah kecil dikirim apa adanya.	Limit per photo. Larger photos are reduced before sending; small ones are sent as they are.
+Foto dikecilkan sampai {} per foto	Photos reduced to {} each
+Contoh: 42 foto · 180 MB → ±20 MB (500)	Example: 42 photos · 180 MB → ±20 MB (500)
+Cukup jelas untuk dokumen dan nomor kontainer. Pilih 2 MB bila perlu detail kecil; Mati = resolusi penuh.	Clear enough for documents and container numbers. Choose 2 MB for fine detail; Off = full resolution.
+Untuk JPG, PNG, WebP, HEIC (hasil JPG). Dokumen dan video tidak dikompres.	For JPG, PNG, WebP, HEIC (saved as JPG). Documents and videos are not compressed.
+Foto di atas {} dikecilkan · JPG, PNG, WebP, HEIC	Photos over {} are reduced · JPG, PNG, WebP, HEIC
+Mati: foto dikirim resolusi penuh	Off: photos are sent at full resolution
+Kompres foto (maks {})	Compress photos (max {})
+Buka file dari {}. Ketuk untuk ganti	Open files from {}. Tap to change
+BUKA FILE DARI	OPEN FILES FROM
+Ganti ▾	Change ▾
+Buka file dari	Open files from
+ · tujuan Kirim	 · Send destination
+Hanya komputer yang terjangkau. Tujuan Kirim tidak berubah.	Only computers in reach. The Send destination does not change.

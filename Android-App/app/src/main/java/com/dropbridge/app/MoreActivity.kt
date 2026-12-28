@@ -119,7 +119,17 @@ class MoreActivity : Activity() {
             })
         val folderRow = Ui.settingRow(c, L.t("Folder bawaan"), defaultFolderText(), IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askDefaultFolder() }
         val nameModeRow = Ui.settingRow(c, L.t("Nama file bawaan"), nameModeText() + L.t(". \"Sendiri\" dipilih per kiriman."), IconView(c, Icon.CHEVRON, Ui.MUTED, 18, 2.2f)) { askNameMode() }
-        section(L.t("Pengiriman"), Ui.group(c, listOf(folderRow, nameModeRow, autoRow, mobileRow)))
+        // 4.3.10 (papan 103): Kompres foto, sama dengan alat di Kirim
+        val cmpVal = Ui.text(c, "", 15f, true, Ui.ACCENT)
+        lateinit var cmpRow: LinearLayout
+        fun cmpShow() {
+            cmpVal.text = Ui.photoLabel(Prefs.photoMaxKb) + " ›"
+            ((cmpRow.getChildAt(0) as LinearLayout).getChildAt(1) as? TextView)?.text =
+                if (Prefs.photoMaxKb > 0) L.f("Foto di atas {} dikecilkan · JPG, PNG, WebP, HEIC", Ui.photoLabel(Prefs.photoMaxKb) + if (Prefs.photoMaxKb < 1024) " KB" else "") else L.t("Mati: foto dikirim resolusi penuh")
+        }
+        cmpRow = Ui.settingRow(c, L.t("Kompres foto"), " ", cmpVal) { Ui.compressSheet(this) { cmpShow() } }
+        cmpShow()
+        section(L.t("Pengiriman"), Ui.group(c, listOf(folderRow, nameModeRow, cmpRow, autoRow, mobileRow)))
 
         // ---------- HP ini (4.2.12, papan 52) ----------
         bgVal = Ui.text(c, "", 13f, true, Ui.OK)

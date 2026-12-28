@@ -118,7 +118,7 @@
         <div id="tools" class="tools" role="toolbar" aria-label="Alat tambahan">
           <button id="tAll" class="tool" type="button" aria-label="Semua folder"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 12h10M7 15h6"/></svg></span><span class="tl">Semua folder</span></button>
           <button id="tText" class="tool" type="button" aria-label="Teks"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg></span><span class="tl">Teks</span></button>
-          <button id="tShrink" class="tool" type="button" aria-label="Foto kecil" aria-pressed="true"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></span><span class="tl">Foto kecil</span></button>
+          <button id="tShrink" class="tool" type="button" aria-label="Kompres foto"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg><span id="tShrinkVal" class="tv">500</span></span><span class="tl">Kompres foto</span></button>
           <button id="tStore" class="tool" type="button" aria-label="Folder penyimpanan" hidden><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5L12 16l2.5-2.5"/></svg></span><span class="tl">Folder penyimpanan</span></button>
           <button id="tAdd" class="tool" type="button" aria-label="Tambah perangkat"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 8v6M9 11h6"/></svg></span><span class="tl">Tambah perangkat</span></button>
         </div>
@@ -209,6 +209,7 @@
             <input id="fSearch" type="search" placeholder="Cari folder" aria-label="Cari folder" autocomplete="off">
           </div>
           <div class="tbar">
+            <button id="fPc" class="sortbtn pcbtn" type="button" aria-haspopup="dialog" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></svg><span id="fPcLabel">Komputer ini</span><svg class="chev-d" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             <button id="fSort" class="sortbtn" type="button" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span class="sort-label">Terbaru diubah</span><svg class="chev-d" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             <button id="fNew" class="iconbtn newbtn" type="button" aria-label="Folder baru" title="Folder baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg></button>
             <div class="seg" role="group" aria-label="Tampilan">
@@ -375,6 +376,24 @@
     <div id="previewBody" class="pv-body"></div>
   </dialog>
 
+  <dialog id="cmpDlg" class="sheet" aria-labelledby="cmpTitle">
+    <div class="dlg-body">
+      <div class="sheet-head"><h3 id="cmpTitle">Kompres foto</h3><button id="cmpClose" class="linkbtn" type="button">Tutup</button></div>
+      <p class="muted">Batas per foto. Foto yang lebih besar dikecilkan sebelum dikirim; yang sudah kecil dikirim apa adanya.</p>
+      <div id="cmpChips" class="cmp-chips" role="radiogroup" aria-label="Batas per foto"></div>
+      <div class="card cmp-ex"><b>Contoh: 42 foto · 180 MB → ±20 MB (500)</b><small class="muted">Cukup jelas untuk dokumen dan nomor kontainer. Pilih 2 MB bila perlu detail kecil; Mati = resolusi penuh.</small></div>
+      <p class="muted small">Untuk JPG, PNG, WebP. Dokumen dan video tidak dikompres. Berlaku untuk browser ini.</p>
+    </div>
+  </dialog>
+
+  <dialog id="pcDlg" class="sheet topsheet" aria-labelledby="pcTitle">
+    <div class="dlg-body">
+      <div class="sheet-head"><h3 id="pcTitle">Buka file dari</h3><button id="pcClose" class="linkbtn" type="button">Tutup</button></div>
+      <ul id="pcList" class="pc-list"></ul>
+      <p class="muted small">Hanya komputer yang terjangkau. Tujuan Kirim tidak berubah.</p>
+    </div>
+  </dialog>
+
   <dialog id="textDlg" class="sheet text-dlg" aria-labelledby="textTitle">
     <div class="dlg-body">
       <div class="sheet-head"><h3 id="textTitle">Teks</h3><button id="textClose" class="linkbtn" type="button">Tutup</button></div>
@@ -459,6 +478,7 @@
         <h4 class="cap">PERANGKAT INI</h4>
         <div class="card sgroup">
           <button id="renameBtn" class="srow sbtn" type="button"><span class="stx"><b id="nameLabel">Nama perangkat</b><small id="nameSub">Terlihat di komputer saat minta izin</small></span><span id="myName" class="sval"></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button id="cmpBtn" class="srow sbtn" type="button"><span class="stx"><b>Kompres foto</b><small id="cmpSub">Foto yang lebih besar dikecilkan sebelum dikirim</small></span><span id="cmpVal" class="sval"></span><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
           <div class="srow theme-row"><b>Tampilan</b>
             <div class="seg seg-text" role="group" aria-label="Tampilan">
               <button type="button" data-theme-set="system" id="themeSys">Ikuti perangkat</button>

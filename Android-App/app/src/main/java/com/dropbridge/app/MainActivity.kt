@@ -305,23 +305,23 @@ class MainActivity : Activity() {
         scr.root.postDelayed({ scr.spin(false); Ui.updated(this) }, 1500)
     }
 
-    /** Baris ikon: Antrean (selalu, 4.3.8), Teks, Foto kecil, Bagikan ke sekitar. */
+    /** Baris ikon: Bagikan ke sekitar, Teks, Antrean (selalu, 4.3.8), Kompres foto (4.3.10). */
     private fun refreshTools(queued: Int) {
         val waiting = queued + Titip.all().size + Waiting.count()
-        val key = "$waiting|${Prefs.shrinkPhotos}|${Prefs.role}|${Share.active}"
+        val key = "$waiting|${Prefs.photoMaxKb}|${Prefs.role}|${Share.active}"
         if (key == shownTools) return
         shownTools = key
         val items = ArrayList<Ui.Tool>()
         // 4.3.8 (papan 94): "Semua folder" (sama dengan tab File) diganti Antrean yang selalu tampil
-        items.add(Ui.Tool(L.t("Antrean"), Icon.QUEUE, badge = if (waiting > 0) waiting.toString() else null) { startActivity(Intent(this, QueueActivity::class.java)) })
-        items.add(Ui.Tool(L.t("Teks"), Icon.TEXT) { TextSheet.open(this) })
-        items.add(Ui.Tool(L.t("Foto kecil"), Icon.SHRINK, on = Prefs.shrinkPhotos) {
-            Prefs.shrinkPhotos = !Prefs.shrinkPhotos
-            Toast.makeText(this, if (Prefs.shrinkPhotos) L.t("Foto dikecilkan ≤ 512 KB") else L.t("Foto dikirim resolusi penuh"), Toast.LENGTH_SHORT).show()
-            refresh()
-        })
+        // 4.3.10 (papan 101): urutan Bagikan ke sekitar · Teks · Antrean · Kompres foto
         // 4.3: taruh file/teks untuk diambil sendiri oleh yang di sekitar (titik hijau = sedang dibagikan)
         items.add(Ui.Tool(L.t("Bagikan ke sekitar"), Icon.BROADCAST, on = if (Share.active) true else null) { startActivity(Intent(this, ShareNearActivity::class.java)) })
+        items.add(Ui.Tool(L.t("Teks"), Icon.TEXT) { TextSheet.open(this) })
+        // 4.3.8 (papan 94): "Semua folder" (sama dengan tab File) diganti Antrean yang selalu tampil
+        items.add(Ui.Tool(L.t("Antrean"), Icon.QUEUE, badge = if (waiting > 0) waiting.toString() else null) { startActivity(Intent(this, QueueActivity::class.java)) })
+        items.add(Ui.Tool(L.t("Kompres foto"), Icon.SHRINK, value = Ui.photoLabel(Prefs.photoMaxKb), dim = !Prefs.shrinkPhotos) {
+            Ui.compressSheet(this) { shownTools = ""; refresh() }
+        })
         toolsBox.removeAllViews()
         toolsBox.addView(Ui.tools(this, items), FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP))
     }

@@ -1,6 +1,6 @@
 # DropBridge — Pekerjaan Tertunda (detail teknis)
 
-> Per **28 Desember 2026**, versi terakhir **PC 4.3.9 · Android 4.3.9**.
+> Per **28 Desember 2026**, versi terakhir **PC 4.3.10 · Android 4.3.10**.
 > Kedua pekerjaan di bawah **sengaja ditunda** oleh pemilik. Tidak ada yang rusak tanpa keduanya.
 > Kerjakan hanya bila pemicunya terjadi atau pemilik meminta. Baca juga `RINGKASAN_PROYEK.md` (aturan kerja, bagian 0)
 > dan `design/protocol.md` (protokol `dbp/1`).
@@ -8,7 +8,39 @@
 | # | Pekerjaan | Pemicu untuk mulai | Perkiraan | Versi |
 |---|---|---|---|---|
 | T1 | Enkripsi TLS antar-aplikasi | Aplikasi akan dipakai di Wi-Fi umum / Wi-Fi bersama dengan orang luar | PC 1–2 hari, Android 2–3 hari, uji 1 hari | 4.3 |
-| T2 | Perapian dua file terbesar (`Web/app.js`, `BrowseActivity.kt`) | Masa tenang setelah uji gudang 4.3.9, atau sebelum fitur besar di tab File / web | 1–2 hari | ikut rilis berikutnya |
+| T2 | Perapian dua file terbesar (`Web/app.js`, `BrowseActivity.kt`) | Masa tenang setelah uji gudang 4.3.10, atau sebelum fitur besar di tab File / web | 1–2 hari | ikut rilis berikutnya |
+
+---
+
+## 4.3.10 (selesai 28 Des 2026, papan 98–103)
+
+Ilustrasi di kanvas: papan 98–103. Kerjakan sekaligus, PC 4.3.10 · Android 4.3.10 (`versionCode` 40310).
+
+**A. Pilih komputer di tab File (papan 98–100)**
+- HP: baris komputer di atas tab File ("💻 Nudis Acer · Ganti ▾"). Baris ini hanya muncul bila **≥ 2 komputer terjangkau** dan memberi hak *Lihat isi*. Dengan 1 komputer, tampilan tetap seperti sekarang.
+- Ketuk Ganti: **lembar atas (top sheet)**, gaya sama dengan lembar Teks tapi turun dari atas, dengan pegangan di bawah. Isinya: judul "Buka file dari" + Tutup, daftar komputer **yang terjangkau saja** (yang tidak terjangkau tidak ditampilkan), ✓ pada yang dipilih, keterangan "Tujuan Kirim tidak berubah".
+- Pilihan **terpisah** dari tujuan Kirim (Prefs sendiri, mis. `filesPc`). Bila komputer itu tidak terjangkau lagi, kembali ke komputer aktif.
+- Judul tab: "File · Nama komputer".
+- Web tab File: menu yang sama ("Komputer ini · Nama" / komputer lain) di samping kolom cari, memakai `/api/peers/folders|files|download`.
+
+**B. Kompres foto (papan 101–103)**
+- Urutan alat di Kirim: **Bagikan ke sekitar · Teks · Antrean · Kompres foto**.
+- "Foto kecil" (nyala/mati, tetap 512 KB) jadi **Kompres foto** dengan batas per foto **Mati · 300 · 500 · 1 MB · 2 MB** (bawaan 500). Android: Prefs baru (mis. `photoMaxKb`, 0 = mati; pindahkan nilai lama `shrinkPhotos`). `ImageShrink.shrink(file, maxBytes)` sudah menerima batas.
+- Label nilai menempel di **tengah bawah** ikon: "300", "500", "1 MB", "2 MB". Saat mati: ikon abu + label "Mati". Titik hijau lama di kanan atas dihapus.
+- Ketuk ikon: lembar bawah (gaya lembar Teks) dengan pilihan di atas dan contoh hemat ("42 foto · 180 MB → ±20 MB"). Pilihan yang sama ada di Pengaturan › Pengiriman (HP dan web). Keduanya selalu sinkron.
+- Web: baris Kompres foto di Pengaturan menggantikan `photo_max_kb` di config (simpan per browser atau tetap di config komputer; HP dan web masing-masing memilih sendiri).
+- HEIC/HEIF ikut dikompres (hasil JPG; Android `ImageDecoder` API 28+). Dokumen dan video **tidak** dikompres. Kompres video butuh pustaka +1,5–2 MB APK, jadi jadi pilihan terpisah nanti bila diminta.
+
+**C. Aturan letak tanda (berlaku di semua layar HP dan web; catat juga di `design/components.md`)**
+
+| Tanda | Arti | Letak |
+|---|---|---|
+| Titik kecil hijau/abu/oranye | Keadaan (terjangkau, tidak, menunggu) | Kanan bawah ikon |
+| Angka merah | Jumlah (mis. Antrean 5) | Kanan atas ikon |
+| Label kecil | Nilai (mis. 500, Mati) | Tengah bawah ikon |
+| ✓ dalam lingkaran | Dipilih | Kanan atas kotak (bukan ikon) |
+
+Periksa semua layar yang memakai titik/angka (`Ui.tools`, `DevTiles`, HostActivity, web `.tile`/kotak perangkat) supaya mengikuti tabel ini.
 
 ---
 

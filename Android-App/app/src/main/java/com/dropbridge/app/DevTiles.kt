@@ -118,6 +118,27 @@ object DevTiles {
         }
     }
 
+    /** 4.3.10 (papan 98): komputer yang terjangkau dan boleh dilihat isinya. base = null untuk komputer aktif (pakai Net.ensureServer). */
+    class Viewable(val pc: PcEntry, val base: String?, val sub: String)
+    fun viewablePcs(): List<Viewable> {
+        val out = ArrayList<Viewable>()
+        val saved = Pcs.all().let { all -> if (Pcs.active().server.isNotEmpty() && all.none { Pcs.isActive(it) }) listOf(Pcs.active()) + all else all }
+        for (e in saved) {
+            val active = Pcs.isActive(e)
+            val f = found.firstOrNull { (e.id.isNotEmpty() && it.id == e.id) || it.base == e.server }
+                ?: nearLaptop(e)?.let { Net.Found("http://" + it.addr, it.id, it.name, it.os, it.app, "laptop") }
+            if (active) {
+                if (Prefs.role != "send" && (f != null || Beat.alive())) out.add(Viewable(e, null, (if (Net.viaRemote) "Tailscale" else L.t("Wi-Fi ini")) + osPart(e.os)))
+                continue
+            }
+            val l = Peer.link(e.id) ?: continue
+            if (f == null || !l.can("view")) continue  // tidak terjangkau / tanpa hak Lihat isi: tidak ditampilkan
+            out.add(Viewable(e, f.base, (if (Net.isTailscale(f.base.removePrefix("http://").substringBefore(':'))) "Tailscale" else L.t("Wi-Fi ini")) + osPart(e.os.ifEmpty { f.os })))
+        }
+        return out
+    }
+    private fun osPart(os: String) = when { os.contains("win", true) -> " · Windows"; os.contains("lin", true) -> " · Linux"; os.contains("mac", true) -> " · macOS"; else -> "" }
+
     fun items(): List<Item> {
         val out = ArrayList<Item>()
         val p = peer

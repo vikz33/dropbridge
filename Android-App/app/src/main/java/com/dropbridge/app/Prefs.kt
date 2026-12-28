@@ -96,10 +96,20 @@ object Prefs {
         get() = get("namePattern").ifEmpty { "foto" }
         set(v) = put("namePattern", v)
 
-    /** Kirim antrean otomatis saat HP tersambung Wi-Fi (default aktif). */
+    /** 4.3.10 (papan 101–103): Kompres foto, batas per foto dalam KB (0 = mati). Nilai lama "shrinkPhotos" ikut dibaca. */
+    /** 4.3.10: komputer yang dibuka di tab File ("" = komputer aktif). Terpisah dari tujuan Kirim. */
+    var filesPc: String
+        get() = get("filesPc")
+        set(v) = put("filesPc", v)
+
+    var photoMaxKb: Int
+        get() = sp?.let { if (it.contains("photoMaxKb")) it.getInt("photoMaxKb", 500) else if (it.getBoolean("shrinkPhotos", true)) 500 else 0 } ?: 500
+        set(v) { sp?.edit()?.putInt("photoMaxKb", v.coerceAtLeast(0))?.apply() }
+
+    /** Kompres foto nyala? (setel true = pakai batas terakhir, bawaan 500 KB) */
     var shrinkPhotos: Boolean
-        get() = sp?.getBoolean("shrinkPhotos", true) ?: true
-        set(v) { sp?.edit()?.putBoolean("shrinkPhotos", v)?.apply() }
+        get() = photoMaxKb > 0
+        set(v) { photoMaxKb = if (!v) 0 else if (photoMaxKb > 0) photoMaxKb else 500 }
 
     var autoSend: Boolean
         get() = sp?.getBoolean("autoSend", true) ?: true

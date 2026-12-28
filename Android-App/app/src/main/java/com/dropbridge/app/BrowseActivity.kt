@@ -61,6 +61,10 @@ class BrowseActivity : Activity() {
     private var folder: String? = null
     private var base: String = ""
     private var token: String = ""
+    /** 4.3.10 (papan 98–99): komputer yang dibuka di tab File; "" = komputer aktif (tujuan Kirim). */
+    private var viewId: String = ""
+    private var viewName: String = ""
+    private lateinit var pcBar: LinearLayout
     private var query = ""
     private var folders: List<FolderRow> = emptyList()
     private var root: FolderRow? = null
@@ -115,12 +119,91 @@ class BrowseActivity : Activity() {
             setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 12))
             visibility = View.GONE
         }
+        pcBar = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        scr.content.addView(pcBar, Ui.lp(c, b = 10))
         scr.content.addView(status, Ui.lp(c, b = 12))
         body = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         scr.content.addView(body, Ui.lp(c))
         showSearching()
         connectAndLoad()
+        DevTiles.scan(this) { refreshPcBar() }
     }
+
+    /** 4.3.10: baris "Buka file dari" — hanya bila ≥ 2 komputer terjangkau dan boleh Lihat isi. */
+    private fun refreshPcBar() {
+        val c: Context = this
+        val list = DevTiles.viewablePcs()
+        // Komputer pilihan tidak terjangkau lagi → kembali ke komputer aktif
+        if (viewId.isNotEmpty() && list.none { it.base != null && it.pc.id == viewId }) { if (base.isNotEmpty() || viewId.isNotEmpty()) { viewId = ""; Prefs.filesPc = ""; switchTo(null) } }
+        // Buka lagi komputer terakhir yang dipilih (sekali, saat tab dibuka)
+        if (!restored) { restored = true; val want = Prefs.filesPc; list.firstOrNull { want.isNotEmpty() && it.base != null && it.pc.id == want }?.let { viewId = want; switchTo(it); return } }
+        pcBar.removeAllViews()
+        if (list.size < 2) { pcBar.visibility = View.GONE; return }
+        pcBar.visibility = View.VISIBLE
+        val cur = list.firstOrNull { if (viewId.isEmpty()) it.base == null else it.pc.id == viewId } ?: list.first()
+        val row = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = Ui.ripple(c, Ui.CARD, 16, Ui.LINE)
+            setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10))
+            isClickable = true; isFocusable = true
+            contentDescription = L.f("Buka file dari {}. Ketuk untuk ganti", cur.pc.label)
+            setOnClickListener { pickPc() }
+        }
+        row.addView(FrameLayout(c).apply {
+            background = Ui.rounded(c, Ui.FIELD, 12)
+            addView(IconView(c, Icon.LAPTOP, Ui.ACCENT, 20, 2f), FrameLayout.LayoutParams(Ui.dp(c, 20), Ui.dp(c, 20), Gravity.CENTER))
+            addView(View(c).apply { background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(Ui.OK); setStroke(Ui.dp(c, 2), Ui.CARD) } },
+                FrameLayout.LayoutParams(Ui.dp(c, 12), Ui.dp(c, 12), Gravity.BOTTOM or Gravity.END))
+        }, LinearLayout.LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40)))
+        val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        t.addView(Ui.text(c, L.t("BUKA FILE DARI"), 11f, true, Ui.MUTED))
+        t.addView(Ui.text(c, cur.pc.label, 16f, true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+        row.addView(t, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.dp(c, 12) })
+        row.addView(Ui.text(c, L.t("Ganti ▾"), 14f, true, Ui.ACCENT))
+        pcBar.addView(row)
+    }
+
+    private fun pickPc() {
+        val c: Context = this
+        val list = DevTiles.viewablePcs()
+        val (d, box) = Ui.topSheet(this, L.t("Buka file dari"))
+        for (v in list) {
+            val sel = if (viewId.isEmpty()) v.base == null else v.pc.id == viewId
+            val r = LinearLayout(c).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = if (sel) Ui.rounded(c, Ui.FIELD, 14, Ui.ACCENT) else Ui.ripple(c, Ui.CARD, 14, Ui.LINE)
+                setPadding(Ui.dp(c, 12), Ui.dp(c, 10), Ui.dp(c, 12), Ui.dp(c, 10))
+                isClickable = true; isFocusable = true
+                contentDescription = v.pc.label + if (sel) L.t(", dipilih") else ""
+                setOnClickListener {
+                    d.dismiss()
+                    if (!sel) { viewId = if (v.base == null) "" else v.pc.id; Prefs.filesPc = viewId; switchTo(v) }
+                }
+            }
+            r.addView(IconView(c, Icon.LAPTOP, Ui.ACCENT, 22, 2f), LinearLayout.LayoutParams(Ui.dp(c, 22), Ui.dp(c, 22)))
+            val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+            t.addView(Ui.text(c, v.pc.label, 16f, true))
+            t.addView(Ui.text(c, v.sub + if (v.base == null) L.t(" · tujuan Kirim") else "", 12.5f, false, Ui.MUTED))
+            r.addView(t, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { leftMargin = Ui.dp(c, 12) })
+            if (sel) r.addView(Ui.text(c, "✓", 18f, true, Ui.ACCENT))
+            box.addView(r, Ui.lp(c, t = 8))
+        }
+        box.addView(Ui.text(c, L.t("Hanya komputer yang terjangkau. Tujuan Kirim tidak berubah."), 13f, false, Ui.MUTED), Ui.lp(c, t = 10))
+        d.show()
+    }
+
+    /** Ganti komputer yang dilihat: null = komputer aktif. */
+    private fun switchTo(v: DevTiles.Viewable?) {
+        folder = null; folders = emptyList(); root = null
+        viewName = if (v?.base != null) v.pc.label else ""
+        refreshPcBar()
+        showSearching()
+        if (v?.base == null) { base = ""; connectAndLoad() }
+        else { base = v.base; token = Peer.TOKEN + v.pc.id; load() }
+    }
+
+    private var restored = false
+    private val viewingOther: Boolean get() = viewId.isNotEmpty()
 
     /** 4.3.8 (papan 85): langsung tampil "Mencari komputer…", tidak kosong selama mencari. */
     private fun showSearching() {
@@ -208,7 +291,7 @@ class BrowseActivity : Activity() {
                 }
                 val r = d.optJSONObject("root")
                 val rootRow = if (r != null && r.optInt("count") > 0) FolderRow(L.t("Tanpa folder"), r.optInt("count"), r.optLong("size"), r.optDouble("modified", 0.0), true) else null
-                Prefs.folders = rows.map { it.name }
+                if (!viewingOther) Prefs.folders = rows.map { it.name }  // saran folder Kirim hanya dari komputer aktif
                 loadedAt = System.currentTimeMillis()
                 if (f == null) {
                     runOnUiThread { scr.spin(false); setStatus(""); folders = rows; root = rootRow; if (folder == null) showFolders() }
@@ -355,7 +438,7 @@ class BrowseActivity : Activity() {
 
     private fun folderMenu(f: FolderRow, anchor: View) {
         val items = ArrayList<Pair<String, () -> Unit>>()
-        items.add("Kirim ke sini" to { sendHere(if (f.root) "" else f.name) })
+        if (!viewingOther) items.add("Kirim ke sini" to { sendHere(if (f.root) "" else f.name) })
         if (!f.root && f.depth < MAX_DEPTH) items.add("Folder baru di dalamnya" to { askNewFolder(f.name) })
         if (!f.root) items.add("Unduh semua (ZIP)" to { enqueue("$base/api/folders/${encPath(f.name)}/zip", "${f.label}.zip", "DropBridge") })
         popup(anchor, items)
@@ -433,7 +516,7 @@ class BrowseActivity : Activity() {
     private fun showFolders() {
         val c: Context = this
         body.removeAllViews()
-        scr.title.text = L.t("File")
+        scr.title.text = if (viewingOther) L.t("File") + " · " + viewName else L.t("File")
         scr.subtitle.visibility = View.VISIBLE
         val top = folders.count { it.parent.isEmpty() }
         scr.subtitle.text = (if (folders.isEmpty() && root == null) L.t("Belum ada folder di komputer") else L.f("{} folder", top)) + stamp()
@@ -597,7 +680,7 @@ class BrowseActivity : Activity() {
             }.apply { background = Ui.ripple(c, Ui.CARD, 14, Ui.LINE) }, LinearLayout.LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)).apply { leftMargin = Ui.dp(c, 8) })
         }
         body.addView(head, Ui.lp(c, b = 12))
-        body.addView(Ui.iconButton(c, Icon.UP, L.t("Kirim ke folder ini"), Ui.Kind.PRIMARY, 52) { sendHere(f) }, Ui.lp(c, b = 6))
+        if (!viewingOther) body.addView(Ui.iconButton(c, Icon.UP, L.t("Kirim ke folder ini"), Ui.Kind.PRIMARY, 52) { sendHere(f) }, Ui.lp(c, b = 6))
         body.addView(toolbar(c, fileSorts.first { it.first == fileSort }.second, fileGrid,
             onSort = { sortSheet(fileSorts, fileSort) { fileSort = it; showFiles(f) } },
             onView = { fileGrid = it; showFiles(f) },

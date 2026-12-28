@@ -1,12 +1,13 @@
 # Daftar fitur DropBridge
 
-> Per **PC 4.3.9 · Android 4.3.9** (28 Desember 2026). Kelompok berdasarkan fungsi.
+> Per **PC 4.3.10 · Android 4.3.10** (28 Desember 2026). Kelompok berdasarkan fungsi.
 > Rincian teknis: `RINGKASAN_PROYEK.md`; yang belum dikerjakan: `PEKERJAAN_TERTUNDA.md`.
 
 ## 1. Kirim file
 - Kirim lewat Wi-Fi yang sama: HP → laptop, laptop → HP, HP → HP, laptop → laptop.
 - Pilih tujuan dengan **kotak perangkat** (Kirim ke): ketuk = jadi tujuan; HP tanpa aplikasi dan Lainnya… ikut sebagai kotak. Sama di menu Bagikan Android.
 - Foto gudang langsung masuk ke folder dokumen di laptop.
+- **Kompres foto**: batas per foto Mati · 300 · 500 · 1 MB · 2 MB (bawaan 500), dari alat di Kirim atau Pengaturan; JPG, PNG, WebP, HEIC (hasil JPG). Dokumen dan video tidak dikompres.
 - Kirim teks (catatan, tautan), dengan riwayat teks.
 - Kemajuan kiriman dan unduhan terlihat.
 - Batas 2 GB per kiriman dari perangkat yang belum dikenal; perangkat Tepercaya tanpa batas.
@@ -48,6 +49,7 @@
 
 ## 6. Jelajah file
 - Tab File: lihat dan unduh isi laptop atau perangkat lain, sesuai hak yang diberikan.
+- Tab File: **Buka file dari** komputer lain (lembar dari atas) bila ≥ 2 komputer terjangkau; tujuan Kirim tidak berubah. Web: menu yang sama di samping cari.
 - Gambar kecil foto di laptop.
 - Web: Lihat isi komputer lain berpola tab File (kotak folder/file, cari, urutkan, kotak/daftar, Unduh semua ZIP).
 - Lokasi simpan hanya bisa diganti dari laptop.

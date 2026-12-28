@@ -1022,3 +1022,23 @@ dialog.gv-wide { width: min(96vw, 1160px); max-width: 96vw; height: min(92dvh, 9
 .gv-wide .sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .gv-wide .sheet-head h3 { margin: 0; }
 .gv-wide a.tile-main, .gv-wide .frow-main { text-decoration: none; color: inherit; }
+
+/* 4.3.10: aturan letak tanda — titik keadaan kanan bawah, angka jumlah kanan atas, label nilai tengah bawah */
+.tool[aria-pressed="true"] .ti::after { top: auto; bottom: -2px; }
+.tool .tv { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 0 6px; height: 18px; line-height: 14px; border-radius: 99px; background: var(--accent); color: var(--on-accent, #fff); font-size: 10.5px; font-weight: 800; white-space: nowrap; border: 2px solid var(--surface); }
+#tShrink { padding-bottom: 2px; }
+#tShrink .tl { margin-top: 6px; }
+#tShrink.off .ti { color: var(--text-muted); }
+#tShrink.off .tv { background: var(--line); color: var(--text-muted); }
+.cmp-chips { display: flex; gap: 6px; margin: 12px 0; }
+.cmp-chip { flex: 1; height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-weight: 800; font-size: 14px; cursor: pointer; }
+.cmp-chip[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+.cmp-ex { display: grid; gap: 4px; padding: 12px 14px; margin-bottom: 10px; }
+.pcbtn #fPcLabel { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topsheet { margin: 0 auto auto; border-radius: 0 0 24px 24px; }
+.pc-list { list-style: none; margin: 8px 0 10px; padding: 0; display: grid; gap: 8px; }
+.pc-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
+.pc-row.sel { border-color: var(--accent); background: var(--surface-2); }
+.pc-row .stx { flex: 1; display: grid; }
+.pc-check { color: var(--accent); font-weight: 800; font-size: 18px; }
+@media (max-width: 640px) { .topsheet { width: 100vw; max-width: 100vw; margin: 0 0 auto; border-radius: 0 0 24px 24px; } .topsheet .dlg-body::before { order: 99; } }

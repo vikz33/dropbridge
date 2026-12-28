@@ -3,7 +3,7 @@
 Kirim file dan teks antara HP dan laptop lewat Wi-Fi yang sama, tanpa internet, tanpa akun.
 Aplikasi Android dan laptop (Windows, Linux Mint/Ubuntu) saling menemukan sendiri; HP tanpa aplikasi tetap bisa lewat browser.
 
-Versi terakhir: **PC 4.3.9 · Android 4.3.9**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
+Versi terakhir: **PC 4.3.10 · Android 4.3.10**. Daftar fitur: `FITUR.md`. Untuk tim: `PANDUAN_TIM.md` (serah terima), `RINGKASAN_PROYEK.md`
 (detail teknis), `PEKERJAAN_TERTUNDA.md` (TLS + perapian), `design/protocol.md` (protokol antarperangkat).
 
 ## Isi folder ini
@@ -42,7 +42,7 @@ yang sudah terhubung tidak berbeda.
 ## DropBridge 3 (PC 3.0.0 · Android 3.0.0)
 
 - **Home bersih**: kartu tujuan (laptop + folder), Foto langsung, Pilih file, lalu baris ikon berlabel kecil:
-  Semua folder, Muat ulang, Teks, Antrean (aplikasi, hanya bila ada), Foto kecil, Tambah perangkat,
+  Semua folder, Muat ulang, Teks, Antrean (aplikasi, hanya bila ada), Kompres foto, Tambah perangkat,
   dan di laptop juga Folder penyimpanan. Riwayat dan chip folder dihapus dari Home.
 - **Pilih folder**: "Terakhir dipakai" di atas, lalu "Semua folder" dengan "Tanpa folder" paling atas.
 - **Teks**: ikon Teks membuka lembar tulis/tempel. HP berakses Penuh melihat semua teks di laptop
@@ -54,6 +54,14 @@ yang sudah terhubung tidak berbeda.
 - **Sistem desain**: warna dan huruf dari `design/tokens.json`. Huruf Plus Jakarta Sans dan IBM Plex Mono
   (nomor kontainer) ikut terpasang, jadi tetap jalan tanpa internet. Ubah warna: edit tokens.json, lalu
   `python design/build_tokens.py`.
+
+## Kompres foto + pilih komputer di tab File (PC 4.3.10 · Android 4.3.10)
+
+- "Foto kecil" jadi **Kompres foto** dengan batas per foto **Mati · 300 · 500 · 1 MB · 2 MB** (bawaan 500). Ketuk alat di Kirim (urutan: Bagikan ke sekitar · Teks · Antrean · Kompres foto) atau Pengaturan › Pengiriman. HP: `Prefs.photoMaxKb` (0 = mati; nilai lama `shrinkPhotos` ikut dibaca). Web: per browser (`localStorage db_photo_kb`), baris di Pengaturan › Perangkat ini; `photo_max_kb` = 0 di config tetap mematikan.
+- HEIC/HEIF ikut dikompres di HP Android 9+ (hasil JPG). Dokumen dan video tidak.
+- Tab File HP: baris **Buka file dari** muncul bila ≥ 2 komputer terjangkau dan memberi Lihat isi; ketuk = lembar dari atas, hanya yang terjangkau, ✓ yang dipilih. Pilihan terpisah dari tujuan Kirim (`Prefs.filesPc`); bila komputer itu hilang, kembali ke komputer aktif. Saat melihat komputer lain, tombol "Kirim ke folder ini" disembunyikan.
+- Web tab File: tombol **Komputer ini ▾** → lembar "Buka file dari" → membuka Lihat isi komputer itu.
+- Aturan letak tanda (HP + web): titik keadaan kanan bawah ikon, angka jumlah kanan atas, label nilai tengah bawah, ✓ dipilih kanan atas kotak (`design/components.md`).
 
 ## Lihat isi seperti tab File + perangkat tidak muncul-hilang (PC 4.3.9 · Android 4.3.9)
 
@@ -445,7 +453,7 @@ Pastikan juga Wi-Fi di PC bertipe **Private** (bukan Public).
 - Di PC: seret file ke halaman (masuk ke folder yang tertulis di kotak), atau tempel gambar dengan Ctrl+V.
 - Kirim teks atau link antar perangkat.
 - **Identitas perangkat**: tiap perangkat diberi nama saat pertama masuk. Tombol **Perangkat** menampilkan siapa yang terhubung (nama, jenis, IP, aktif terakhir) dan bisa **Keluarkan** perangkat tak dikenal. Perangkat lain otomatis keluar setelah 8 jam tidak aktif (PC sendiri dikecualikan).
-- **Foto otomatis dikecilkan**: foto JPG/PNG/WebP di atas 512 KB dikecilkan resolusi dan kualitasnya sebelum dikirim (di web dan aplikasi Android), hasilnya JPG di bawah 512 KB. Foto yang sudah kecil tidak diubah. Ada saklar **Kecilkan foto** di web dan di layar "Kirim ke PC" Android; matikan untuk mengirim resolusi penuh (mis. foto liburan). Pilihan terakhir diingat. Batas diatur lewat `photo_max_kb` di `config.json` (web; aplikasi Android memakai 512 KB tetap).
+- **Foto otomatis dikecilkan** (4.3.10: batas bisa dipilih, Kompres foto): foto JPG/PNG/WebP di atas batas (bawaan 500 KB; sebelumnya 512 KB) dikecilkan resolusi dan kualitasnya sebelum dikirim (di web dan aplikasi Android), hasilnya JPG di bawah 512 KB. Foto yang sudah kecil tidak diubah. Ada saklar **Kecilkan foto** di web dan di layar "Kirim ke PC" Android; matikan untuk mengirim resolusi penuh (mis. foto liburan). Pilihan terakhir diingat. Batas diatur lewat `photo_max_kb` di `config.json` (web; aplikasi Android memakai 512 KB tetap).
 - Hanya menerima koneksi dari jaringan lokal.
 
 Catatan: menghapus folder bersifat **permanen** (tidak masuk Recycle Bin). File yang ditaruh langsung di

@@ -10,11 +10,13 @@ import java.io.File
 
 /** Mengecilkan foto yang lebih besar dari batas (resolusi dan kualitas JPEG) sebelum masuk antrean. */
 object ImageShrink {
-    const val MAX_BYTES = 512L * 1024
+    /** 4.3.10: batas mengikuti Kompres foto (Prefs.photoMaxKb); hanya dipakai bila nyala. */
+    val MAX_BYTES: Long get() = Prefs.photoMaxKb.coerceAtLeast(100) * 1024L
 
     fun isImageName(name: String): Boolean {
         val n = name.lowercase()
-        return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp")
+        return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp") ||
+            (android.os.Build.VERSION.SDK_INT >= 28 && (n.endsWith(".heic") || n.endsWith(".heif")))  // 4.3.10: HEIC → JPG
     }
 
     /** Menimpa [file] dengan JPEG yang lebih kecil. Mengembalikan true jika berhasil dikecilkan. */

@@ -316,7 +316,7 @@
       if (d.this_pc) isOnPc = true;
       if (d.pc_name) pcName = d.pc_name;
       maxMB = d.max_upload_mb || maxMB;
-      if (typeof d.photo_max_kb === 'number') photoMaxKB = d.photo_max_kb;
+      if (typeof d.photo_max_kb === 'number' && !store.get('db_photo_kb') && d.photo_max_kb <= 0) store.set('db_photo_kb', '0');  // config lama "0 = nonaktif" tetap dihormati
       renderShrink();
       renderRouteRow();
       renderSettings();
@@ -1919,18 +1919,31 @@
 
   // ---------- Baris ikon di Home ----------
   // Foto kecil: hidup = foto dikecilkan ke bawah batas (bawaan 512 KB) sebelum dikirim. Hanya di Home, tidak di Pengaturan.
-  const shrinkOn = () => photoMaxKB > 0 && store.get('db_shrink') !== '0';
+  // 4.3.10 (papan 101–103): Kompres foto dengan batas Mati · 300 · 500 · 1 MB · 2 MB, disimpan per browser.
+  const PHOTO_LIMITS = [0, 300, 500, 1024, 2048];
+  const photoLabel = (kb) => kb <= 0 ? t('Mati') : kb >= 1024 ? (kb / 1024) + ' MB' : String(kb);
+  const photoLimit = () => { const v = store.get('db_photo_kb'); if (v !== null && v !== undefined && v !== '') return +v || 0; return store.get('db_shrink') === '0' ? 0 : 500; };
+  const shrinkOn = () => photoLimit() > 0;
   function renderShrink() {
-    const b = $('#tShrink');
-    b.hidden = photoMaxKB <= 0;
-    b.setAttribute('aria-pressed', shrinkOn() ? 'true' : 'false');
-    b.title = shrinkOn() ? T`Foto dikecilkan ≤ ${photoMaxKB} KB. Ketuk untuk resolusi penuh.` : t('Foto dikirim resolusi penuh. Ketuk untuk mengecilkan.');
+    const b = $('#tShrink'), kb = photoLimit();
+    photoMaxKB = kb;
+    b.classList.toggle('off', kb <= 0);
+    $('#tShrinkVal').textContent = photoLabel(kb);
+    b.setAttribute('aria-label', t('Kompres foto') + ': ' + photoLabel(kb));
+    b.title = kb > 0 ? T`Foto lebih besar dari ${photoLabel(kb)} dikecilkan. Ketuk untuk ganti.` : t('Foto dikirim resolusi penuh. Ketuk untuk ganti.');
+    $('#cmpVal').textContent = photoLabel(kb);
+    $('#cmpSub').textContent = kb > 0 ? T`Foto di atas ${photoLabel(kb) + (kb < 1024 ? ' KB' : '')} dikecilkan · JPG, PNG, WebP` : t('Mati: foto dikirim resolusi penuh');
   }
-  $('#tShrink').addEventListener('click', () => {
-    store.set('db_shrink', shrinkOn() ? '0' : '1');
-    renderShrink();
-    toast(shrinkOn() ? T`Foto dikecilkan ≤ ${photoMaxKB} KB` : t('Foto dikirim resolusi penuh'));
-  });
+  function openCompress() {
+    const box = $('#cmpChips'), cur = photoLimit();
+    box.replaceChildren(...PHOTO_LIMITS.map((kb) => el('button', { type: 'button', role: 'radio', class: 'cmp-chip', 'aria-checked': String(kb === cur), text: photoLabel(kb),
+      onclick: () => { store.set('db_photo_kb', String(kb)); renderShrink(); $('#cmpDlg').close(); toast(kb > 0 ? T`Foto dikecilkan sampai ${photoLabel(kb) + (kb < 1024 ? ' KB' : '')} per foto` : t('Foto dikirim resolusi penuh'), 'ok'); } })));
+    $('#cmpDlg').showModal();
+  }
+  $('#tShrink').addEventListener('click', openCompress);
+  $('#cmpBtn').addEventListener('click', openCompress);
+  $('#cmpClose').addEventListener('click', () => $('#cmpDlg').close());
+  $('#cmpDlg').addEventListener('click', (e) => { if (e.target.id === 'cmpDlg') e.target.close(); });
   renderShrink();
   $('#tAll').addEventListener('click', () => { location.hash = '#/folders'; });
   $('#tText').addEventListener('click', () => openText());
@@ -2781,6 +2794,7 @@
     if (!isOnPc || !myLocal) { hubPeers = []; peersAt = 0; return; } // belum tahu sesi: coba lagi di putaran berikut
     peerData = await api('/api/peers' + (fresh ? '?fresh=1' : ''));
     hubPeers = [...peerData.trusted.map((t) => ({ ...t, paired: true })), ...peerData.nearby.map((n) => ({ ...n, paired: false, here: true }))];
+    renderPcPick();
     if (route.type === 'more') renderPeers();
   }
 
@@ -2922,6 +2936,24 @@
   // Lihat isi perangkat Tepercaya. 4.3.9 (papan 96–97): pola tab File — kotak folder, kotak file, cari, urutkan, kotak/daftar
   const gv = { p: null, folder: '', folders: [], files: [] };
   const gvUrl = (f, thumb) => '/api/peers/download?id=' + enc(gv.p.id) + '&folder=' + enc(gv.folder) + '&name=' + enc(f.name) + (thumb ? '&thumb=1' : '');
+  // 4.3.10 (papan 100): tab File — buka file dari komputer lain (hanya yang terjangkau). Tujuan Kirim tidak berubah.
+  const viewablePcs = () => hubPeers.filter((p) => p.paired && p.here && p.kind !== 'phone');
+  function renderPcPick() {
+    const b = $('#fPc');
+    if (b) b.hidden = !myLocal || !viewablePcs().length;
+  }
+  function openPcPick() {
+    const list = viewablePcs();
+    const row = (name, sub, sel, onclick) => el('li', {}, el('button', { type: 'button', class: 'pc-row' + (sel ? ' sel' : ''), 'aria-current': sel ? 'true' : null, onclick },
+      Object.assign(el('span', { class: 'tgt-ic' }), { innerHTML: LAP_IC }), el('span', { class: 'stx' }, el('b', { text: name }), el('small', { class: 'muted', text: sub })), sel ? el('span', { class: 'pc-check', text: '✓' }) : ''));
+    $('#pcList').replaceChildren(row(pcName || t('Komputer ini'), t('Komputer ini'), true, () => $('#pcDlg').close()),
+      ...list.map((p) => row(p.name, osName(p.os) || t('Wi-Fi ini'), false, () => { $('#pcDlg').close(); openPeerView(p); })));
+    $('#pcDlg').showModal();
+  }
+  $('#fPc').addEventListener('click', openPcPick);
+  $('#pcClose').addEventListener('click', () => $('#pcDlg').close());
+  $('#pcDlg').addEventListener('click', (e) => { if (e.target.id === 'pcDlg') e.target.close(); });
+
   async function openPeerView(p, folder = '') {
     if (gv.p && gv.p.id !== p.id) $('#gViewSearch').value = '';
     gv.p = p; gv.folder = folder;

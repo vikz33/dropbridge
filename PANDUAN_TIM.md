@@ -1,8 +1,8 @@
 # DropBridge — Panduan Serah Terima untuk Tim
 
-> Versi yang dibahas: **PC 4.3.9 · Android 4.3.9** (28 Desember 2026).
+> Versi yang dibahas: **PC 4.3.10 · Android 4.3.10** (28 Desember 2026).
 > Repo: `github.com/vikz33/dropbridge` (branch `main`) · lokasi kerja pemilik: `C:\Dev\DropBridge`.
-> Status uji: 4.2.x lolos tes otomatis laptop dan uji emulator; **4.2.5–4.3.9 belum diuji di perangkat sungguhan**.
+> Status uji: 4.2.x lolos tes otomatis laptop dan uji emulator; **4.2.5–4.3.10 belum diuji di perangkat sungguhan**.
 > Dokumen lain: `RINGKASAN_PROYEK.md` (detail teknis + riwayat), `PEKERJAAN_TERTUNDA.md` (TLS + perapian),
 > `design/protocol.md` (protokol antarperangkat), `README.md` (panduan pengguna + catatan per versi).
 
@@ -13,7 +13,7 @@ Mirip AirDrop/LocalSend, tetapi dibuat untuk pekerjaan pemeriksaan barang di gud
 
 - Foto dari HP langsung masuk ke **folder per dokumen** di laptop (contoh: `TCKU 6177329/30-23`, `27 012345`).
 - Laptop sering jauh dari gudang → kiriman **ditahan di antrean HP** dan terkirim sendiri saat tersambung.
-- **Foto kecil** (maks. 512 KB, aturan kerja) bisa dinyalakan/dimatikan; **nama file otomatis** (`Foto 01`, …).
+- **Kompres foto** (batas Mati · 300 · 500 · 1 MB · 2 MB; aturan kerja gudang 500) dari alat di Kirim atau Pengaturan; **nama file otomatis** (`Foto 01`, …).
 - HP teman **tanpa aplikasi** tetap bisa mengirim/menerima lewat browser (scan QR + PIN).
 - Dari luar jaringan: **Tailscale** (laptop pribadi, HP sendiri).
 
@@ -58,7 +58,7 @@ Menu: **Perangkat · Kirim · Terima · File**, ikon ↻ muat ulang dan ⚙ Peng
 | Tab | Isi |
 |---|---|
 | Perangkat | Perangkat terjangkau (Tepercaya / Ditanya dulu), ketuk = kirim; Kelola perangkat; Tambah perangkat (sambung kode, alamat manual, Tailscale) |
-| Kirim | Tujuan + folder, Foto langsung, Pilih file, Teks, Antrean, Foto kecil |
+| Kirim | Tujuan + folder, Foto langsung, Pilih file, Bagikan ke sekitar, Teks, Antrean, Kompres foto |
 | Terima | Nama perangkat ✎, siap menerima, Tolak/Tanya dulu, Baru masuk, QR + PIN untuk HP tanpa aplikasi |
 | File | Folder di laptop: cari, urutkan, buat, lihat foto, unduh, pindah, ganti nama, hapus (sesuai hak) |
 
@@ -117,7 +117,7 @@ Jangan mengubah pencegah duplikat tanpa memahami lanjut-unggah: keduanya bergant
 
 ## 8. Yang tertunda dan langkah berikutnya
 
-1. **Uji di gudang** untuk 4.2.5–4.3.9 di HP dan laptop sungguhan (daftar di `RINGKASAN_PROYEK.md` bagian 9).
+1. **Uji di gudang** untuk 4.2.5–4.3.10 di HP dan laptop sungguhan (daftar di `RINGKASAN_PROYEK.md` bagian 9).
    Prioritas pertama; perbaiki yang dilaporkan sebelum pekerjaan lain.
 2. **TLS antar-aplikasi (4.4)**: ditunda selama dipakai di Wi-Fi kantor + hotspot sendiri. Rancangan lengkap di
    `PEKERJAAN_TERTUNDA.md` bagian T1.

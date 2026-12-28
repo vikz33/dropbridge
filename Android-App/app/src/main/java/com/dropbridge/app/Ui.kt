@@ -871,7 +871,8 @@ object Ui {
     // ---------- DropBridge 3: komponen bersama ----------
 
     /** Satu ikon berlabel kecil di baris ikon Home. badge = angka (mis. antrean), on = titik hijau (mis. Foto kecil hidup). */
-    class Tool(val label: String, val icon: Int, val badge: String? = null, val on: Boolean? = null, val click: (View) -> Unit)
+    /** badge = jumlah (kanan atas), on = keadaan (titik kanan bawah), value = nilai (label tengah bawah) — aturan letak tanda 4.3.10. */
+    class Tool(val label: String, val icon: Int, val badge: String? = null, val on: Boolean? = null, val value: String? = null, val dim: Boolean = false, val click: (View) -> Unit)
 
     fun tools(c: Context, items: List<Tool>): LinearLayout {
         val row = LinearLayout(c).apply {
@@ -879,6 +880,7 @@ object Ui {
             background = rounded(c, CARD, 18, LINE)
             setPadding(dp(c, 6), dp(c, 8), dp(c, 6), dp(c, 8))
         }
+        val boxH = if (items.any { it.value != null }) 54 else 46  // semua ikon sejajar walau satu punya label nilai
         for (t in items) {
             val col = LinearLayout(c).apply {
                 orientation = LinearLayout.VERTICAL
@@ -893,23 +895,62 @@ object Ui {
             val box = FrameLayout(c)
             val ic = FrameLayout(c).apply {
                 background = rounded(c, FIELD, 14)
-                addView(IconView(c, t.icon, if (t.on == false) MUTED else ACCENT, 22, 2f), FrameLayout.LayoutParams(dp(c, 22), dp(c, 22), Gravity.CENTER))
+                addView(IconView(c, t.icon, if (t.on == false || t.dim) MUTED else ACCENT, 22, 2f), FrameLayout.LayoutParams(dp(c, 22), dp(c, 22), Gravity.CENTER))
             }
-            box.addView(ic, FrameLayout.LayoutParams(dp(c, 44), dp(c, 44), Gravity.CENTER))
+            box.addView(ic, FrameLayout.LayoutParams(dp(c, 44), dp(c, 44), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(c, 1) })
             if (t.on == true) box.addView(View(c).apply {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(OK); setStroke(dp(c, 2), CARD) }
-            }, FrameLayout.LayoutParams(dp(c, 13), dp(c, 13), Gravity.TOP or Gravity.END).apply { topMargin = 0; rightMargin = dp(c, 2) })
+            }, FrameLayout.LayoutParams(dp(c, 13), dp(c, 13), Gravity.BOTTOM or Gravity.END).apply { bottomMargin = dp(c, boxH - 46); rightMargin = dp(c, 4) })  // keadaan = kanan bawah
             if (t.badge != null) box.addView(text(c, t.badge, 11f, true, WHITE).apply {
                 gravity = Gravity.CENTER
                 background = GradientDrawable().apply { cornerRadius = dp(c, 10).toFloat(); setColor(Tokens.WARNING); setStroke(dp(c, 2), CARD) }
                 setPadding(dp(c, 5), 0, dp(c, 5), 0)
                 minWidth = dp(c, 20)
             }, FrameLayout.LayoutParams(WRAP, dp(c, 20), Gravity.TOP or Gravity.END))
-            col.addView(box, LinearLayout.LayoutParams(dp(c, 56), dp(c, 46)))
+            if (t.value != null) box.addView(text(c, t.value, 10.5f, true, if (t.dim) MUTED else ON_FILL).apply {
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply { cornerRadius = dp(c, 10).toFloat(); setColor(if (t.dim) LINE else FILL); setStroke(dp(c, 2), CARD) }
+                setPadding(dp(c, 6), 0, dp(c, 6), 0)
+                maxLines = 1
+            }, FrameLayout.LayoutParams(WRAP, dp(c, 18), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))  // nilai = tengah bawah
+            col.addView(box, LinearLayout.LayoutParams(dp(c, 56), dp(c, boxH)))
             col.addView(text(c, t.label, 12f, true, INK).apply { gravity = Gravity.CENTER; maxLines = 2 }, lp(c, MATCH, WRAP, t = 6))
             row.addView(col, LinearLayout.LayoutParams(0, WRAP, 1f))
         }
         return row
+    }
+
+    /** 4.3.10: tulisan batas Kompres foto: Mati · 300 · 500 · 1 MB · 2 MB. */
+    val PHOTO_LIMITS = intArrayOf(0, 300, 500, 1024, 2048)
+    fun photoLabel(kb: Int): String = when {
+        kb <= 0 -> L.t("Mati")
+        kb >= 1024 -> "${kb / 1024} MB"
+        else -> kb.toString()
+    }
+
+    /** 4.3.10 (papan 102): lembar Kompres foto (dari alat di Kirim dan dari Pengaturan). */
+    fun compressSheet(a: Activity, changed: () -> Unit) {
+        val c: Context = a
+        val (d, box) = sheet(a, L.t("Kompres foto"))
+        box.addView(text(c, L.t("Batas per foto. Foto yang lebih besar dikecilkan sebelum dikirim; yang sudah kecil dikirim apa adanya."), 14f, false, MUTED), lp(c, t = 2))
+        val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
+        for ((i, kb) in PHOTO_LIMITS.withIndex()) {
+            val on = Prefs.photoMaxKb == kb
+            row.addView(text(c, photoLabel(kb), 14f, true, if (on) ON_FILL else INK).apply {
+                gravity = Gravity.CENTER; isClickable = true; isFocusable = true
+                contentDescription = L.t("Kompres foto") + ": " + photoLabel(kb) + if (on) L.t(", dipilih") else ""
+                background = if (on) rounded(c, FILL, 12) else ripple(c, CARD, 12, LINE)
+                setOnClickListener { Prefs.photoMaxKb = kb; d.dismiss(); changed()
+                    android.widget.Toast.makeText(c.applicationContext, if (kb == 0) L.t("Foto dikirim resolusi penuh") else L.f("Foto dikecilkan sampai {} per foto", photoLabel(kb) + if (kb < 1024) " KB" else ""), android.widget.Toast.LENGTH_SHORT).show() }
+            }, LinearLayout.LayoutParams(0, dp(c, 48), 1f).apply { if (i > 0) leftMargin = dp(c, 6) })
+        }
+        box.addView(row, lp(c, t = 12))
+        val ex = card(c).apply { setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12)) }
+        ex.addView(text(c, L.t("Contoh: 42 foto · 180 MB → ±20 MB (500)"), 14f, true))
+        ex.addView(text(c, L.t("Cukup jelas untuk dokumen dan nomor kontainer. Pilih 2 MB bila perlu detail kecil; Mati = resolusi penuh."), 13f, false, MUTED), lp(c, t = 2))
+        box.addView(ex, lp(c, t = 12))
+        box.addView(text(c, L.t("Untuk JPG, PNG, WebP, HEIC (hasil JPG). Dokumen dan video tidak dikompres."), 13f, false, MUTED), lp(c, t = 10, b = 4))
+        d.show()
     }
 
     /** Lembar dari bawah (Pilih folder, Teks, Pilih PC). Mengembalikan dialog dan kotak isinya. */
@@ -942,6 +983,46 @@ object Ui {
             w.setGravity(Gravity.BOTTOM)
         }
         if (onClose != null) d.setOnDismissListener { onClose() }
+        return d to box
+    }
+
+    /** 4.3.10 (papan 99): lembar atas — gaya sama dengan lembar bawah, turun dari atas, pegangan di bawah. */
+    fun topSheet(a: Activity, title: String): Pair<android.app.Dialog, LinearLayout> {
+        val c: Context = a
+        val d = android.app.Dialog(a)
+        d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val outer = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            val r = dp(c, 24).toFloat()
+            background = GradientDrawable().apply { setColor(CARD); cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r) }
+            setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 10))
+        }
+        val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(c, 44) }
+        head.addView(text(c, title, 20f, true), LinearLayout.LayoutParams(0, WRAP, 1f))
+        head.addView(text(c, L.t("Tutup"), 15f, true, ACCENT).apply {
+            minimumHeight = dp(c, 44); gravity = Gravity.CENTER_VERTICAL; setPadding(dp(c, 12), 0, dp(c, 4), 0)
+            isClickable = true; isFocusable = true; setOnClickListener { d.dismiss() }
+        })
+        outer.addView(head)
+        val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        outer.addView(box)
+        outer.addView(View(c).apply { background = rounded(c, LINE, 4) }, LinearLayout.LayoutParams(dp(c, 40), dp(c, 4)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(c, 12) })
+        // geser ke atas = tutup
+        var y0 = 0f
+        outer.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { y0 = e.rawY; true }
+                android.view.MotionEvent.ACTION_UP -> { if (y0 - e.rawY > dp(c, 40)) d.dismiss(); true }
+                else -> true
+            }
+        }
+        d.setContentView(outer)
+        d.window?.let { w ->
+            w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+            w.setLayout(MATCH, WRAP)
+            w.setGravity(Gravity.TOP)
+            w.setWindowAnimations(android.R.style.Animation_Dialog)
+        }
         return d to box
     }
 

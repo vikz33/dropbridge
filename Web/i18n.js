@@ -776,6 +776,22 @@
     'Perangkat itu tidak bisa dihubungi.': 'That device cannot be reached.',
     'Masih mengunduh dari perangkat ini.': 'Still downloading from this device.',
     'Tidak ada file untuk diunduh.': 'There are no files to download.',
+    'Kompres foto': 'Compress photos',
+    'Mati': 'Off',
+    ', dipilih': ', selected',
+    'Batas per foto. Foto yang lebih besar dikecilkan sebelum dikirim; yang sudah kecil dikirim apa adanya.': 'Limit per photo. Larger photos are reduced before sending; small ones are sent as they are.',
+    'Foto dikecilkan sampai {} per foto': 'Photos reduced to {} each',
+    'Contoh: 42 foto · 180 MB → ±20 MB (500)': 'Example: 42 photos · 180 MB → ±20 MB (500)',
+    'Cukup jelas untuk dokumen dan nomor kontainer. Pilih 2 MB bila perlu detail kecil; Mati = resolusi penuh.': 'Clear enough for documents and container numbers. Choose 2 MB for fine detail; Off = full resolution.',
+    'Mati: foto dikirim resolusi penuh': 'Off: photos are sent at full resolution',
+    'Buka file dari': 'Open files from',
+    'Hanya komputer yang terjangkau. Tujuan Kirim tidak berubah.': 'Only computers in reach. The Send destination does not change.',
+    'Foto lebih besar dari {} dikecilkan. Ketuk untuk ganti.': 'Photos larger than {} are reduced. Tap to change.',
+    'Foto dikirim resolusi penuh. Ketuk untuk ganti.': 'Photos are sent at full resolution. Tap to change.',
+    'Foto di atas {} dikecilkan · JPG, PNG, WebP': 'Photos over {} are reduced · JPG, PNG, WebP',
+    'Foto yang lebih besar dikecilkan sebelum dikirim': 'Larger photos are reduced before sending',
+    'Untuk JPG, PNG, WebP. Dokumen dan video tidak dikompres. Berlaku untuk browser ini.': 'For JPG, PNG, WebP. Documents and videos are not compressed. Applies to this browser.',
+    'Batas per foto': 'Limit per photo',
     'Unduhan terputus.': 'The download was cut off.'
   };
 

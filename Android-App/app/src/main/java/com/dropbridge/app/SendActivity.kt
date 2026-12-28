@@ -195,7 +195,7 @@ class SendActivity : Activity() {
         val shrinkCard = Ui.card(c, Ui.CARD, 14)
         val shrinkRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         val shrinkTexts = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        shrinkTexts.addView(Ui.text(c, L.t("Kecilkan foto (maks 512 KB)"), 16f, true, Ui.INK))
+        shrinkTexts.addView(Ui.text(c, L.f("Kompres foto (maks {})", Ui.photoLabel(if (Prefs.photoMaxKb > 0) Prefs.photoMaxKb else 500).let { if (it.endsWith("MB")) it else "$it KB" }), 16f, true, Ui.INK))
         shrinkTexts.addView(Ui.text(c, L.t("Matikan untuk kirim resolusi penuh, mis. foto liburan."), 13f, false, Ui.MUTED))
         shrinkRow.addView(shrinkTexts, LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         shrinkSwitch = android.widget.Switch(c).apply {
